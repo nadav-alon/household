@@ -6,6 +6,8 @@ import { Button } from './Button.tsx'
 import { declaration, mediaBlock, outsideMediaBlock, read, repoRoot, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
 const TEXT_DESTRUCTIVE = '.ui-button--text:is(.ui-button--destructive, .ui-dialog-actions__destructive *)'
+const FILLED_TONAL_DISABLED = '.ui-button--filled:disabled,\n.ui-button--tonal:disabled'
+const ALL_DISABLED = '.ui-button:disabled'
 const HIT_AREA = '.ui-button::after'
 const HIT_AREA_DECLARATIONS = {
   content: "''",
@@ -82,17 +84,17 @@ describe('Button', () => {
 describe('Button disabled', () => {
   it('gives a text button no container: it is transparent and the all-variants disabled rule paints none', () => {
     expect(declaration('src/ui/Button.css', '.ui-button--text', 'background')).toBe('transparent')
-    expect(declaration('src/ui/Button.css', '.ui-button:disabled', 'background')).toBeUndefined()
+    expect(declaration('src/ui/Button.css', ALL_DISABLED, 'background')).toBeUndefined()
   })
 
   it('gives filled and tonal buttons the 12% on-surface container', () => {
-    expect(declaration('src/ui/Button.css', '.ui-button--filled:disabled,\n.ui-button--tonal:disabled', 'background')).toBe(
+    expect(declaration('src/ui/Button.css', FILLED_TONAL_DISABLED, 'background')).toBe(
       'color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent)',
     )
   })
 
   it('sets the label of every variant at 38% on-surface', () => {
-    expect(declaration('src/ui/Button.css', '.ui-button:disabled', 'color')).toBe(
+    expect(declaration('src/ui/Button.css', ALL_DISABLED, 'color')).toBe(
       'color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent)',
     )
   })
