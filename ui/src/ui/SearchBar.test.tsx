@@ -56,3 +56,30 @@ describe('SearchBar container', () => {
     expect(undefinedTokens).toEqual([])
   })
 })
+
+describe('SearchBar native cancel button', () => {
+  it('is hidden', () => {
+    expect(declaration(stylesheet, '.ui-search-bar__input::-webkit-search-cancel-button', 'display')).toBe('none')
+  })
+})
+
+describe('SearchBar clear button', () => {
+  it('is absent while the field is empty and present once it holds text', () => {
+    const { rerender } = render(<SearchBar label="Search items" value="" onChange={() => {}} />)
+    expect(screen.queryByRole('button', { name: 'Clear search' })).toBeNull()
+
+    rerender(<SearchBar label="Search items" value="milk" onChange={() => {}} />)
+
+    expect(screen.getByRole('button', { name: 'Clear search' })).toBeInTheDocument()
+  })
+
+  it('reports an empty value and keeps focus in the input', () => {
+    const onChange = vi.fn()
+    render(<SearchBar label="Search items" value="milk" onChange={onChange} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+
+    expect(onChange).toHaveBeenCalledWith('')
+    expect(screen.getByRole('searchbox')).toHaveFocus()
+  })
+})

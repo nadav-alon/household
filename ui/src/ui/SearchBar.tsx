@@ -1,6 +1,9 @@
 import type { JSX } from 'preact'
+import { useRef } from 'preact/hooks'
 import SearchIcon from '~icons/material-symbols/search'
+import CloseIcon from '~icons/material-symbols/close'
 import { Icon } from './Icon.tsx'
+import { IconButton } from './IconButton.tsx'
 import './SearchBar.css'
 
 export interface SearchBarProps
@@ -12,8 +15,11 @@ export interface SearchBarProps
   onChange: (value: string) => void
 }
 
-/** An M3 search bar: a native `<input type="search">` controlled through `value` and `onChange`, with a leading search icon. */
+/**
+ * An M3 search bar: a native `<input type="search">` controlled through `value` and `onChange`, with a leading search icon and, while it holds text, a clear button.
+ */
 export function SearchBar({ label, value, onChange, ...rest }: SearchBarProps) {
+  const input = useRef<HTMLInputElement>(null)
   return (
     <div class="ui-search-bar">
       <span class="ui-search-bar__icon">
@@ -25,9 +31,20 @@ export function SearchBar({ label, value, onChange, ...rest }: SearchBarProps) {
         class="ui-search-bar__input"
         aria-label={label}
         placeholder={label}
+        ref={input}
         value={value}
         onInput={(event) => onChange(event.currentTarget.value)}
       />
+      {value !== '' && (
+        <IconButton
+          symbol={CloseIcon}
+          label="Clear search"
+          onClick={() => {
+            onChange('')
+            input.current?.focus()
+          }}
+        />
+      )}
     </div>
   )
 }
