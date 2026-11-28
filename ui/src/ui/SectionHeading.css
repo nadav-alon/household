@@ -6,3 +6,7 @@
   font-weight: var(--md-sys-typescale-title-medium-weight);
   letter-spacing: var(--md-sys-typescale-title-medium-tracking);
 }
+
+.ui-section-heading--subhead {
+  color: var(--md-sys-color-on-surface-variant);
+}
