@@ -79,6 +79,12 @@ describe('Button', () => {
   })
 })
 
+describe('Button disabled', () => {
+  it('gives a text button no container', () => {
+    expect(declaration('src/ui/Button.css', '.ui-button--text:disabled', 'background')).toBe('transparent')
+  })
+})
+
 describe('Button touch target', () => {
   it('keeps the container at 2.5rem tall', () => {
     expect(declaration('src/ui/Button.css', '.ui-button', 'min-height')).toBe('2.5rem')
