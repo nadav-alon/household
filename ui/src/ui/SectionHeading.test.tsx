@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/preact'
 import { SectionHeading } from './SectionHeading.tsx'
@@ -32,6 +33,11 @@ describe('SectionHeading colour', () => {
   it('is on-surface by default and on-surface-variant as a subhead', () => {
     expect(declaration(css, '.ui-section-heading', 'color')).toBe('var(--md-sys-color-on-surface)')
     expect(declaration(css, '.ui-section-heading--subhead', 'color')).toBe('var(--md-sys-color-on-surface-variant)')
+  })
+
+  it('declares the subhead rule after the base rule so its colour wins at equal specificity', () => {
+    const source = readFileSync(css, 'utf8')
+    expect(source.indexOf('.ui-section-heading--subhead {')).toBeGreaterThan(source.indexOf('.ui-section-heading {'))
   })
 
   it('applies the subhead class only when asked', () => {
