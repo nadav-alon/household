@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.0
+
+- New `SearchBar` (`ui/SearchBar.tsx`, `ui/SearchBar.css`): a native `<input type="search">` controlled through `value` and `onChange(value)`. `label` is its accessible name and the hint inside the field. It is 3.5rem tall with the full corner on surface-container-high, with a leading 24dp search icon hidden from assistive tech, body-large text, and the native cancel button hidden. A trailing `IconButton` ("Clear search") shows only while the value is not empty; pressing it reports `''` and keeps focus in the input.
+
 ## 0.13.0
 
 - `TopAppBar` spans the window: its padding no longer reads `--shell-content-width`, so the title and actions are no longer confined to the content column.
