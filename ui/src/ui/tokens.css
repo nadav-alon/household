@@ -73,8 +73,8 @@
   --md-sys-spacing-6: 1.5rem;
   --md-sys-spacing-8: 2rem;
 
+  /* The M3 navigation bar is 80dp tall and its rail 80dp wide; both use label-medium (12/16) labels, which an app's navigation must use to fit. */
   --shell-bar-height: 5rem;
-  /* The M3 navigation rail is 80dp wide; its labels are label-medium (12/16), which an app's navigation must use to fit. */
   --shell-rail-width: 5rem;
   --shell-content-width: 45rem;
 
