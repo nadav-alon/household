@@ -19,7 +19,7 @@ export interface SearchBarProps
  * An M3 search bar: a native `<input type="search">` controlled through `value` and `onChange`, with a leading search icon and, while it holds text, a clear button.
  */
 export function SearchBar({ label, value, onChange, ...rest }: SearchBarProps) {
-  const input = useRef<HTMLInputElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
   return (
     <div class="ui-search-bar">
       <span class="ui-search-bar__icon">
@@ -31,7 +31,7 @@ export function SearchBar({ label, value, onChange, ...rest }: SearchBarProps) {
         class="ui-search-bar__input"
         aria-label={label}
         placeholder={label}
-        ref={input}
+        ref={inputRef}
         value={value}
         onInput={(event) => onChange(event.currentTarget.value)}
       />
@@ -41,7 +41,7 @@ export function SearchBar({ label, value, onChange, ...rest }: SearchBarProps) {
           label="Clear search"
           onClick={() => {
             onChange('')
-            input.current?.focus()
+            inputRef.current?.focus()
           }}
         />
       )}
