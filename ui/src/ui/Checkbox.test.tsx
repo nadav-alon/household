@@ -138,6 +138,12 @@ describe('Checkbox label', () => {
     expect(typeDeclarations(stylesheet, '.ui-checkbox__label')).toEqual(typeRoleDeclarations('body-large'))
   })
 
+  it('dims the label of a disabled checkbox to on-surface at 38%', () => {
+    expect(declaration(stylesheet, '.ui-checkbox--labelled:has(.ui-checkbox__input:disabled) .ui-checkbox__label', 'color')).toBe(
+      'color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent)',
+    )
+  })
+
   it('renders no label element without a label, so it can sit inside one', () => {
     const { container } = render(<Checkbox aria-label="Assumed" />)
     expect(container.querySelector('label')).toBeNull()

@@ -113,6 +113,10 @@
   cursor: default;
 }
 
+.ui-checkbox--labelled:has(.ui-checkbox__input:disabled) .ui-checkbox__label {
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+}
+
 .ui-checkbox__label {
   font-size: var(--md-sys-typescale-body-large-size);
   line-height: var(--md-sys-typescale-body-large-line-height);

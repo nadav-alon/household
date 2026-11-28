@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.0
+
+- A disabled `Checkbox` is drawn in on-surface at 38%: the border when unselected, the fill (with a surface check) when selected, and its label. It shows no state layer on hover, focus or press, and its input and label use the default cursor instead of a pointer.
+
 ## 0.15.1
 
 - A disabled `Button` with `variant="text"` has a transparent background instead of the grey container; filled and tonal keep the 12% on-surface container, and every variant keeps its 38% on-surface label.
