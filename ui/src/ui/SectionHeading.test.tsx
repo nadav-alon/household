@@ -3,6 +3,8 @@ import { render, screen } from '@testing-library/preact'
 import { SectionHeading } from './SectionHeading.tsx'
 import { declaration, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
+const css = 'src/ui/SectionHeading.css'
+
 describe('SectionHeading', () => {
   it.each([2, 3] as const)('renders an h%i with the given text', (level) => {
     render(<SectionHeading level={level}>Grocery</SectionHeading>)
@@ -11,8 +13,6 @@ describe('SectionHeading', () => {
 })
 
 describe('SectionHeading stylesheet', () => {
-  const css = 'src/ui/SectionHeading.css'
-
   it('is set in title-medium', () => {
     expect(typeDeclarations(css, '.ui-section-heading')).toEqual(typeRoleDeclarations('title-medium'))
   })
@@ -29,8 +29,6 @@ describe('SectionHeading stylesheet', () => {
 })
 
 describe('SectionHeading colour', () => {
-  const css = 'src/ui/SectionHeading.css'
-
   it('is on-surface by default and on-surface-variant as a subhead', () => {
     expect(declaration(css, '.ui-section-heading', 'color')).toBe('var(--md-sys-color-on-surface)')
     expect(declaration(css, '.ui-section-heading--subhead', 'color')).toBe('var(--md-sys-color-on-surface-variant)')
