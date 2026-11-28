@@ -19,11 +19,11 @@ test("an unknown scenario fails listing the known ones, before any emulator star
   await assert.rejects(launchLocal(["nope"]), /known scenarios: empty, owner-with-items, invited-member/);
 });
 
-test("with no environment the emulators keep today's ports", () => {
+test("with no environment Auth and Firestore keep their ports and the hub is left to firebase-tools", () => {
   const { emulators } = emulatorConfig(emulatorPorts({}));
   assert.equal(emulators.auth.port, 9099);
   assert.equal(emulators.firestore.port, 8090);
-  assert.equal(emulators.hub.port, 4400);
+  assert.equal("hub" in emulators, false);
 });
 
 test("the port variables move Auth, Firestore and the hub", () => {
@@ -35,7 +35,7 @@ test("the port variables move Auth, Firestore and the hub", () => {
   const { emulators } = emulatorConfig(ports);
   assert.equal(emulators.auth.port, 9299);
   assert.equal(emulators.firestore.port, 8290);
-  assert.equal(emulators.hub.port, 4600);
+  assert.equal(emulators.hub?.port, 4600);
 });
 
 test("a malformed port variable throws naming it", () => {

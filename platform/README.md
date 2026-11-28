@@ -4,8 +4,8 @@ One Firebase store for side-project PWAs: zod schemas and security rules for eve
 collections, plus the `data-platform/client` helpers (`docs/client.md`) and the `data-platform/local`
 kit (`docs/local-kit.md`). Standing a Household up is in `docs/household-setup.md`.
 
-The local kit's emulators listen on Auth 9099, Firestore 8090 and hub 4400; set `DATA_PLATFORM_AUTH_PORT`,
-`DATA_PLATFORM_FIRESTORE_PORT` and `DATA_PLATFORM_HUB_PORT` to run two kits side by side (`docs/local-kit.md`).
+The local kit's emulators listen on Auth 9099, Firestore 8090 and hub on a free port; set `DATA_PLATFORM_AUTH_PORT`,
+`DATA_PLATFORM_FIRESTORE_PORT` and `DATA_PLATFORM_HUB_PORT` (optional) to run two kits side by side (`docs/local-kit.md`).
 
 ## MCP server: read and update the Household from Claude Code
 

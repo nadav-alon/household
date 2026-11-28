@@ -1,7 +1,7 @@
 import type { FirebaseApp } from "firebase/app";
 import { connectAuthEmulator, getAuth } from "firebase/auth";
 import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
-import { EMULATOR_HOST, LOCAL_PROJECT_ID, emulatorPorts } from "./emulator-config.ts";
+import { EMULATOR_HOST, LOCAL_PROJECT_ID, emulatorPorts, type Environment } from "./emulator-config.ts";
 import { emulatorHost, splitEmulatorHost } from "./emulator-host.ts";
 
 /**
@@ -14,16 +14,16 @@ import { emulatorHost, splitEmulatorHost } from "./emulator-host.ts";
  * `FIREBASE_AUTH_EMULATOR_HOST` and `FIRESTORE_EMULATOR_HOST` that `firebase emulators:exec` sets.
  * Without them the ports come from `env` (the bin's `DATA_PLATFORM_AUTH_PORT` and
  * `DATA_PLATFORM_FIRESTORE_PORT`), which defaults to `process.env` where there is one; a bundler
- * app with no `process` passes its own, such as `import.meta.env`. Unset, today's ports apply.
+ * app with no `process` passes its own, such as `import.meta.env`. Unset, the default ports apply.
  */
 export function connectLocal(
   app: FirebaseApp,
   {
     env = globalThis.process?.env ?? {},
-    authHost = `${EMULATOR_HOST}:${emulatorPorts(env).auth}`,
-    firestoreHost = `${EMULATOR_HOST}:${emulatorPorts(env).firestore}`,
+    authHost,
+    firestoreHost,
   }: {
-    env?: Readonly<Record<string, string | undefined>>;
+    env?: Environment;
     authHost?: string;
     firestoreHost?: string;
   } = {},
@@ -33,8 +33,9 @@ export function connectLocal(
       `connectLocal needs an app initialized with projectId ${JSON.stringify(LOCAL_PROJECT_ID)}, got ${JSON.stringify(app.options.projectId)}`,
     );
   }
-  const auth = emulatorHost(authHost);
-  const firestore = splitEmulatorHost(emulatorHost(firestoreHost));
+  const ports = authHost === undefined || firestoreHost === undefined ? emulatorPorts(env) : undefined;
+  const auth = emulatorHost(authHost ?? `${EMULATOR_HOST}:${ports?.auth}`);
+  const firestore = splitEmulatorHost(emulatorHost(firestoreHost ?? `${EMULATOR_HOST}:${ports?.firestore}`));
   connectAuthEmulator(getAuth(app), `http://${auth}`, {
     disableWarnings: true,
   });
