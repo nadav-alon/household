@@ -28,7 +28,7 @@ describe('SectionHeading stylesheet', () => {
   })
 })
 
-describe('SectionHeading subhead', () => {
+describe('SectionHeading colour', () => {
   const css = 'src/ui/SectionHeading.css'
 
   it('is on-surface by default and on-surface-variant as a subhead', () => {
