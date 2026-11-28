@@ -37,6 +37,9 @@ describe('Checkbox', () => {
 const stylesheet = 'src/ui/Checkbox.css'
 const box = '.ui-checkbox__box'
 const checkedBox = '.ui-checkbox__input:checked ~ .ui-checkbox__box'
+const onSurface38 = 'color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent)'
+const disabledBox = '.ui-checkbox__input:disabled ~ .ui-checkbox__box'
+const disabledCheckedBox = '.ui-checkbox__input:disabled:checked ~ .ui-checkbox__box'
 
 describe('Checkbox box', () => {
   it('is 1.125rem with an on-surface-variant border while unselected', () => {
@@ -52,10 +55,8 @@ describe('Checkbox box', () => {
   })
 
   it('is on-surface at 38% when disabled: the border unselected, the fill selected, with a surface check', () => {
-    const onSurface38 = 'color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent)'
-    const disabledBox = '.ui-checkbox__input:disabled ~ .ui-checkbox__box'
-    const disabledCheckedBox = '.ui-checkbox__input:disabled:checked ~ .ui-checkbox__box'
     expect(declaration(stylesheet, disabledBox, 'border-color')).toBe(onSurface38)
+    expect(declaration(stylesheet, disabledCheckedBox, 'border-color')).toBe('transparent')
     expect(declaration(stylesheet, disabledCheckedBox, 'background')).toBe(onSurface38)
     expect(declaration(stylesheet, `${disabledCheckedBox}::after`, 'border-color')).toBe('var(--md-sys-color-surface)')
   })
@@ -100,8 +101,8 @@ describe('Checkbox state layer and hit area', () => {
   })
 
   it('shows no state layer on a disabled input: every rule that paints one excludes :disabled', () => {
-    const rules = [...read(stylesheet).matchAll(/^\s*([^{}\n]+) {$/gm)].map(([, selector]) => selector!.trim())
-    const painted = rules.filter((selector) => /~ \.ui-checkbox__layer$/.test(selector) && /:(hover|focus-visible|active)/.test(selector))
+    const rules = [...read(stylesheet).replace(/\/\*.*?\*\//gs, '').matchAll(/([^{}]+){/g)].flatMap(([, list]) => list!.split(',').map((selector) => selector.trim()))
+    const painted = rules.filter((selector) => /~ \.ui-checkbox__layer$/.test(selector) && /:(hover|focus|active)/.test(selector))
     expect(painted).toHaveLength(6)
     for (const selector of painted) expect(selector).toContain(':not(:disabled)')
   })
@@ -139,9 +140,7 @@ describe('Checkbox label', () => {
   })
 
   it('dims the label of a disabled checkbox to on-surface at 38%', () => {
-    expect(declaration(stylesheet, '.ui-checkbox--labelled:has(.ui-checkbox__input:disabled) .ui-checkbox__label', 'color')).toBe(
-      'color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent)',
-    )
+    expect(declaration(stylesheet, '.ui-checkbox--labelled:has(.ui-checkbox__input:disabled) .ui-checkbox__label', 'color')).toBe(onSurface38)
   })
 
   it('renders no label element without a label, so it can sit inside one', () => {

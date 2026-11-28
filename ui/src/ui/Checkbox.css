@@ -30,7 +30,9 @@
   border-color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
 }
 
+/* The border is clear so the 38% fill is not stacked under a 38% ring; this 0,4,0 rule beats the :checked border by specificity, not source order. */
 .ui-checkbox__input:disabled:checked ~ .ui-checkbox__box {
+  border-color: transparent;
   background: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
 }
 
