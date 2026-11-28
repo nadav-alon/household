@@ -4,6 +4,12 @@
   justify-content: space-between;
   gap: var(--md-sys-spacing-2);
   padding: var(--md-sys-spacing-2) var(--md-sys-spacing-4);
+  border-radius: var(--md-sys-shape-corner-medium);
+}
+
+/* The leading icon keeps its 24dp when the text wraps; it inherits the banner's on-colour. */
+.ui-alert-banner > svg {
+  flex-shrink: 0;
 }
 
 /* The text takes the room the buttons leave, so they sit at the end. */

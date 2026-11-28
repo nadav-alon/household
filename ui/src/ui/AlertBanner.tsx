@@ -1,6 +1,9 @@
+import ErrorIcon from '~icons/material-symbols/error'
+import InfoIcon from '~icons/material-symbols/info'
 import CloseIcon from '~icons/material-symbols/close'
 import { Button, buttonClass } from './Button.tsx'
 import type { ButtonAction } from './ButtonAction.ts'
+import { Icon } from './Icon.tsx'
 import { IconButton } from './IconButton.tsx'
 import './AlertBanner.css'
 
@@ -15,7 +18,7 @@ export interface LinkAction {
 export interface AlertBannerProps {
   /** What the household needs to know, for example `2 urgent Items`. */
   message: string
-  /** `urgent` (the default) is error-coloured; `advisory` is the calmer secondary look. Both are announced as an alert. */
+  /** `urgent` (the default) is error-coloured with an error icon; `advisory` is the calmer secondary look with an info icon. Both are announced as an alert. */
   tone?: 'urgent' | 'advisory'
   /** An optional button, or link when it has an `href`, beside the message, for example Review. */
   action?: (ButtonAction & { href?: never }) | LinkAction
@@ -27,6 +30,7 @@ export interface AlertBannerProps {
 export function AlertBanner({ message, tone = 'urgent', action, onDismiss }: AlertBannerProps) {
   return (
     <div role="alert" class={`ui-alert-banner ui-alert-banner--${tone}`}>
+      <Icon symbol={tone === 'urgent' ? ErrorIcon : InfoIcon} size="1.5rem" />
       <p class="ui-alert-banner__text">{message}</p>
       {action &&
         ('href' in action ? (
