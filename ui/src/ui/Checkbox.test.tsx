@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/preact'
 import { Checkbox } from './Checkbox.tsx'
-import { declaration, mediaBlock, outsideMediaBlock, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
+import { declaration, mediaBlock, outsideMediaBlock, read, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
 describe('Checkbox', () => {
   it('is a native checkbox named by its label', () => {
@@ -80,13 +80,13 @@ describe('Checkbox state layer and hit area', () => {
   })
 
   it('shows on-surface at 8% on focus-visible, primary when checked', () => {
-    const focused = '.ui-checkbox__input:focus-visible ~ .ui-checkbox__layer'
+    const focused = '.ui-checkbox__input:focus-visible:not(:disabled) ~ .ui-checkbox__layer'
     expect(declaration(stylesheet, focused, 'background')).toBe(onSurface8)
-    expect(declaration(stylesheet, '.ui-checkbox__input:checked:focus-visible ~ .ui-checkbox__layer', 'background')).toBe(primary8)
+    expect(declaration(stylesheet, '.ui-checkbox__input:checked:focus-visible:not(:disabled) ~ .ui-checkbox__layer', 'background')).toBe(primary8)
   })
 
   it('shows at 10% on press, outside (hover: hover) so touch devices get it', () => {
-    const pressed = (selector: string) => declaration(stylesheet, `.ui-checkbox__input:${selector} ~ .ui-checkbox__layer`, 'background')
+    const pressed = (selector: string) => declaration(stylesheet, `.ui-checkbox__input:${selector}:not(:disabled) ~ .ui-checkbox__layer`, 'background')
     expect(pressed('active')).toBe('color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent)')
     expect(pressed('checked:active')).toBe('color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent)')
     expect(mediaBlock(stylesheet, '(hover: hover)')).not.toMatch(/:active/)
@@ -95,8 +95,15 @@ describe('Checkbox state layer and hit area', () => {
   it('shows on hover only inside (hover: hover)', () => {
     expect(outsideMediaBlock(stylesheet, '(hover: hover)')).not.toMatch(/:hover/)
     const hover = mediaBlock(stylesheet, '(hover: hover)')
-    expect(hover).toContain(`.ui-checkbox__input:hover ~ .ui-checkbox__layer {\n    background: ${onSurface8};`)
-    expect(hover).toContain(`.ui-checkbox__input:checked:hover ~ .ui-checkbox__layer {\n    background: ${primary8};`)
+    expect(hover).toContain(`.ui-checkbox__input:hover:not(:disabled) ~ .ui-checkbox__layer {\n    background: ${onSurface8};`)
+    expect(hover).toContain(`.ui-checkbox__input:checked:hover:not(:disabled) ~ .ui-checkbox__layer {\n    background: ${primary8};`)
+  })
+
+  it('shows no state layer on a disabled input: every rule that paints one excludes :disabled', () => {
+    const rules = [...read(stylesheet).matchAll(/^\s*([^{}\n]+) {$/gm)].map(([, selector]) => selector!.trim())
+    const painted = rules.filter((selector) => /~ \.ui-checkbox__layer$/.test(selector) && /:(hover|focus-visible|active)/.test(selector))
+    expect(painted).toHaveLength(6)
+    for (const selector of painted) expect(selector).toContain(':not(:disabled)')
   })
 
   it('makes the native input a hit area of at least 3rem', () => {
