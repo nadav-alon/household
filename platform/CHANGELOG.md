@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.31.0
+
 No rules change to redeploy.
 
 - **Local kit**: the bin and `connectLocal` take the Auth, Firestore and hub ports from
