@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen, within } from '@testing-library/preact'
 import { TopAppBar, TopAppBarActions, TopAppBarNavigation } from './TopAppBar.tsx'
-import { read, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
+import { declaration, read, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
 describe('TopAppBar', () => {
   it('shows the title as the page heading inside a banner', () => {
@@ -61,6 +61,30 @@ describe('TopAppBar', () => {
     const { used, undefinedTokens } = tokenUsage('src/shell/TopAppBar.css')
     expect(used.length).toBeGreaterThan(0)
     expect(undefinedTokens).toEqual([])
+  })
+})
+
+describe('TopAppBar padding', () => {
+  const css = 'src/shell/TopAppBar.css'
+  const withNavigation = '.shell-top-bar:has(.shell-top-bar__navigation:not(:empty))'
+  const withActions = '.shell-top-bar:has(.shell-top-bar__actions:not(:empty))'
+
+  it('spans the window: no padding declaration reads --shell-content-width', () => {
+    for (const selector of ['.shell-top-bar', withNavigation, withActions]) {
+      for (const property of ['padding-inline-start', 'padding-inline-end']) {
+        expect(declaration(css, selector, property) ?? '').not.toContain('--shell-content-width')
+      }
+    }
+  })
+
+  it('starts the title 16dp from the start edge, and the navigation slot 4dp from it when the slot has content', () => {
+    expect(declaration(css, '.shell-top-bar', 'padding-inline-start')).toBe('var(--md-sys-spacing-4)')
+    expect(declaration(css, withNavigation, 'padding-inline-start')).toBe('var(--md-sys-spacing-1)')
+  })
+
+  it('ends 16dp from the end edge, and the actions slot 4dp from it when the slot has content', () => {
+    expect(declaration(css, '.shell-top-bar', 'padding-inline-end')).toBe('var(--md-sys-spacing-4)')
+    expect(declaration(css, withActions, 'padding-inline-end')).toBe('var(--md-sys-spacing-1)')
   })
 })
 

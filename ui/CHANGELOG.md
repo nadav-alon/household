@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.0
+
+- `TopAppBar` spans the window: its padding no longer reads `--shell-content-width`, so the title and actions are no longer confined to the content column.
+- `TopAppBar` start padding is 4dp when the navigation slot has content (the 48dp target starts 4dp from the edge, the icon at 16dp) and 16dp when it is empty; end padding is 4dp when the actions slot has content and 16dp otherwise. This uses `:has()`.
+
 ## 0.12.0
 
 - `--shell-bar-height` and `--shell-rail-width` are both `5rem` (80dp), down from `5.5rem` and `6.5rem`, matching the M3 navigation bar and rail; `Fab` and `Snackbar` still position from them. An app's navigation labels must use label-medium (`--md-sys-typescale-label-medium-*`), because "Shopping list" at 14px does not fit an 80dp rail.
