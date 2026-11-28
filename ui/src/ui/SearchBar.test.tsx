@@ -4,16 +4,20 @@ import { useState } from 'preact/hooks'
 import { SearchBar } from './SearchBar.tsx'
 import { declaration, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
+function renderBar({ value = '', onChange = () => {} }: { value?: string; onChange?: (value: string) => void } = {}) {
+  return render(<SearchBar label="Search items" value={value} onChange={onChange} />)
+}
+
 describe('SearchBar', () => {
   it('is a search input named by its label, with the label as the hint', () => {
-    render(<SearchBar label="Search items" value="" onChange={() => {}} />)
+    renderBar()
     const input = screen.getByRole('searchbox', { name: 'Search items' })
     expect(input).toHaveAttribute('type', 'search')
     expect(input).toHaveAttribute('placeholder', 'Search items')
   })
 
   it('has a leading search icon hidden from assistive tech', () => {
-    const { container } = render(<SearchBar label="Search items" value="" onChange={() => {}} />)
+    const { container } = renderBar()
     const icon = container.querySelector('svg')
     expect(icon).toHaveAttribute('aria-hidden', 'true')
     expect(container.querySelector('.ui-search-bar__icon')).toContainElement(icon as SVGElement)
@@ -21,7 +25,7 @@ describe('SearchBar', () => {
 
   it('shows the value and reports edits', () => {
     const onChange = vi.fn()
-    render(<SearchBar label="Search items" value="milk" onChange={onChange} />)
+    renderBar({ value: 'milk', onChange })
     const input = screen.getByRole('searchbox', { name: 'Search items' })
     expect(input).toHaveValue('milk')
 
@@ -68,7 +72,7 @@ describe('SearchBar clear button', () => {
   })
 
   it('is absent while the field is empty and present once it holds text', () => {
-    const { rerender } = render(<SearchBar label="Search items" value="" onChange={() => {}} />)
+    const { rerender } = renderBar()
     expect(screen.queryByRole('button', { name: 'Clear search' })).toBeNull()
 
     rerender(<SearchBar label="Search items" value="milk" onChange={() => {}} />)
@@ -78,7 +82,7 @@ describe('SearchBar clear button', () => {
 
   it('reports an empty value and keeps focus in the input', () => {
     const onChange = vi.fn()
-    render(<SearchBar label="Search items" value="milk" onChange={onChange} />)
+    renderBar({ value: 'milk', onChange })
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
 
