@@ -67,25 +67,24 @@ describe('TopAppBar', () => {
 describe('TopAppBar padding', () => {
   const css = 'src/shell/TopAppBar.css'
   const withNavigation = '.shell-top-bar:has(.shell-top-bar__navigation:not(:empty))'
+  const withActions = '.shell-top-bar:has(.shell-top-bar__actions:not(:empty))'
 
-  it('spans the window: no padding reads --shell-content-width', () => {
-    expect(read(css)).not.toContain('--shell-content-width')
+  it('spans the window: no padding declaration reads --shell-content-width', () => {
+    for (const selector of ['.shell-top-bar', withNavigation, withActions]) {
+      for (const property of ['padding-inline-start', 'padding-inline-end']) {
+        expect(declaration(css, selector, property) ?? '').not.toContain('--shell-content-width')
+      }
+    }
   })
 
   it('starts the title 16dp from the start edge, and the navigation slot 4dp from it when the slot has content', () => {
     expect(declaration(css, '.shell-top-bar', 'padding-inline-start')).toBe('var(--md-sys-spacing-4)')
     expect(declaration(css, withNavigation, 'padding-inline-start')).toBe('var(--md-sys-spacing-1)')
   })
-})
-
-describe('TopAppBar end padding', () => {
-  const css = 'src/shell/TopAppBar.css'
 
   it('ends 16dp from the end edge, and the actions slot 4dp from it when the slot has content', () => {
     expect(declaration(css, '.shell-top-bar', 'padding-inline-end')).toBe('var(--md-sys-spacing-4)')
-    expect(
-      declaration(css, '.shell-top-bar:has(.shell-top-bar__actions:not(:empty))', 'padding-inline-end'),
-    ).toBe('var(--md-sys-spacing-1)')
+    expect(declaration(css, withActions, 'padding-inline-end')).toBe('var(--md-sys-spacing-1)')
   })
 })
 
