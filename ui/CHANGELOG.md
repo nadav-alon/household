@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.0
+
+- New `SectionHeading` (`ui/SectionHeading.tsx`, `ui/SectionHeading.css`): an `h2` or `h3` from its `level` prop, set in title-medium (`--md-sys-typescale-title-medium-*`) with its margin reset, in on-surface. `subhead` sets it in on-surface-variant, for list subheads.
+
 ## 0.14.0
 
 - New `SearchBar` (`ui/SearchBar.tsx`, `ui/SearchBar.css`): a native `<input type="search">` controlled through `value` and `onChange(value)`. `label` is its accessible name and the hint inside the field. It is 3.5rem tall with the full corner on surface-container-high, with a leading 24dp search icon hidden from assistive tech, body-large text, and the native cancel button hidden. A trailing `IconButton` ("Clear search") shows only while the value is not empty; pressing it reports `''` and keeps focus in the input.
