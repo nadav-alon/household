@@ -18,6 +18,10 @@ const entriesOf = (owner: Uid) => `${NUTRITION_LOGS_COLLECTION}/${owner}/${LOG_E
 
 const nutrition = { kcal: 975, proteinG: 45, carbsG: 105, fatG: 37.5 };
 
+// 975 kcal, 45 g protein, 105 g carbs and 37.5 g fat over 1.5 servings: 650, 30, 70 and 25 per serving.
+const oneServing = { kcal: 650, proteinG: 30, carbsG: 70, fatG: 25 };
+const twoServings = { kcal: 1300, proteinG: 60, carbsG: 140, fatG: 50 };
+
 const foodEntry = {
   eatenAt: new Date(1_700_000_000_000),
   mealType: "lunch",
@@ -27,7 +31,7 @@ const foodEntry = {
   nutrition,
 };
 
-const quickEntry = { ...foodEntry, source: { kind: "quick" }, mealType: "snack", servings: 1 };
+const quickEntry = { ...foodEntry, source: { kind: "quick" }, mealType: "snack", servings: 1, nutrition: oneServing };
 
 async function assertOwnEntry(
   name: string,
@@ -97,7 +101,7 @@ test("access: another Member, a non-member and an anonymous caller cannot read o
   ]) {
     await assertFails(entryDoc(context).get());
     await assertFails(entryDoc(context).set(foodEntry));
-    await assertFails(entryDoc(context).update({ name: "Pizza" }));
+    await assertFails(entryDoc(context).update({ mealType: "dinner" }));
     await assertFails(context.firestore().collection(entriesOf(alice)).get());
   }
 });
@@ -112,10 +116,46 @@ test("update: the owner reads, edits and syncs their entry", async () => {
   await seedEntry(alice);
   const doc = entryDoc(rulesTestEnv.env.authenticatedContext(alice));
   await assertSucceeds(doc.get());
-  await assertSucceeds(doc.update({ servings: 2, googleHealthId: "gh-1" }));
+  await assertSucceeds(doc.update({ servings: 2, nutrition: twoServings, googleHealthId: "gh-1" }));
   await assertFails(doc.update({ servings: 0 }));
   await assertSucceeds(doc.update({ estimated: true }));
   await assertFails(doc.update({ estimated: false }));
+});
+
+test("update: the owner cannot rename an entry, but can resend its name unchanged", async () => {
+  await seedHousehold(rulesTestEnv.env, alice);
+  await seedEntry(alice);
+  const doc = entryDoc(rulesTestEnv.env.authenticatedContext(alice));
+  await assertFails(doc.update({ name: "Pizza" }));
+  await assertSucceeds(doc.update({ name: "Schnitzel plate", mealType: "dinner" }));
+});
+
+test("update: the owner cannot change an entry's per-serving nutrition, but can rescale it with servings", async () => {
+  await seedHousehold(rulesTestEnv.env, alice);
+  await seedEntry(alice);
+  const doc = entryDoc(rulesTestEnv.env.authenticatedContext(alice));
+  await assertFails(doc.update({ nutrition: { ...nutrition, kcal: 1 } }));
+  await assertFails(doc.update({ "nutrition.kcal": 1 }));
+  await assertFails(doc.update({ servings: 2 }));
+  await assertFails(doc.update({ servings: 2, nutrition }));
+  await assertFails(doc.update({ servings: 2, nutrition: { ...twoServings, kcal: 1400 } }));
+  await assertSucceeds(doc.update({ servings: 2, nutrition: twoServings }));
+});
+
+test("update: the owner can resend an entry's nutrition unchanged, and change meal type and eaten-at", async () => {
+  await seedHousehold(rulesTestEnv.env, alice);
+  await seedEntry(alice);
+  const doc = entryDoc(rulesTestEnv.env.authenticatedContext(alice));
+  await assertSucceeds(doc.update({ nutrition, mealType: "dinner" }));
+  await assertSucceeds(doc.update({ eatenAt: new Date(1_700_000_100_000) }));
+});
+
+test("update: a rescaled entry's per-serving nutrition may differ by rounding only", async () => {
+  await seedHousehold(rulesTestEnv.env, alice);
+  await seedEntry(alice);
+  const doc = entryDoc(rulesTestEnv.env.authenticatedContext(alice));
+  await assertSucceeds(doc.update({ servings: 2, nutrition: { ...twoServings, kcal: 1300.01 } }));
+  await assertFails(doc.update({ servings: 2, nutrition: { ...twoServings, kcal: 1302 } }));
 });
 
 test("soft delete: the owner soft-deletes and restores an entry", async () => {
