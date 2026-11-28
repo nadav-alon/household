@@ -47,8 +47,12 @@
   color: var(--md-sys-color-error);
 }
 
-.ui-button:disabled {
+.ui-button--filled:disabled,
+.ui-button--tonal:disabled {
   background: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
+}
+
+.ui-button:disabled {
   color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
   cursor: default;
 }
