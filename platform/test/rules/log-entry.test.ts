@@ -101,7 +101,7 @@ test("access: another Member, a non-member and an anonymous caller cannot read o
   ]) {
     await assertFails(entryDoc(context).get());
     await assertFails(entryDoc(context).set(foodEntry));
-    await assertFails(entryDoc(context).update({ servings: 2 }));
+    await assertFails(entryDoc(context).update({ mealType: "dinner" }));
     await assertFails(context.firestore().collection(entriesOf(alice)).get());
   }
 });
