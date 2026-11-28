@@ -51,6 +51,15 @@ describe('Checkbox box', () => {
     expect(declaration(stylesheet, `${checkedBox}::after`, 'border')).toMatch(/var\(--md-sys-color-on-primary\)/)
   })
 
+  it('is on-surface at 38% when disabled: the border unselected, the fill selected, with a surface check', () => {
+    const onSurface38 = 'color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent)'
+    const disabledBox = '.ui-checkbox__input:disabled ~ .ui-checkbox__box'
+    const disabledCheckedBox = '.ui-checkbox__input:disabled:checked ~ .ui-checkbox__box'
+    expect(declaration(stylesheet, disabledBox, 'border-color')).toBe(onSurface38)
+    expect(declaration(stylesheet, disabledCheckedBox, 'background')).toBe(onSurface38)
+    expect(declaration(stylesheet, `${disabledCheckedBox}::after`, 'border-color')).toBe('var(--md-sys-color-surface)')
+  })
+
   it('is styled only from defined tokens', () => {
     const { used, undefinedTokens } = tokenUsage(stylesheet)
     expect(used.length).toBeGreaterThan(0)
