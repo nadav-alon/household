@@ -38,3 +38,7 @@
   display: none;
   appearance: none;
 }
+
+.ui-search-bar:has(.ui-icon-button) {
+  padding-inline-end: var(--md-sys-spacing-1);
+}

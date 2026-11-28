@@ -50,6 +50,10 @@ describe('SearchBar container', () => {
     expect(declaration(stylesheet, '.ui-search-bar__icon', 'color')).toBe('var(--md-sys-color-on-surface-variant)')
   })
 
+  it('keeps the trailing clear button 4dp from the end edge', () => {
+    expect(declaration(stylesheet, '.ui-search-bar:has(.ui-icon-button)', 'padding-inline-end')).toBe('var(--md-sys-spacing-1)')
+  })
+
   it('is styled only from defined tokens', () => {
     const { used, undefinedTokens } = tokenUsage(stylesheet)
     expect(used.length).toBeGreaterThan(0)
