@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.1
+
+- A disabled `Button` with `variant="text"` has a transparent background instead of the grey container; filled and tonal keep the 12% on-surface container, and every variant keeps its 38% on-surface label.
+
 ## 0.15.0
 
 - New `SectionHeading` (`ui/SectionHeading.tsx`, `ui/SectionHeading.css`): an `h2` or `h3` from its `level` prop, set in title-medium (`--md-sys-typescale-title-medium-*`) with its margin reset, in on-surface. `subhead` sets it in on-surface-variant, for list subheads.
