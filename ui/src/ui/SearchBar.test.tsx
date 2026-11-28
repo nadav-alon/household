@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/preact'
+import { useState } from 'preact/hooks'
 import { SearchBar } from './SearchBar.tsx'
 import { declaration, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
@@ -82,6 +83,20 @@ describe('SearchBar clear button', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
 
     expect(onChange).toHaveBeenCalledWith('')
+    expect(screen.getByRole('searchbox')).toHaveFocus()
+  })
+
+  it('keeps focus in the input when the parent re-renders to empty and the button unmounts', () => {
+    function Stateful() {
+      const [value, setValue] = useState('milk')
+      return <SearchBar label="Search items" value={value} onChange={setValue} />
+    }
+    render(<Stateful />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+
+    expect(screen.queryByRole('button', { name: 'Clear search' })).toBeNull()
+    expect(screen.getByRole('searchbox')).toHaveValue('')
     expect(screen.getByRole('searchbox')).toHaveFocus()
   })
 })
