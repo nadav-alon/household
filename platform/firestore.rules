@@ -1017,14 +1017,22 @@ service cloud.firestore {
         || newData.diff(oldData).affectedKeys().hasOnly(['googleHealthId', 'googleHealthStale']);
     }
 
-    /** A Log Entry's `name` is a snapshot of what was eaten and never changes after logging. */
-    function logEntryNameUnchanged(oldData, newData) {
-      return oldData.name == newData.name;
+    /** One Nutrition field per serving: the total divided by the entry's `servings`. */
+    function perServingWithin(oldData, newData, field) {
+      return math.abs(newData.nutrition[field] / newData.servings - oldData.nutrition[field] / oldData.servings) <= 0.01;
     }
 
-    /** A Log Entry's `nutrition` is a snapshot of what was eaten and never changes after logging. */
-    function logEntryNutritionUnchanged(oldData, newData) {
-      return oldData.nutrition == newData.nutrition;
+    /**
+     * A Log Entry's `name` and per-serving Nutrition (each `nutrition` total divided by `servings`)
+     * are a snapshot of what was eaten and never change after logging. A `servings` edit rescales the
+     * stored totals, so the per-serving values may differ by at most 0.01 (rounding), never more.
+     */
+    function logEntrySnapshotUnchanged(oldData, newData) {
+      return oldData.name == newData.name
+        && perServingWithin(oldData, newData, 'kcal')
+        && perServingWithin(oldData, newData, 'proteinG')
+        && perServingWithin(oldData, newData, 'carbsG')
+        && perServingWithin(oldData, newData, 'fatG');
     }
 
     /** A Member's Log Entries are private to them, and soft-deleted rather than removed. */
@@ -1038,8 +1046,7 @@ service cloud.firestore {
         && isSelf(memberUid)
         && isValidLogEntry(request.resource.data)
         && deletedAtUpdateValid(resource.data, request.resource.data)
-        && logEntryNameUnchanged(resource.data, request.resource.data)
-        && logEntryNutritionUnchanged(resource.data, request.resource.data)
+        && logEntrySnapshotUnchanged(resource.data, request.resource.data)
         && deletedLogEntryChangesOnlySyncState(resource.data, request.resource.data);
       allow delete: if false;
     }
