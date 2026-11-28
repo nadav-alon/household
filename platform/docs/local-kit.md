@@ -30,7 +30,28 @@ It also seeds a full-field Recipe (prep steps, several steps, Ingredients with `
 `prepNote`, `servings`, `sourceUrl`, `notes`) and a soft-deleted Recipe.
 
 An unknown name fails listing the known ones. With no name the bin starts `empty`. Auth listens on
-`127.0.0.1:9099` and Firestore on `127.0.0.1:8090`.
+`127.0.0.1:9099`, Firestore on `127.0.0.1:8090` and the Emulator Hub on a free port firebase-tools picks.
+
+### Ports
+
+To run two kits side by side, give each its own ports through the environment:
+
+| Variable                       | Default |
+| ------------------------------ | ------- |
+| `DATA_PLATFORM_AUTH_PORT`      | 9099    |
+| `DATA_PLATFORM_FIRESTORE_PORT` | 8090    |
+| `DATA_PLATFORM_HUB_PORT`       | free    |
+
+```sh
+DATA_PLATFORM_AUTH_PORT=9199 DATA_PLATFORM_FIRESTORE_PORT=8190 DATA_PLATFORM_HUB_PORT=4600 npx data-platform-local owner-with-items
+```
+
+A variable set to anything but a port from 1 to 65535 fails naming it. `authHost` and `firestoreHost` still win over the variables.
+
+A browser app (a `ux` run) has no `process`, so `connectLocal` reads the Auth and Firestore variables from an `env` option, and it only reaches the kit's ports if the app does both of these. Otherwise it connects to 9099 and 8090 whatever ports the bin was given:
+
+1. Set Vite's `envPrefix` to include `DATA_PLATFORM_` (`envPrefix: ["VITE_", "DATA_PLATFORM_"]`), since Vite only exposes variables its `envPrefix` allows.
+2. Pass the environment: `connectLocal(app, { env: import.meta.env })`.
 
 ## Connect the app
 
