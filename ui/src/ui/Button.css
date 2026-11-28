@@ -52,10 +52,6 @@
   background: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
 }
 
-.ui-button--text:disabled {
-  background: transparent;
-}
-
 .ui-button:disabled {
   color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
   cursor: default;

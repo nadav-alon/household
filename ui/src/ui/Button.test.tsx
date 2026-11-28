@@ -80,8 +80,9 @@ describe('Button', () => {
 })
 
 describe('Button disabled', () => {
-  it('gives a text button no container', () => {
-    expect(declaration('src/ui/Button.css', '.ui-button--text:disabled', 'background')).toBe('transparent')
+  it('gives a text button no container: it is transparent and the all-variants disabled rule paints none', () => {
+    expect(declaration('src/ui/Button.css', '.ui-button--text', 'background')).toBe('transparent')
+    expect(declaration('src/ui/Button.css', '.ui-button:disabled', 'background')).toBeUndefined()
   })
 
   it('gives filled and tonal buttons the 12% on-surface container', () => {
