@@ -78,6 +78,17 @@ describe('TopAppBar padding', () => {
   })
 })
 
+describe('TopAppBar end padding', () => {
+  const css = 'src/shell/TopAppBar.css'
+
+  it('ends 16dp from the end edge, and the actions slot 4dp from it when the slot has content', () => {
+    expect(declaration(css, '.shell-top-bar', 'padding-inline-end')).toBe('var(--md-sys-spacing-4)')
+    expect(
+      declaration(css, '.shell-top-bar:has(.shell-top-bar__actions:not(:empty))', 'padding-inline-end'),
+    ).toBe('var(--md-sys-spacing-1)')
+  })
+})
+
 describe('TopAppBar title type', () => {
   it('is set in title-large', () => {
     expect(typeDeclarations('src/shell/TopAppBar.css', '.shell-top-bar__title')).toEqual(typeRoleDeclarations('title-large'))
