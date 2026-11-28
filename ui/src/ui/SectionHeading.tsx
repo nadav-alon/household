@@ -1,3 +1,5 @@
+import './SectionHeading.css'
+
 export interface SectionHeadingProps {
   /** The heading level to render: `h2` for a section of a screen, `h3` for one inside a section. */
   level: 2 | 3
