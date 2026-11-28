@@ -7,12 +7,7 @@ import { fileURLToPath } from "node:url";
 import { connect } from "node:net";
 import { withEmulatorWriter } from "./admin-writer.ts";
 import { seedAuthUsers } from "./auth-users.ts";
-import {
-  AUTH_EMULATOR_PORT,
-  EMULATOR_HOST,
-  FIRESTORE_EMULATOR_PORT,
-  LOCAL_PROJECT_ID,
-} from "./emulator-config.ts";
+import { EMULATOR_HOST, LOCAL_PROJECT_ID, emulatorPorts, type EmulatorPorts } from "./emulator-config.ts";
 import { knownScenarios, scenarioName, seedScenario, type ScenarioName } from "./scenarios.ts";
 
 /**
@@ -25,12 +20,13 @@ const FIREBASE_CLI = createRequire(import.meta.url).resolve("firebase-tools/lib/
 const RULES_PATH = fileURLToPath(new URL("../../firestore.rules", import.meta.url));
 
 /** The `firebase.json` the launcher hands the emulator suite: Auth and Firestore, with the platform's rules. */
-export function emulatorConfig(rulesPath: string = RULES_PATH) {
+export function emulatorConfig(ports: EmulatorPorts, rulesPath: string = RULES_PATH) {
   return {
     firestore: { rules: rulesPath },
     emulators: {
-      auth: { host: EMULATOR_HOST, port: AUTH_EMULATOR_PORT },
-      firestore: { host: EMULATOR_HOST, port: FIRESTORE_EMULATOR_PORT },
+      auth: { host: EMULATOR_HOST, port: ports.auth },
+      firestore: { host: EMULATOR_HOST, port: ports.firestore },
+      hub: { host: EMULATOR_HOST, port: ports.hub },
       ui: { enabled: false },
     },
   };
@@ -65,16 +61,20 @@ function waitForPort(port: number, timeoutMs = 60_000): Promise<void> {
 }
 
 /**
- * Starts the Auth and Firestore emulators with the platform's rules, seeds the named scenario,
+ * Starts the Auth and Firestore emulators (ports from `env`, see {@link emulatorPorts}) with the platform's rules, seeds the named scenario,
  * and keeps running until the emulators exit or the process is interrupted. The scenario is
  * checked before anything starts, so an unknown name never boots an emulator.
  */
-export async function launchLocal(args: readonly string[]): Promise<void> {
+export async function launchLocal(
+  args: readonly string[],
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): Promise<void> {
   const name = parseScenario(args);
+  const ports = emulatorPorts(env);
 
   const configDir = mkdtempSync(join(tmpdir(), "data-platform-local-"));
   const configPath = join(configDir, "firebase.json");
-  writeFileSync(configPath, JSON.stringify(emulatorConfig()));
+  writeFileSync(configPath, JSON.stringify(emulatorConfig(ports)));
 
   const emulators = spawn(
     process.execPath,
@@ -95,13 +95,16 @@ export async function launchLocal(args: readonly string[]): Promise<void> {
 
   try {
     await Promise.race([
-      Promise.all([waitForPort(FIRESTORE_EMULATOR_PORT), waitForPort(AUTH_EMULATOR_PORT)]),
+      Promise.all([waitForPort(ports.firestore), waitForPort(ports.auth)]),
       exited.then((code) => {
         throw new Error(`firebase emulators exited with code ${code} before they were ready`);
       }),
     ]);
-    const { users } = await withEmulatorWriter((writer) => seedScenario(writer, name));
-    await seedAuthUsers(users);
+    const { users } = await withEmulatorWriter(
+      (writer) => seedScenario(writer, name),
+      { host: `${EMULATOR_HOST}:${ports.firestore}` },
+    );
+    await seedAuthUsers(users, { host: `${EMULATOR_HOST}:${ports.auth}` });
     console.log(`\nSeeded scenario "${name}" into ${LOCAL_PROJECT_ID}.`);
     for (const { email, role } of users) {
       console.log(`Sign in with Google as ${email} to be the ${role}.`);
