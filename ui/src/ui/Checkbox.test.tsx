@@ -106,6 +106,13 @@ describe('Checkbox state layer and hit area', () => {
     for (const selector of painted) expect(selector).toContain(':not(:disabled)')
   })
 
+  it('uses the default cursor, not a pointer, on a disabled input and its label', () => {
+    expect(declaration(stylesheet, '.ui-checkbox__input', 'cursor')).toBe('pointer')
+    expect(declaration(stylesheet, '.ui-checkbox__input:disabled', 'cursor')).toBe('default')
+    expect(declaration(stylesheet, '.ui-checkbox--labelled', 'cursor')).toBe('pointer')
+    expect(declaration(stylesheet, '.ui-checkbox--labelled:has(.ui-checkbox__input:disabled)', 'cursor')).toBe('default')
+  })
+
   it('makes the native input a hit area of at least 3rem', () => {
     expect(declaration(stylesheet, '.ui-checkbox__control', 'width')).toBe('3rem')
     expect(declaration(stylesheet, '.ui-checkbox__control', 'height')).toBe('3rem')

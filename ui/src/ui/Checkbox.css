@@ -58,6 +58,10 @@
   cursor: pointer;
 }
 
+.ui-checkbox__input:disabled {
+  cursor: default;
+}
+
 .ui-checkbox__layer {
   grid-area: 1 / 1;
   width: 2.5rem;
@@ -103,6 +107,10 @@
 .ui-checkbox--labelled {
   gap: var(--md-sys-spacing-2);
   cursor: pointer;
+}
+
+.ui-checkbox--labelled:has(.ui-checkbox__input:disabled) {
+  cursor: default;
 }
 
 .ui-checkbox__label {
