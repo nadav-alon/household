@@ -7,7 +7,7 @@
   border-radius: var(--md-sys-shape-corner-medium);
 }
 
-/* The leading icon takes the banner's on-colour (via currentColor) and keeps its 24dp. */
+/* The leading icon keeps its 24dp when the text wraps; it inherits the banner's on-colour. */
 .ui-alert-banner > svg {
   flex-shrink: 0;
 }

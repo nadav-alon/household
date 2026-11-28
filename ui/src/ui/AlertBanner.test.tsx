@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/preact'
 import { declaration, read, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
+import ErrorIcon from '~icons/material-symbols/error'
+import InfoIcon from '~icons/material-symbols/info'
 import { AlertBanner } from './AlertBanner.tsx'
+import { Icon } from './Icon.tsx'
 
 afterEach(cleanup)
 
@@ -79,21 +82,48 @@ describe('AlertBanner shape', () => {
 })
 
 describe('AlertBanner icon', () => {
+  const alert = () => screen.getByRole('alert')
+  const symbolMarkup = (symbol: typeof ErrorIcon) => {
+    const { container, unmount } = render(<Icon symbol={symbol} size="1.5rem" />)
+    const html = container.querySelector('svg')!.innerHTML
+    unmount()
+    return html
+  }
+
   it('leads an urgent banner with the error icon and an advisory one with the info icon, hidden from assistive tech', () => {
+    const errorMarkup = symbolMarkup(ErrorIcon)
+    const infoMarkup = symbolMarkup(InfoIcon)
+    expect(errorMarkup).not.toBe(infoMarkup)
     const { rerender } = render(<AlertBanner message="2 urgent Items" />)
-    const alert = () => screen.getByRole('alert')
     const urgent = alert().querySelector('svg')
     expect(urgent).toHaveAttribute('aria-hidden', 'true')
-    expect(urgent).toHaveAttribute('width', '1.5rem')
     expect(alert().firstElementChild).toBe(urgent)
+    expect(urgent!.innerHTML).toBe(errorMarkup)
     rerender(<AlertBanner message="1 Item to buy soon" tone="advisory" />)
     const advisory = alert().querySelector('svg')
     expect(advisory).toHaveAttribute('aria-hidden', 'true')
     expect(alert().firstElementChild).toBe(advisory)
-    expect(advisory!.innerHTML).not.toBe(urgent!.innerHTML)
+    expect(advisory!.innerHTML).toBe(infoMarkup)
   })
 
-  it('draws the icon in the banner on-colour and keeps it from shrinking', () => {
+  it('is 24dp on either tone', () => {
+    const { rerender } = render(<AlertBanner message="x" />)
+    for (const tone of ['urgent', 'advisory'] as const) {
+      rerender(<AlertBanner message="x" tone={tone} />)
+      const icon = alert().querySelector('svg')
+      expect(icon).toHaveAttribute('width', '1.5rem')
+      expect(icon).toHaveAttribute('height', '1.5rem')
+    }
+  })
+
+  it('draws the icon in the banner on-colour, setting no colour of its own', () => {
+    render(<AlertBanner message="2 urgent Items" />)
+    expect(declaration('src/ui/AlertBanner.css', '.ui-alert-banner > svg', 'color')).toBeUndefined()
+    expect(declaration('src/ui/AlertBanner.css', '.ui-alert-banner > svg', 'fill')).toBeUndefined()
+    expect(alert().querySelector('svg')!.innerHTML).toContain('currentColor')
+  })
+
+  it('keeps the icon from shrinking', () => {
     expect(declaration('src/ui/AlertBanner.css', '.ui-alert-banner > svg', 'flex-shrink')).toBe('0')
   })
 })

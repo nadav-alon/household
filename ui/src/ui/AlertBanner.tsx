@@ -18,7 +18,7 @@ export interface LinkAction {
 export interface AlertBannerProps {
   /** What the household needs to know, for example `2 urgent Items`. */
   message: string
-  /** `urgent` (the default) is error-coloured; `advisory` is the calmer secondary look. Both are announced as an alert. */
+  /** `urgent` (the default) is error-coloured with an error icon; `advisory` is the calmer secondary look with an info icon. Both are announced as an alert. */
   tone?: 'urgent' | 'advisory'
   /** An optional button, or link when it has an `href`, beside the message, for example Review. */
   action?: (ButtonAction & { href?: never }) | LinkAction
