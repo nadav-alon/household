@@ -93,6 +93,12 @@ describe('Button disabled', () => {
     )
   })
 
+  it('lets the disabled label win over the destructive text label: its rule comes later at equal specificity', () => {
+    const css = read('src/ui/Button.css')
+    expect(css.indexOf(TEXT_DESTRUCTIVE)).toBeGreaterThan(-1)
+    expect(css.indexOf(`\n${ALL_DISABLED} {`)).toBeGreaterThan(css.indexOf(TEXT_DESTRUCTIVE))
+  })
+
   it('sets the label of every variant at 38% on-surface', () => {
     expect(declaration('src/ui/Button.css', ALL_DISABLED, 'color')).toBe(
       'color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent)',
