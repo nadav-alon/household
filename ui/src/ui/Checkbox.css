@@ -25,6 +25,21 @@
   transform: rotate(45deg);
 }
 
+/* Disabled draws the box in on-surface at 38%; the check is in surface, so it reads against the dimmed fill. */
+.ui-checkbox__input:disabled ~ .ui-checkbox__box {
+  border-color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+}
+
+/* The border is clear so the 38% fill is not stacked under a 38% ring; this 0,4,0 rule beats the :checked border by specificity, not source order. */
+.ui-checkbox__input:disabled:checked ~ .ui-checkbox__box {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+}
+
+.ui-checkbox__input:disabled:checked ~ .ui-checkbox__box::after {
+  border-color: var(--md-sys-color-surface);
+}
+
 /* The native input is the 3rem hit area, laid over the drawn box and state layer. */
 .ui-checkbox__control {
   position: relative;
@@ -45,6 +60,10 @@
   cursor: pointer;
 }
 
+.ui-checkbox__input:disabled {
+  cursor: default;
+}
+
 .ui-checkbox__layer {
   grid-area: 1 / 1;
   width: 2.5rem;
@@ -53,28 +72,28 @@
   background: transparent;
 }
 
-.ui-checkbox__input:focus-visible ~ .ui-checkbox__layer {
+.ui-checkbox__input:focus-visible:not(:disabled) ~ .ui-checkbox__layer {
   background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
 }
 
-.ui-checkbox__input:checked:focus-visible ~ .ui-checkbox__layer {
+.ui-checkbox__input:checked:focus-visible:not(:disabled) ~ .ui-checkbox__layer {
   background: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent);
 }
 
-.ui-checkbox__input:active ~ .ui-checkbox__layer {
+.ui-checkbox__input:active:not(:disabled) ~ .ui-checkbox__layer {
   background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
 }
 
-.ui-checkbox__input:checked:active ~ .ui-checkbox__layer {
+.ui-checkbox__input:checked:active:not(:disabled) ~ .ui-checkbox__layer {
   background: color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent);
 }
 
 @media (hover: hover) {
-  .ui-checkbox__input:hover ~ .ui-checkbox__layer {
+  .ui-checkbox__input:hover:not(:disabled) ~ .ui-checkbox__layer {
     background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
   }
 
-  .ui-checkbox__input:checked:hover ~ .ui-checkbox__layer {
+  .ui-checkbox__input:checked:hover:not(:disabled) ~ .ui-checkbox__layer {
     background: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent);
   }
 }
@@ -90,6 +109,14 @@
 .ui-checkbox--labelled {
   gap: var(--md-sys-spacing-2);
   cursor: pointer;
+}
+
+.ui-checkbox--labelled:has(.ui-checkbox__input:disabled) {
+  cursor: default;
+}
+
+.ui-checkbox--labelled:has(.ui-checkbox__input:disabled) .ui-checkbox__label {
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
 }
 
 .ui-checkbox__label {

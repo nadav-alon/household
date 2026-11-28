@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/preact'
 import { Checkbox } from './Checkbox.tsx'
-import { declaration, mediaBlock, outsideMediaBlock, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
+import { declaration, mediaBlock, outsideMediaBlock, read, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
 describe('Checkbox', () => {
   it('is a native checkbox named by its label', () => {
@@ -37,6 +37,9 @@ describe('Checkbox', () => {
 const stylesheet = 'src/ui/Checkbox.css'
 const box = '.ui-checkbox__box'
 const checkedBox = '.ui-checkbox__input:checked ~ .ui-checkbox__box'
+const onSurface38 = 'color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent)'
+const disabledBox = '.ui-checkbox__input:disabled ~ .ui-checkbox__box'
+const disabledCheckedBox = '.ui-checkbox__input:disabled:checked ~ .ui-checkbox__box'
 
 describe('Checkbox box', () => {
   it('is 1.125rem with an on-surface-variant border while unselected', () => {
@@ -49,6 +52,13 @@ describe('Checkbox box', () => {
     expect(declaration(stylesheet, checkedBox, 'background')).toBe('var(--md-sys-color-primary)')
     expect(declaration(stylesheet, checkedBox, 'border-color')).toBe('var(--md-sys-color-primary)')
     expect(declaration(stylesheet, `${checkedBox}::after`, 'border')).toMatch(/var\(--md-sys-color-on-primary\)/)
+  })
+
+  it('is on-surface at 38% when disabled: the border unselected, the fill selected, with a surface check', () => {
+    expect(declaration(stylesheet, disabledBox, 'border-color')).toBe(onSurface38)
+    expect(declaration(stylesheet, disabledCheckedBox, 'border-color')).toBe('transparent')
+    expect(declaration(stylesheet, disabledCheckedBox, 'background')).toBe(onSurface38)
+    expect(declaration(stylesheet, `${disabledCheckedBox}::after`, 'border-color')).toBe('var(--md-sys-color-surface)')
   })
 
   it('is styled only from defined tokens', () => {
@@ -71,13 +81,13 @@ describe('Checkbox state layer and hit area', () => {
   })
 
   it('shows on-surface at 8% on focus-visible, primary when checked', () => {
-    const focused = '.ui-checkbox__input:focus-visible ~ .ui-checkbox__layer'
+    const focused = '.ui-checkbox__input:focus-visible:not(:disabled) ~ .ui-checkbox__layer'
     expect(declaration(stylesheet, focused, 'background')).toBe(onSurface8)
-    expect(declaration(stylesheet, '.ui-checkbox__input:checked:focus-visible ~ .ui-checkbox__layer', 'background')).toBe(primary8)
+    expect(declaration(stylesheet, '.ui-checkbox__input:checked:focus-visible:not(:disabled) ~ .ui-checkbox__layer', 'background')).toBe(primary8)
   })
 
   it('shows at 10% on press, outside (hover: hover) so touch devices get it', () => {
-    const pressed = (selector: string) => declaration(stylesheet, `.ui-checkbox__input:${selector} ~ .ui-checkbox__layer`, 'background')
+    const pressed = (selector: string) => declaration(stylesheet, `.ui-checkbox__input:${selector}:not(:disabled) ~ .ui-checkbox__layer`, 'background')
     expect(pressed('active')).toBe('color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent)')
     expect(pressed('checked:active')).toBe('color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent)')
     expect(mediaBlock(stylesheet, '(hover: hover)')).not.toMatch(/:active/)
@@ -86,8 +96,22 @@ describe('Checkbox state layer and hit area', () => {
   it('shows on hover only inside (hover: hover)', () => {
     expect(outsideMediaBlock(stylesheet, '(hover: hover)')).not.toMatch(/:hover/)
     const hover = mediaBlock(stylesheet, '(hover: hover)')
-    expect(hover).toContain(`.ui-checkbox__input:hover ~ .ui-checkbox__layer {\n    background: ${onSurface8};`)
-    expect(hover).toContain(`.ui-checkbox__input:checked:hover ~ .ui-checkbox__layer {\n    background: ${primary8};`)
+    expect(hover).toContain(`.ui-checkbox__input:hover:not(:disabled) ~ .ui-checkbox__layer {\n    background: ${onSurface8};`)
+    expect(hover).toContain(`.ui-checkbox__input:checked:hover:not(:disabled) ~ .ui-checkbox__layer {\n    background: ${primary8};`)
+  })
+
+  it('shows no state layer on a disabled input: every rule that paints one excludes :disabled', () => {
+    const rules = [...read(stylesheet).replace(/\/\*.*?\*\//gs, '').matchAll(/([^{}]+){/g)].flatMap(([, list]) => list!.split(',').map((selector) => selector.trim()))
+    const painted = rules.filter((selector) => /~ \.ui-checkbox__layer$/.test(selector) && /:(hover|focus|active)/.test(selector))
+    expect(painted).toHaveLength(6)
+    for (const selector of painted) expect(selector).toContain(':not(:disabled)')
+  })
+
+  it('uses the default cursor, not a pointer, on a disabled input and its label', () => {
+    expect(declaration(stylesheet, '.ui-checkbox__input', 'cursor')).toBe('pointer')
+    expect(declaration(stylesheet, '.ui-checkbox__input:disabled', 'cursor')).toBe('default')
+    expect(declaration(stylesheet, '.ui-checkbox--labelled', 'cursor')).toBe('pointer')
+    expect(declaration(stylesheet, '.ui-checkbox--labelled:has(.ui-checkbox__input:disabled)', 'cursor')).toBe('default')
   })
 
   it('makes the native input a hit area of at least 3rem', () => {
@@ -113,6 +137,10 @@ describe('Checkbox label', () => {
     expect(declaration(stylesheet, '.ui-checkbox', 'min-height')).toBe('3rem')
     expect(declaration(stylesheet, '.ui-checkbox', 'box-sizing')).toBe('border-box')
     expect(typeDeclarations(stylesheet, '.ui-checkbox__label')).toEqual(typeRoleDeclarations('body-large'))
+  })
+
+  it('dims the label of a disabled checkbox to on-surface at 38%', () => {
+    expect(declaration(stylesheet, '.ui-checkbox--labelled:has(.ui-checkbox__input:disabled) .ui-checkbox__label', 'color')).toBe(onSurface38)
   })
 
   it('renders no label element without a label, so it can sit inside one', () => {
