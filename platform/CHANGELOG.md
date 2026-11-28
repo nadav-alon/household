@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+No rules change to redeploy.
+
+- **Local kit**: the bin and `connectLocal` take the Auth, Firestore and hub ports from
+  `DATA_PLATFORM_AUTH_PORT`, `DATA_PLATFORM_FIRESTORE_PORT` and `DATA_PLATFORM_HUB_PORT`, defaulting to
+  9099, 8090 and 4400, so two runs can sit side by side.
+
 ## v0.30.0
 
 No rules change to redeploy.
