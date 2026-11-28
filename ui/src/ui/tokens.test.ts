@@ -31,6 +31,12 @@ describe('design tokens', () => {
     expect([value('size'), value('line-height'), value('weight'), value('tracking')]).toEqual([size, lineHeight, weight, tracking])
   })
 
+  it('sizes the shell navigation bar and rail at 5rem (80dp)', () => {
+    const tokens = read('src/ui/tokens.css')
+    expect(tokens).toMatch(/--shell-bar-height:\s*5rem;/)
+    expect(tokens).toMatch(/--shell-rail-width:\s*5rem;/)
+  })
+
   it('base styles paint the body and the focus ring from defined tokens', () => {
     const base = read('src/ui/base.css')
     expect(base).toMatch(/body\s*{[^}]*background: var\(--md-sys-color-background\)/)

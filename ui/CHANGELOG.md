@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.0
+
+- `--shell-bar-height` and `--shell-rail-width` are both `5rem` (80dp), down from `5.5rem` and `6.5rem`, matching the M3 navigation bar and rail; `Fab` and `Snackbar` still position from them. An app's navigation labels must use label-medium (`--md-sys-typescale-label-medium-*`), because "Shopping list" at 14px does not fit an 80dp rail.
+
 ## 0.11.0
 
 - `AlertBanner` has the medium (12dp) corner and a leading 24dp icon, hidden from assistive tech and drawn in the banner's on-colour: an error symbol for `urgent` and an info symbol for `advisory`. The banner's text, action and dismiss button are unchanged.

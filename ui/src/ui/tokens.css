@@ -73,9 +73,9 @@
   --md-sys-spacing-6: 1.5rem;
   --md-sys-spacing-8: 2rem;
 
-  --shell-bar-height: 5.5rem;
-  /* Wide enough for "Shopping list" in label-large (about 83px) inside the rail's padding, with headroom. */
-  --shell-rail-width: 6.5rem;
+  /* The M3 navigation bar is 80dp tall and its rail 80dp wide; both use label-medium (12/16) labels, which an app's navigation must use to fit. */
+  --shell-bar-height: 5rem;
+  --shell-rail-width: 5rem;
   --shell-content-width: 45rem;
 
   --md-sys-shape-corner-extra-small: 4px;
