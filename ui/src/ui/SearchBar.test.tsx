@@ -61,13 +61,11 @@ describe('SearchBar container', () => {
   })
 })
 
-describe('SearchBar native cancel button', () => {
-  it('is hidden', () => {
+describe('SearchBar clear button', () => {
+  it('hides the native cancel button', () => {
     expect(declaration(stylesheet, '.ui-search-bar__input::-webkit-search-cancel-button', 'display')).toBe('none')
   })
-})
 
-describe('SearchBar clear button', () => {
   it('is absent while the field is empty and present once it holds text', () => {
     const { rerender } = render(<SearchBar label="Search items" value="" onChange={() => {}} />)
     expect(screen.queryByRole('button', { name: 'Clear search' })).toBeNull()
