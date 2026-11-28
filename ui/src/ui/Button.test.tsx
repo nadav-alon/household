@@ -83,6 +83,18 @@ describe('Button disabled', () => {
   it('gives a text button no container', () => {
     expect(declaration('src/ui/Button.css', '.ui-button--text:disabled', 'background')).toBe('transparent')
   })
+
+  it('gives filled and tonal buttons the 12% on-surface container', () => {
+    expect(declaration('src/ui/Button.css', '.ui-button--filled:disabled,\n.ui-button--tonal:disabled', 'background')).toBe(
+      'color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent)',
+    )
+  })
+
+  it('sets the label of every variant at 38% on-surface', () => {
+    expect(declaration('src/ui/Button.css', '.ui-button:disabled', 'color')).toBe(
+      'color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent)',
+    )
+  })
 })
 
 describe('Button touch target', () => {
