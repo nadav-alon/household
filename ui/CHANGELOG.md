@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.0
+
+- `AlertBanner` has the medium (12dp) corner and a leading 24dp icon, hidden from assistive tech and drawn in the banner's on-colour: an error symbol for `urgent` and an info symbol for `advisory`. The banner's text, action and dismiss button are unchanged.
+
 ## 0.10.0
 
 - New `Checkbox` (`ui/Checkbox.tsx`, `ui/Checkbox.css`): a native `<input type="checkbox">` with an 18dp box (on-surface-variant outline; primary fill with an on-primary check when selected), a 40dp state layer on hover (inside `(hover: hover)`) and focus-visible, and a 48dp hit area. `checked`, `onChange` and the other input props pass through. An optional `label` renders a tappable label beside the box in a row at least 48dp tall; without one, give it an `aria-label`.
