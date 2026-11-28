@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/preact'
+import { fireEvent, render, screen } from '@testing-library/preact'
 import { SearchBar } from './SearchBar.tsx'
 
 describe('SearchBar', () => {
@@ -22,5 +22,9 @@ describe('SearchBar', () => {
     render(<SearchBar label="Search items" value="milk" onChange={onChange} />)
     const input = screen.getByRole('searchbox', { name: 'Search items' })
     expect(input).toHaveValue('milk')
+
+    fireEvent.input(input, { target: { value: 'oat milk' } })
+
+    expect(onChange).toHaveBeenCalledWith('oat milk')
   })
 })
