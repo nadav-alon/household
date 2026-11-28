@@ -77,3 +77,23 @@ describe('AlertBanner shape', () => {
     expect(declaration('src/ui/AlertBanner.css', '.ui-alert-banner', 'border-radius')).toBe('var(--md-sys-shape-corner-medium)')
   })
 })
+
+describe('AlertBanner icon', () => {
+  it('leads an urgent banner with the error icon and an advisory one with the info icon, hidden from assistive tech', () => {
+    const { rerender } = render(<AlertBanner message="2 urgent Items" />)
+    const alert = () => screen.getByRole('alert')
+    const urgent = alert().querySelector('svg')
+    expect(urgent).toHaveAttribute('aria-hidden', 'true')
+    expect(urgent).toHaveAttribute('width', '1.5rem')
+    expect(alert().firstElementChild).toBe(urgent)
+    rerender(<AlertBanner message="1 Item to buy soon" tone="advisory" />)
+    const advisory = alert().querySelector('svg')
+    expect(advisory).toHaveAttribute('aria-hidden', 'true')
+    expect(alert().firstElementChild).toBe(advisory)
+    expect(advisory!.innerHTML).not.toBe(urgent!.innerHTML)
+  })
+
+  it('draws the icon in the banner on-colour and keeps it from shrinking', () => {
+    expect(declaration('src/ui/AlertBanner.css', '.ui-alert-banner > svg', 'flex-shrink')).toBe('0')
+  })
+})

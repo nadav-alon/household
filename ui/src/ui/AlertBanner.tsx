@@ -1,6 +1,9 @@
+import ErrorIcon from '~icons/material-symbols/error'
+import InfoIcon from '~icons/material-symbols/info'
 import CloseIcon from '~icons/material-symbols/close'
 import { Button, buttonClass } from './Button.tsx'
 import type { ButtonAction } from './ButtonAction.ts'
+import { Icon } from './Icon.tsx'
 import { IconButton } from './IconButton.tsx'
 import './AlertBanner.css'
 
@@ -27,6 +30,7 @@ export interface AlertBannerProps {
 export function AlertBanner({ message, tone = 'urgent', action, onDismiss }: AlertBannerProps) {
   return (
     <div role="alert" class={`ui-alert-banner ui-alert-banner--${tone}`}>
+      <Icon symbol={tone === 'urgent' ? ErrorIcon : InfoIcon} size="1.5rem" />
       <p class="ui-alert-banner__text">{message}</p>
       {action &&
         ('href' in action ? (

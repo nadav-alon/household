@@ -7,6 +7,11 @@
   border-radius: var(--md-sys-shape-corner-medium);
 }
 
+/* The leading icon takes the banner's on-colour (via currentColor) and keeps its 24dp. */
+.ui-alert-banner > svg {
+  flex-shrink: 0;
+}
+
 /* The text takes the room the buttons leave, so they sit at the end. */
 .ui-alert-banner__text {
   flex: 1;
