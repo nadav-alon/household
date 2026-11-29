@@ -6,7 +6,7 @@ export interface SwitchProps extends Omit<JSX.InputHTMLAttributes<HTMLInputEleme
   label?: string
 }
 
-/** A native `<input type="checkbox" role="switch">`; the track, handle and state layer are drawn around it, and `onChange`, `checked`, `disabled` and the other input props pass through. */
+/** A native `<input type="checkbox" role="switch">`; the track and handle are drawn around it, and `onChange`, `checked`, `disabled` and the other input props pass through. */
 export function Switch({ label, ...rest }: SwitchProps) {
   const control = (
     <span class="ui-switch__control">

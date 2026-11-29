@@ -87,6 +87,13 @@ describe('Switch disabled', () => {
   })
 })
 
+describe('Switch handle position', () => {
+  it('puts the off handle 8dp and the on handle 4dp from the track edge, border included', () => {
+    expect(declaration(stylesheet, '.ui-switch__track', 'padding')).toBe('0 0.375rem')
+    expect(declaration(stylesheet, '.ui-switch__input:checked ~ .ui-switch__track', 'padding')).toBe('0 0.125rem')
+  })
+})
+
 describe('Switch keyboard', () => {
   it('is a native checkbox that takes focus, so Space toggles it with no handler of its own', () => {
     render(<Switch aria-label="Sync" />)
@@ -102,7 +109,7 @@ describe('Switch keyboard', () => {
 
   it('shows a focus ring on the track while the input has keyboard focus', () => {
     const ring = '.ui-switch__input:focus-visible ~ .ui-switch__track'
-    expect(declaration(stylesheet, ring, 'outline')).toBe('2px solid var(--md-sys-color-secondary)')
+    expect(declaration(stylesheet, ring, 'outline')).toBe('2px solid var(--md-sys-color-primary)')
     expect(declaration(stylesheet, ring, 'outline-offset')).toBe('2px')
   })
 })
