@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.23.0
+
+- New `shell/Navigation`: a bottom navigation bar below 600px and a rail from 600px. Props `destinations` (`{ key, label, icon, href }[]`), `active` (a key) and `onSelect(key)`; router-agnostic. Each destination is a real `<a href>`: a plain primary click calls `onSelect` and prevents navigation, Ctrl, Cmd, Shift, Alt and middle clicks are left to the browser. The active one shows a secondary-container indicator and `aria-current="page"`; labels are label-medium; the bar pads `env(safe-area-inset-bottom)`.
+- **Breaking for apps that set the shell tokens themselves:** `--shell-bar-height` and `--shell-rail-width` are now `0px` in `ui/tokens.css` and only non-zero while a `Navigation` is mounted, so `Fab` and `Snackbar` sit at the screen edge without one. An app that draws its own navigation must set them itself.
+
 ## 0.22.0
 
 - `Button` filled, tonal and text variants show an 8% hover and a 10% pressed state layer of their content colour; a disabled one shows neither. The recipe is `ui/stateLayer.css`, applied by the `ui-state-layer` class, which `buttonClass` now includes. The `AlertBanner` text-button hover override is gone: the layer already follows `currentColor`.
