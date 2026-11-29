@@ -45,9 +45,7 @@ describe('Button', () => {
     )
     expect(screen.getByRole('button')).toHaveClass('ui-button--text', 'ui-button--destructive')
     expect(declaration('src/ui/Button.css', TEXT_DESTRUCTIVE, 'color')).toBe('var(--md-sys-color-error)')
-    expect(mediaBlock('src/ui/Button.css', '(hover: hover)')).toMatch(
-      new RegExp(`${escapeRegExp(TEXT_DESTRUCTIVE)}:hover:not\\(:disabled\\)\\s*{[^}]*var\\(--md-sys-color-error\\)`),
-    )
+    expect(read('src/ui/stateLayer.css')).toMatch(/currentColor 8%/)
   })
 
   it('applies the destructive tone only to the text variant, never to filled or tonal', () => {
@@ -67,11 +65,20 @@ describe('Button', () => {
     expect(screen.getByRole('button')).toBeDisabled()
   })
 
-  it('highlights only an enabled text Button on hover, and only where hover exists', () => {
-    expect(mediaBlock('src/ui/Button.css', '(hover: hover)')).toMatch(
-      /\.ui-button--text:hover:not\(:disabled\)\s*{[^}]*background: color-mix\(in srgb, var\(--md-sys-color-primary\) 8%, transparent\)/,
+  it.each(['filled', 'tonal', 'text'] as const)('gives a %s Button the shared state layer', (variant) => {
+    render(<Button variant={variant}>Save</Button>)
+    expect(screen.getByRole('button')).toHaveClass('ui-state-layer')
+  })
+
+  it('shows the hover layer at 8% of the content colour on an enabled element only, and only where hover exists', () => {
+    expect(mediaBlock('src/ui/stateLayer.css', '(hover: hover)')).toMatch(
+      /\.ui-state-layer:hover:not\(:disabled\)\s*{[^}]*linear-gradient\(color-mix\(in srgb, currentColor 8%, transparent\)/,
     )
-    expect(outsideMediaBlock('src/ui/Button.css', '(hover: hover)')).not.toMatch(/:hover/)
+    expect(outsideMediaBlock('src/ui/stateLayer.css', '(hover: hover)')).not.toMatch(/:hover/)
+  })
+
+  it('keeps the recipe in stateLayer.css: Button.css has no hover rule and sets no background-image', () => {
+    expect(read('src/ui/Button.css')).not.toMatch(/:hover|background-image/)
   })
 
   it('is styled only from defined tokens', () => {
