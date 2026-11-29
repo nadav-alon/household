@@ -12,6 +12,7 @@ import {
   AISLES_COLLECTION,
   aisleId,
   aisleNameKey,
+  aisleNameReservationSchema,
   aisleSchema,
   type Aisle,
   type AisleId,
@@ -37,7 +38,7 @@ export async function createAisle(db: Firestore, name: string): Promise<AisleId>
   const id = aisleId(ref.id);
   const batch = writeBatch(db);
   batch.set(ref, aisle);
-  batch.set(doc(db, AISLE_NAMES_COLLECTION, aisleNameKey(name)), { aisleId: id });
+  batch.set(doc(db, AISLE_NAMES_COLLECTION, aisleNameKey(name)), aisleNameReservationSchema.parse({ aisleId: id }));
   await batch.commit();
   return id;
 }
@@ -57,7 +58,7 @@ export async function renameAisle(db: Firestore, id: AisleId, name: string): Pro
   batch.update(doc(db, AISLES_COLLECTION, id), { name });
   if (aisleNameKey(current.name) !== aisleNameKey(next.name)) {
     batch.delete(doc(db, AISLE_NAMES_COLLECTION, aisleNameKey(current.name)));
-    batch.set(doc(db, AISLE_NAMES_COLLECTION, aisleNameKey(next.name)), { aisleId: id });
+    batch.set(doc(db, AISLE_NAMES_COLLECTION, aisleNameKey(next.name)), aisleNameReservationSchema.parse({ aisleId: id }));
   }
   await batch.commit();
 }
@@ -86,6 +87,6 @@ export async function restoreAisle(db: Firestore, id: AisleId): Promise<void> {
   if (current.deletedAt === undefined) throw new Error(`Aisle ${JSON.stringify(id)} is not soft-deleted`);
   const batch = writeBatch(db);
   batch.update(doc(db, AISLES_COLLECTION, id), { deletedAt: deleteField() });
-  batch.set(doc(db, AISLE_NAMES_COLLECTION, aisleNameKey(current.name)), { aisleId: id });
+  batch.set(doc(db, AISLE_NAMES_COLLECTION, aisleNameKey(current.name)), aisleNameReservationSchema.parse({ aisleId: id }));
   await batch.commit();
 }

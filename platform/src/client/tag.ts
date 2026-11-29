@@ -12,6 +12,7 @@ import {
   TAGS_COLLECTION,
   tagId,
   tagNameKey,
+  tagNameReservationSchema,
   tagSchema,
   type Tag,
   type TagId,
@@ -37,7 +38,7 @@ export async function createTag(db: Firestore, name: string): Promise<TagId> {
   const id = tagId(ref.id);
   const batch = writeBatch(db);
   batch.set(ref, tag);
-  batch.set(doc(db, TAG_NAMES_COLLECTION, tagNameKey(name)), { tagId: id });
+  batch.set(doc(db, TAG_NAMES_COLLECTION, tagNameKey(name)), tagNameReservationSchema.parse({ tagId: id }));
   await batch.commit();
   return id;
 }
@@ -57,7 +58,7 @@ export async function renameTag(db: Firestore, id: TagId, name: string): Promise
   batch.update(doc(db, TAGS_COLLECTION, id), { name });
   if (tagNameKey(current.name) !== tagNameKey(next.name)) {
     batch.delete(doc(db, TAG_NAMES_COLLECTION, tagNameKey(current.name)));
-    batch.set(doc(db, TAG_NAMES_COLLECTION, tagNameKey(next.name)), { tagId: id });
+    batch.set(doc(db, TAG_NAMES_COLLECTION, tagNameKey(next.name)), tagNameReservationSchema.parse({ tagId: id }));
   }
   await batch.commit();
 }
@@ -86,6 +87,6 @@ export async function restoreTag(db: Firestore, id: TagId): Promise<void> {
   if (current.deletedAt === undefined) throw new Error(`Tag ${JSON.stringify(id)} is not soft-deleted`);
   const batch = writeBatch(db);
   batch.update(doc(db, TAGS_COLLECTION, id), { deletedAt: deleteField() });
-  batch.set(doc(db, TAG_NAMES_COLLECTION, tagNameKey(current.name)), { tagId: id });
+  batch.set(doc(db, TAG_NAMES_COLLECTION, tagNameKey(current.name)), tagNameReservationSchema.parse({ tagId: id }));
   await batch.commit();
 }
