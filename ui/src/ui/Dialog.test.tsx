@@ -459,19 +459,37 @@ describe('Dialog', () => {
         history.back()
       })
 
-    it('asks to confirm on browser back, and a declined back leaves the dialog open with its entry restored', async () => {
-      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    it('opens the discard prompt on browser back with the dialog entry restored, and Keep editing returns to the edits', async () => {
       const onClose = vi.fn()
       renderDirty(onClose)
       await back()
-      expect(confirmSpy).toHaveBeenCalledOnce()
+      expect(await screen.findByRole('dialog', { name: 'Discard changes?' })).toBeInTheDocument()
       expect(onClose).not.toHaveBeenCalled()
       expect(history.state).toMatchObject({ 'ui-dialog': expect.any(String) })
+      fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+      expect(onClose).not.toHaveBeenCalled()
       expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('typed')
-      confirmSpy.mockReturnValue(true)
+    })
+
+    it('closes on Discard after a browser back', async () => {
+      const onClose = vi.fn()
+      renderDirty(onClose)
       await back()
-      expect(confirmSpy).toHaveBeenCalledTimes(2)
+      fireEvent.click(await screen.findByRole('button', { name: 'Discard' }))
       expect(onClose).toHaveBeenCalledOnce()
+    })
+
+    it('treats browser back from the prompt as Keep editing, not as a second discard', async () => {
+      const onClose = vi.fn()
+      renderDirty(onClose)
+      fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
+      await screen.findByRole('dialog', { name: 'Discard changes?' })
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      await back()
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument()
+      expect(onClose).not.toHaveBeenCalled()
+      expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('typed')
     })
   })
 })

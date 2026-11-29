@@ -31,7 +31,6 @@ export interface DialogProps {
 }
 
 const historyMarker = 'ui-dialog'
-const discardPrompt = 'Discard your unsaved changes?'
 
 /** The backdrop belongs to the dialog element, so a pointer event on it targets the dialog itself, as does one on its padding: only a point outside the box is the backdrop. */
 function isBackdropPoint(event: MouseEvent & { currentTarget: HTMLDialogElement }) {
@@ -60,14 +59,13 @@ export function Dialog({ open, title, onClose, class: className, variant = 'basi
   /** Whether the effect below is showing the dialog: the close it issues itself on cleanup is the caller's doing, not the browser's. */
   const shownRef = useRef(false)
   const [confirmingDiscard, setConfirmingDiscard] = useState(false)
+  const confirmingRef = useRef(false)
+  confirmingRef.current = confirmingDiscard
   // A prompt left over from a dialog the caller closed must not greet the next opening.
   useEffect(() => {
     if (!open) setConfirmingDiscard(false)
   }, [open])
   const pressedBackdropRef = useRef(false)
-
-  /** Whether closing may go ahead: always without unsaved edits, otherwise once the user confirms discarding them. */
-  const confirmsDiscard = () => !unsavedRef.current || confirm(discardPrompt)
 
   /** Asks to close; with unsaved edits, opens the discard prompt instead of closing. */
   const requestClose = () => {
@@ -88,10 +86,13 @@ export function Dialog({ open, title, onClose, class: className, variant = 'basi
     const ownsEntry = () => history.state?.[historyMarker] === entryId
     const pushEntry = () => history.pushState({ [historyMarker]: entryId }, '')
     const onPopState = () => {
+      // The prompt's own back lands here too, and only dismisses the prompt.
+      if (confirmingRef.current) return
       const droppedEntry = !ownsEntry()
-      if (!confirmsDiscard()) {
+      if (unsavedRef.current) {
         // Back already left the entry; put it back so the next back reaches the dialog again, not the screen behind it.
         if (droppedEntry) pushEntry()
+        setConfirmingDiscard(true)
         return
       }
       if (droppedEntry) poppedByBack = true
