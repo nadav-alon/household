@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SCENARIO_NAMES, SCENARIOS, scenarioName, seedScenario, type Scenario, type ScenarioName } from "./scenarios.ts";
-import { PLATFORM_DOC_PATH, PLATFORM_VERSION } from "../core/platform.ts";
+import { MIN_REQUIRED_PLATFORM, PLATFORM_DOC_PATH, PLATFORM_VERSION } from "../core/platform.ts";
 import type { Fixture, FixtureWriter } from "./seed.ts";
 import { computeReferenceCounts, parseExistingCatalogue } from "../catalogue/reference-count-backfill.ts";
 import { CATALOGUE_ITEMS_COLLECTION } from "../catalogue/catalogue-item.ts";
@@ -71,7 +71,7 @@ for (const name of SCENARIO_NAMES) {
   test(`${name} seeds meta/platform with this release's PLATFORM_VERSION`, async () => {
     const { writer, written } = recordingWriter();
     await seedScenario(writer, name);
-    assert.deepEqual(written.get(PLATFORM_DOC_PATH), { version: PLATFORM_VERSION });
+    assert.deepEqual(written.get(PLATFORM_DOC_PATH), { version: PLATFORM_VERSION, minRequiredPlatform: MIN_REQUIRED_PLATFORM });
   });
 }
 

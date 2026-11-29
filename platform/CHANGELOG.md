@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+Redeploy to write `minRequiredPlatform` to `meta/platform`; until then `checkPlatform` behaves as before.
+
+- **Guard (breaking)**: `meta/platform` carries an optional `minRequiredPlatform` (`MIN_REQUIRED_PLATFORM`, starting at 0.28.0), written by deploy.
+  `checkPlatform(meta, required)` takes the parsed `meta/platform` doc (or `undefined`) instead of its version, and returns the new verdict `appOutdated` when the app's
+  `required` version is below it, so an exhaustive switch over `PlatformCheck` needs a new case. See
+  `RELEASING.md` for when to raise it.
+
 ## v0.31.0
 
 No rules change to redeploy.
