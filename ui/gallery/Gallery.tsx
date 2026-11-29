@@ -6,6 +6,7 @@ export function Gallery() {
   return (
     <main class="gallery">
       <h1>Household UI gallery</h1>
+      <p>Navigation, Fab and Snackbar change layout at a 600px viewport width, so each shows the layout of this window; resize it to see the other.</p>
       {Object.entries(entries).map(([name, render]) => (
         <section class="gallery-entry" id={name} aria-labelledby={`${name}-heading`}>
           <h2 id={`${name}-heading`}>{name}</h2>

@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { render, within } from '@testing-library/preact'
 import { entries } from './entries.tsx'
 import { Gallery } from './Gallery.tsx'
-import { read } from '../src/testing/css.ts'
+import { join } from 'node:path'
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { build } from 'vite'
+import { read, repoRoot } from '../src/testing/css.ts'
 
 const modules = import.meta.glob<Record<string, unknown>>(['../src/ui/*.tsx', '../src/shell/*.tsx', '!**/*.test.tsx'], { eager: true })
 
@@ -34,6 +38,7 @@ describe('the gallery', () => {
     }
   })
 
+  // The names below are kept by hand: a component added later with a `disabled` or `error` prop must be added here.
   it('shows disabled and error states where a component has them', () => {
     render(<Gallery />)
     const inEntry = (name: string) => within(document.getElementById(name)!)
@@ -61,10 +66,24 @@ describe('the gallery', () => {
 })
 
 describe('the gallery script', () => {
-  it('builds and serves the gallery page', () => {
+  it('names a build and a preview of the gallery', () => {
     const script = JSON.parse(read('package.json')).scripts.gallery as string
     expect(script).toMatch(/vite build gallery/)
     expect(script).toMatch(/vite preview gallery/)
-    expect(read('gallery/index.html')).toContain('src="./main.tsx"')
   })
+
+  it('builds the gallery page', async () => {
+    const outDir = mkdtempSync(join(tmpdir(), 'gallery-'))
+    try {
+      await build({
+        root: join(repoRoot, 'gallery'),
+        configFile: join(repoRoot, 'vite.config.ts'),
+        logLevel: 'silent',
+        build: { outDir, emptyOutDir: true },
+      })
+      expect(readdirSync(outDir)).toContain('index.html')
+    } finally {
+      rmSync(outDir, { recursive: true, force: true })
+    }
+  }, 60_000)
 })

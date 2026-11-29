@@ -33,7 +33,7 @@ import { startUpdateWatch } from '../src/ui/updates.ts'
 import { Navigation } from '../src/shell/Navigation.tsx'
 import { TopAppBar, TopAppBarActions, TopAppBarBack, TopAppBarNavigation } from '../src/shell/TopAppBar.tsx'
 
-const none = () => {}
+const noop = () => {}
 
 /** One labelled state of a component. */
 function State({ name, children }: { name: string; children: ComponentChildren }) {
@@ -95,7 +95,7 @@ function SearchStates() {
         <SearchBar label="Search items" value={filled} onChange={setFilled} />
       </State>
       <State name="disabled">
-        <SearchBar label="Search items" value="" onChange={none} disabled />
+        <SearchBar label="Search items" value="" onChange={noop} disabled />
       </State>
     </>
   )
@@ -106,7 +106,7 @@ function FilterChipStates() {
   return (
     <>
       <State name="unselected">
-        <FilterChip label="Pantry" selected={false} onToggle={none} />
+        <FilterChip label="Pantry" selected={false} onToggle={noop} />
       </State>
       <State name="selected (toggles)">
         <FilterChip label="Fridge" selected={selected} onToggle={() => setSelected(!selected)} />
@@ -116,7 +116,7 @@ function FilterChipStates() {
 }
 
 /** Hands `UpdateNotice` the newer-build announcement a service worker would give it. */
-let announceUpdate: () => void = none
+let announceUpdate: () => void = noop
 function UpdateNoticeStates() {
   return (
     <>
@@ -124,7 +124,7 @@ function UpdateNoticeStates() {
         variant="tonal"
         onClick={() => {
           startUpdateWatch(({ onNeedRefresh }) => {
-            announceUpdate = onNeedRefresh ?? none
+            announceUpdate = onNeedRefresh ?? noop
           })
           announceUpdate()
         }}
@@ -156,6 +156,16 @@ function FieldFrameStates() {
     <>
       <State name="default">
         <FieldFrame controlId={id} label="Label" errorId={`${id}-error`} error={undefined} control={<input id={id} />} />
+      </State>
+      <State name="with a trailing element">
+        <FieldFrame
+          controlId={`${id}-trailing`}
+          label="Label"
+          errorId={`${id}-trailing-error`}
+          error={undefined}
+          control={<input id={`${id}-trailing`} />}
+          trailing={<Icon symbol={SettingsIcon} />}
+        />
       </State>
       <State name="error">
         <FieldFrame controlId={`${id}-bad`} label="Label" errorId={`${id}-bad-error`} error="Required" control={<input id={`${id}-bad`} aria-invalid="true" />} />
@@ -190,7 +200,7 @@ const destinations = [
   { key: 'settings', label: 'Settings', icon: SettingsIcon, href: '#settings' },
 ]
 
-/** A box the navigation's fixed positioning is contained by, so it stays inside its panel. */
+/** A box that contains the fixed positioning of the navigation, Fab and snackbar, so each stays inside its panel. */
 function Contained({ children }: { children: ComponentChildren }) {
   return <div class="gallery-contained">{children}</div>
 }
@@ -203,7 +213,7 @@ export const entries: Record<string, () => ComponentChildren> = {
         <AlertBanner message="2 urgent Items" />
       </State>
       <State name="urgent, with action and dismiss">
-        <AlertBanner message="2 urgent Items" action={{ label: 'Review', onAction: none }} onDismiss={none} />
+        <AlertBanner message="2 urgent Items" action={{ label: 'Review', onAction: noop }} onDismiss={noop} />
       </State>
       <State name="advisory">
         <AlertBanner tone="advisory" message="Prices were updated" />
@@ -256,7 +266,7 @@ export const entries: Record<string, () => ComponentChildren> = {
       </State>
     </>
   ),
-  Chip: () => <Chip label="Dairy" dismissLabel="Remove Dairy" onDismiss={none} />,
+  Chip: () => <Chip label="Dairy" dismissLabel="Remove Dairy" onDismiss={noop} />,
   ConfirmDialog: () => (
     <>
       <Opener label="Open">
@@ -348,33 +358,47 @@ export const entries: Record<string, () => ComponentChildren> = {
     </>
   ),
   ListRow: () => (
-    <ul>
+    <>
       <State name="headline only">
-        <ListRow headline="Milk" />
+        <ul>
+          <ListRow headline="Milk" />
+        </ul>
       </State>
       <State name="supporting and trailing">
-        <ListRow headline="Milk" supporting="Fridge" trailing="2 left" />
+        <ul>
+          <ListRow headline="Milk" supporting="Fridge" trailing="2 left" />
+        </ul>
       </State>
       <State name="muted">
-        <ListRow headline="Milk" supporting="Fridge" muted />
+        <ul>
+          <ListRow headline="Milk" supporting="Fridge" muted />
+        </ul>
       </State>
       <State name="activatable">
-        <ListRow headline="Milk" supporting="Fridge" onActivate={none} />
+        <ul>
+          <ListRow headline="Milk" supporting="Fridge" onActivate={noop} />
+        </ul>
       </State>
       <State name="link">
-        <ListRow headline="Milk" supporting="Fridge" href="#milk" onFollow={none} />
+        <ul>
+          <ListRow headline="Milk" supporting="Fridge" href="#milk" onFollow={noop} />
+        </ul>
       </State>
       <State name="with a control">
-        <ListRow headline="Milk" control={<Checkbox />} />
+        <ul>
+          <ListRow headline="Milk" control={<Checkbox />} />
+        </ul>
       </State>
       <State name="stacked trailing">
-        <ListRow headline="Milk" supporting="Fridge" trailing={<Button variant="tonal">Restock</Button>} stackTrailing />
+        <ul>
+          <ListRow headline="Milk" supporting="Fridge" trailing={<Button variant="tonal">Restock</Button>} stackTrailing />
+        </ul>
       </State>
-    </ul>
+    </>
   ),
   Navigation: () => (
     <Contained>
-      <Navigation destinations={destinations} active="home" onSelect={none} />
+      <Navigation destinations={destinations} active="home" onSelect={noop} />
     </Contained>
   ),
   ProgressIndicator: () => (
@@ -423,7 +447,7 @@ export const entries: Record<string, () => ComponentChildren> = {
   ),
   SnackbarHost: () => (
     <>
-      <Button variant="tonal" onClick={() => showSnackbar({ text: 'Item archived', action: { label: 'Undo', onAction: none } })}>
+      <Button variant="tonal" onClick={() => showSnackbar({ text: 'Item archived', action: { label: 'Undo', onAction: noop } })}>
         Show a snackbar
       </Button>
       <Contained>
@@ -497,7 +521,7 @@ export const entries: Record<string, () => ComponentChildren> = {
   ),
   TopAppBarBack: () => (
     <TopAppBar title="Milk">
-      <TopAppBarBack onBack={none} />
+      <TopAppBarBack onBack={noop} />
     </TopAppBar>
   ),
   TopAppBarNavigation: () => (
