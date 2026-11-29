@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/preact'
+import { fireEvent, render, screen, waitFor } from '@testing-library/preact'
 import { Dialog } from './Dialog.tsx'
 import { declaration, mediaBlock, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 import { DialogActions } from './DialogActions.tsx'
@@ -316,29 +316,24 @@ describe('Dialog', () => {
       )
     })
 
-    it('asks to close from Close the way Escape does, confirming a discard first', () => {
+    it('asks to close from Close the way Escape does: the discard prompt opens, and Discard closes', () => {
       stubViewport(412)
-      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
       const onClose = vi.fn()
       renderFullScreen(onClose, true)
       fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-      expect(confirmSpy).toHaveBeenCalledOnce()
+      expect(screen.getByRole('dialog', { name: 'Discard changes?' })).toBeInTheDocument()
       expect(onClose).not.toHaveBeenCalled()
-      confirmSpy.mockReturnValue(true)
-      fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
       expect(onClose).toHaveBeenCalledOnce()
-      confirmSpy.mockRestore()
     })
 
-    it('closes at once from Close when not holding unsaved edits, without confirming', () => {
+    it('closes at once from Close when not holding unsaved edits, without a prompt', () => {
       stubViewport(412)
-      const confirmSpy = vi.spyOn(window, 'confirm')
       const onClose = vi.fn()
       renderFullScreen(onClose)
       fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-      expect(confirmSpy).not.toHaveBeenCalled()
+      expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument()
       expect(onClose).toHaveBeenCalledOnce()
-      confirmSpy.mockRestore()
     })
 
     it('hides the main part of a DialogActions row below 600px and keeps the destructive action', () => {
@@ -384,6 +379,14 @@ describe('Dialog', () => {
           <input defaultValue="typed" aria-label="Name" />
         </Dialog>,
       )
+    /** The next `popstate`, which the dismissed prompt's own pop produces. */
+    const nextPop = () => new Promise<void>((resolve) => window.addEventListener('popstate', () => resolve(), { once: true }))
+    const keepEditingAndSettle = async () => {
+      const landed = nextPop()
+      fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+      await landed
+      await Promise.resolve()
+    }
     const closers: Record<string, () => void> = {
       Escape: () => fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true })),
       'a backdrop tap': () => {
@@ -395,26 +398,32 @@ describe('Dialog', () => {
     }
 
     for (const [name, close] of Object.entries(closers)) {
-      it(`asks to confirm before ${name} closes it, and stays open untouched when declined`, () => {
-        const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+      it(`opens the discard prompt on ${name} instead of closing, and Keep editing returns to the untouched edits and focus`, async () => {
         const onClose = vi.fn()
         renderDirty(onClose)
+        screen.getByRole('textbox', { name: 'Name' }).focus()
         close()
-        expect(confirmSpy).toHaveBeenCalledOnce()
+        const prompt = screen.getByRole('dialog', { name: 'Discard changes?' })
+        expect(prompt).toHaveAttribute('open')
+        expect(onClose).not.toHaveBeenCalled()
+        await keepEditingAndSettle()
+        expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument()
         expect(onClose).not.toHaveBeenCalled()
         expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('typed')
+        expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus()
       })
 
-      it(`closes on ${name} once the discard is confirmed`, () => {
-        vi.spyOn(window, 'confirm').mockReturnValue(true)
+      it(`closes on ${name} once Discard is chosen, leaving no history entry behind`, async () => {
         const onClose = vi.fn()
-        renderDirty(onClose)
+        const { rerender } = renderDirty(onClose)
         close()
+        fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
         expect(onClose).toHaveBeenCalledOnce()
+        rerender(<Dialog open={false} hasUnsavedEdits title="New item" onClose={onClose}>x</Dialog>)
+        await waitFor(() => expect(history.state?.['ui-dialog']).toBeUndefined())
       })
 
       it(`closes at once on ${name} when not holding unsaved edits`, () => {
-        const confirmSpy = vi.spyOn(window, 'confirm')
         const onClose = vi.fn()
         render(
           <Dialog open title="New item" onClose={onClose}>
@@ -422,7 +431,7 @@ describe('Dialog', () => {
           </Dialog>,
         )
         close()
-        expect(confirmSpy).not.toHaveBeenCalled()
+        expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument()
         expect(onClose).toHaveBeenCalledOnce()
       })
     }
@@ -436,24 +445,34 @@ describe('Dialog', () => {
       expect(onClose).not.toHaveBeenCalled()
     })
 
-    it('asks to confirm when the browser closes it uncancelably, and reopens it when declined', () => {
-      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    it('opens the discard prompt when the browser closes it uncancelably, and reopens it', async () => {
       const onClose = vi.fn()
       renderDirty(onClose)
-      const dialog = screen.getByRole('dialog') as HTMLDialogElement
+      const dialog = screen.getByRole<HTMLDialogElement>('dialog', { name: 'New item' })
       fireEvent(dialog, new Event('cancel', { cancelable: false }))
       dialog.close()
-      expect(confirmSpy).toHaveBeenCalledOnce()
+      expect(await screen.findByRole('dialog', { name: 'Discard changes?' })).toBeInTheDocument()
       expect(onClose).not.toHaveBeenCalled()
       expect(dialog.open).toBe(true)
       expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('typed')
     })
 
-    it('closes when the browser closes it uncancelably and the discard is confirmed', () => {
-      vi.spyOn(window, 'confirm').mockReturnValue(true)
+    it('returns focus to the field being typed in when Keep editing follows a forced browser close', async () => {
+      renderDirty(vi.fn())
+      const field = screen.getByRole('textbox', { name: 'Name' })
+      field.focus()
+      screen.getByRole<HTMLDialogElement>('dialog', { name: 'New item' }).close()
+      await screen.findByRole('dialog', { name: 'Discard changes?' })
+      await waitFor(() => expect(history.state?.['ui-dialog']).toBeDefined())
+      await keepEditingAndSettle()
+      expect(field).toHaveFocus()
+    })
+
+    it('closes when the browser closes it uncancelably and Discard is chosen', async () => {
       const onClose = vi.fn()
       renderDirty(onClose)
-      screen.getByRole<HTMLDialogElement>('dialog').close()
+      screen.getByRole<HTMLDialogElement>('dialog', { name: 'New item' }).close()
+      fireEvent.click(await screen.findByRole('button', { name: 'Discard' }))
       expect(onClose).toHaveBeenCalledOnce()
     })
 
@@ -463,19 +482,38 @@ describe('Dialog', () => {
         history.back()
       })
 
-    it('asks to confirm on browser back, and a declined back leaves the dialog open with its entry restored', async () => {
-      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    it('opens the discard prompt on browser back with the dialog entry restored, and Keep editing returns to the edits', async () => {
       const onClose = vi.fn()
       renderDirty(onClose)
       await back()
-      expect(confirmSpy).toHaveBeenCalledOnce()
+      expect(await screen.findByRole('dialog', { name: 'Discard changes?' })).toBeInTheDocument()
       expect(onClose).not.toHaveBeenCalled()
       expect(history.state).toMatchObject({ 'ui-dialog': expect.any(String) })
+      screen.getByRole('textbox', { name: 'Name' }).focus()
+      await keepEditingAndSettle()
+      expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument()
+      expect(onClose).not.toHaveBeenCalled()
       expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('typed')
-      confirmSpy.mockReturnValue(true)
+    })
+
+    it('closes on Discard after a browser back', async () => {
+      const onClose = vi.fn()
+      renderDirty(onClose)
       await back()
-      expect(confirmSpy).toHaveBeenCalledTimes(2)
+      fireEvent.click(await screen.findByRole('button', { name: 'Discard' }))
       expect(onClose).toHaveBeenCalledOnce()
+    })
+
+    it('treats browser back from the prompt as Keep editing, not as a second discard', async () => {
+      const onClose = vi.fn()
+      renderDirty(onClose)
+      fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
+      await screen.findByRole('dialog', { name: 'Discard changes?' })
+      await waitFor(() => expect(history.state?.['ui-dialog']).toBeDefined())
+      await back()
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument())
+      expect(onClose).not.toHaveBeenCalled()
+      expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('typed')
     })
   })
 })

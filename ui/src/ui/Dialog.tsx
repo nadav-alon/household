@@ -1,10 +1,11 @@
 import type { ComponentChildren } from 'preact'
-import { useLayoutEffect, useRef } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { useMediaQuery } from './useMediaQuery.ts'
 import { compactViewportQuery } from './breakpoints.ts'
 import { useUniqueId } from './useUniqueId.ts'
 import { afterPendingPop, popEntry } from './pendingPop.ts'
 import { IconButton } from './IconButton.tsx'
+import { ConfirmDialog } from './ConfirmDialog.tsx'
 import CloseIcon from '~icons/material-symbols/close'
 import './Dialog.css'
 
@@ -16,7 +17,7 @@ export interface DialogProps {
   onClose: () => void
   /** Extra class for the `<dialog>`, for a dialog that departs from the shared layout. */
   class?: string
-  /** Content holds edits that closing would lose: every way of closing first asks to confirm discarding them, and only calls `onClose` when confirmed. */
+  /** Content holds edits that closing would lose: every way of closing first opens a "Discard changes?" prompt, and only calls `onClose` when the user chooses Discard. */
   hasUnsavedEdits?: boolean
   /**
    * `basic` (the default) is a centred 280–560dp dialog at every width; the caller's actions dismiss it, so it has no Close icon.
@@ -30,7 +31,6 @@ export interface DialogProps {
 }
 
 const historyMarker = 'ui-dialog'
-const discardPrompt = 'Discard your unsaved changes?'
 
 /** The backdrop belongs to the dialog element, so a pointer event on it targets the dialog itself, as does one on its padding: only a point outside the box is the backdrop. */
 function isBackdropPoint(event: MouseEvent & { currentTarget: HTMLDialogElement }) {
@@ -58,15 +58,39 @@ export function Dialog({ open, title, onClose, class: className, variant = 'basi
   unsavedRef.current = hasUnsavedEdits
   /** Whether the effect below is showing the dialog: the close it issues itself on cleanup is the caller's doing, not the browser's. */
   const shownRef = useRef(false)
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false)
+  const confirmingRef = useRef(false)
+  confirmingRef.current = confirmingDiscard
+  // A prompt left over from a dialog the caller closed must not greet the next opening.
+  useEffect(() => {
+    if (!open) setConfirmingDiscard(false)
+  }, [open])
   const pressedBackdropRef = useRef(false)
 
-  /** Whether closing may go ahead: always without unsaved edits, otherwise once the user confirms discarding them. */
-  const confirmsDiscard = () => !unsavedRef.current || confirm(discardPrompt)
+  /** The control that last held focus inside the dialog, and the one to give focus back to when the prompt is dismissed. */
+  const lastFocusRef = useRef<Element | null>(null)
+  const restoreFocusRef = useRef<Element | null>(null)
 
-  /** Asks to close, first confirming the discard when the content holds unsaved edits. */
-  const requestClose = () => {
-    if (confirmsDiscard()) onCloseRef.current()
+  /** The one place that decides how a dialog closes: with unsaved edits it opens the discard prompt (after `beforePrompt`), otherwise it calls `onClose` (after `beforeClose`). */
+  const closeOrPrompt = (beforePrompt?: () => void, beforeClose?: () => void) => {
+    if (unsavedRef.current) {
+      restoreFocusRef.current = lastFocusRef.current
+      beforePrompt?.()
+      setConfirmingDiscard(true)
+    } else {
+      beforeClose?.()
+      onCloseRef.current()
+    }
   }
+  const requestClose = () => closeOrPrompt()
+
+  // Dismissing the prompt hands focus back to the control the user was typing in.
+  const wasConfirmingRef = useRef(false)
+  useEffect(() => {
+    const target = restoreFocusRef.current
+    if (wasConfirmingRef.current && !confirmingDiscard && open && target instanceof HTMLElement && ref.current?.contains(target)) target.focus()
+    wasConfirmingRef.current = confirmingDiscard
+  }, [confirmingDiscard, open])
 
   // A layout effect, so closing issues the pop in the same commit as the render that closed it, not after paint: a navigation
   // that follows the close at once (a resolved lookup) must already find the pop pending.
@@ -81,14 +105,21 @@ export function Dialog({ open, title, onClose, class: className, variant = 'basi
     const ownsEntry = () => history.state?.[historyMarker] === entryId
     const pushEntry = () => history.pushState({ [historyMarker]: entryId }, '')
     const onPopState = () => {
+      // The prompt's own back lands here too, and only dismisses the prompt.
+      if (confirmingRef.current) return
       const droppedEntry = !ownsEntry()
-      if (!confirmsDiscard()) {
+      // With edits unsaved, a pop that leaves this dialog's entry current is the prompt's own pop landing (Keep editing),
+      // not a back out of this dialog.
+      if (!droppedEntry && unsavedRef.current) return
+      closeOrPrompt(
         // Back already left the entry; put it back so the next back reaches the dialog again, not the screen behind it.
-        if (droppedEntry) pushEntry()
-        return
-      }
-      if (droppedEntry) poppedByBack = true
-      onCloseRef.current()
+        () => {
+          if (droppedEntry) pushEntry()
+        },
+        () => {
+          if (droppedEntry) poppedByBack = true
+        },
+      )
     }
     const push = () => {
       if (cancelled) return
@@ -102,46 +133,78 @@ export function Dialog({ open, title, onClose, class: className, variant = 'basi
       shownRef.current = false
       window.removeEventListener('popstate', onPopState)
       if (dialog.open) dialog.close()
-      if (pushed && !poppedByBack && ownsEntry()) popEntry()
+      if (!pushed || poppedByBack) return
+      if (ownsEntry()) popEntry()
+      else if (history.state?.[historyMarker]) {
+        // Closed together with a dialog stacked on it (the discard prompt, on Discard): that dialog pops its own entry in this
+        // commit, and this one's is then the current entry and still to pop.
+        queueMicrotask(() =>
+          afterPendingPop(() => {
+            if (ownsEntry()) popEntry()
+          }),
+        )
+      }
     }
   }, [open, entryId])
 
   return (
-    <dialog
-      ref={ref}
-      class={['ui-dialog', fullScreen && 'ui-dialog--full-screen', className].filter(Boolean).join(' ')}
-      aria-labelledby={titleId}
-      onCancel={(event) => {
-        // Uncancelable, the browser closes the dialog regardless and the close handler asks.
-        if (!event.cancelable) return
-        event.preventDefault()
-        requestClose()
-      }}
-      onMouseDown={(event) => {
-        pressedBackdropRef.current = isBackdropPoint(event)
-      }}
-      onClick={(event) => {
-        // A drag that starts inside the box and ends outside it still clicks the dialog element, so a tap only closes
-        // when the press and the release both landed on the backdrop.
-        const pressedBackdrop = pressedBackdropRef.current
-        pressedBackdropRef.current = false
-        if (pressedBackdrop && isBackdropPoint(event)) requestClose()
-      }}
-      onClose={(event) => {
-        if (!openRef.current || !shownRef.current) return
-        // The browser has already closed it (a second Escape or the Android back gesture cannot be cancelled), so declining reopens it.
-        if (confirmsDiscard()) onCloseRef.current()
-        else if (!event.currentTarget.open) event.currentTarget.showModal()
-      }}
-    >
-      <div class="ui-dialog__header">
-        {fullScreen && <IconButton symbol={CloseIcon} label="Close" onClick={requestClose} />}
-        <h2 class={['ui-dialog__title', fullScreen && 'ui-dialog__title--large'].filter(Boolean).join(' ')} id={titleId}>
-          {title}
-        </h2>
-        {fullScreen && confirmAction}
-      </div>
-      {children}
-    </dialog>
+    <>
+      <dialog
+        ref={ref}
+        class={['ui-dialog', fullScreen && 'ui-dialog--full-screen', className].filter(Boolean).join(' ')}
+        aria-labelledby={titleId}
+        onCancel={(event) => {
+          // Uncancelable, the browser closes the dialog regardless and the close handler asks.
+          if (!event.cancelable) return
+          event.preventDefault()
+          requestClose()
+        }}
+        onMouseDown={(event) => {
+          pressedBackdropRef.current = isBackdropPoint(event)
+        }}
+        onClick={(event) => {
+          // A drag that starts inside the box and ends outside it still clicks the dialog element, so a tap only closes
+          // when the press and the release both landed on the backdrop.
+          const pressedBackdrop = pressedBackdropRef.current
+          pressedBackdropRef.current = false
+          if (pressedBackdrop && isBackdropPoint(event)) requestClose()
+        }}
+        onFocusIn={(event) => {
+          lastFocusRef.current = event.target as Element
+        }}
+        onClose={(event) => {
+          if (!openRef.current || !shownRef.current) return
+          // The browser has already closed it (a second Escape or the Android back gesture cannot be cancelled), so unsaved edits reopen it under the prompt.
+          const dialog = event.currentTarget
+          closeOrPrompt(() => {
+            if (!dialog.open) dialog.showModal()
+          })
+        }}
+      >
+        <div class="ui-dialog__header">
+          {fullScreen && <IconButton symbol={CloseIcon} label="Close" onClick={requestClose} />}
+          <h2 class={['ui-dialog__title', fullScreen && 'ui-dialog__title--large'].filter(Boolean).join(' ')} id={titleId}>
+            {title}
+          </h2>
+          {fullScreen && confirmAction}
+        </div>
+        {children}
+      </dialog>
+      {open && confirmingDiscard && (
+        <ConfirmDialog
+          open
+          title="Discard changes?"
+          supportingText="Your unsaved changes will be lost."
+          confirmLabel="Discard"
+          cancelLabel="Keep editing"
+          destructive
+          onConfirm={() => {
+            setConfirmingDiscard(false)
+            onCloseRef.current()
+          }}
+          onCancel={() => setConfirmingDiscard(false)}
+        />
+      )}
+    </>
   )
 }
