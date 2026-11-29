@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Firestore, QuerySnapshot } from "firebase/firestore";
-import { watchRecipesWith, type WatchedRecipe, type WatchRecipesDeps } from "./recipes-watch.ts";
+import { watchRecipesWith, type WatchedRecipe, type WatchRecipesDeps } from "./watch-recipes.ts";
 
 function setup(docs: Record<string, unknown>) {
   const warnings: string[] = [];

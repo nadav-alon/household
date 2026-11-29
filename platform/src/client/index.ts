@@ -36,5 +36,5 @@ export { addCatalogueItem } from "./catalogue-item.ts";
 export type { NewCatalogueItem } from "./catalogue-item.ts";
 export { createTag, renameTag, restoreTag, softDeleteTag } from "./tag.ts";
 export { createAisle, renameAisle, restoreAisle, softDeleteAisle } from "./aisle.ts";
-export { watchRecipes } from "./recipes-watch.ts";
-export type { WatchedRecipe } from "./recipes-watch.ts";
+export { watchRecipes } from "./watch-recipes.ts";
+export type { WatchedRecipe } from "./watch-recipes.ts";
