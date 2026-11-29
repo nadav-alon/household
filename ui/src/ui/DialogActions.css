@@ -15,7 +15,7 @@
 
 /* Pushes the destructive action to the start, a gap away from the rest. */
 .ui-dialog-actions__destructive {
-  margin-right: auto;
+  margin-inline-end: auto;
 }
 
 .ui-dialog-actions__main {
