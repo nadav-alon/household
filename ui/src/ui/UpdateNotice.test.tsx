@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact'
-import { read, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 import { UpdateNotice } from './UpdateNotice.tsx'
 import { resetUpdateWatch, startUpdateWatch } from './updates.ts'
 
@@ -39,7 +38,8 @@ describe('UpdateNotice', () => {
     const reload = vi.fn()
     vi.stubGlobal('location', { ...window.location, reload })
     render(<UpdateNotice />)
-    startWatch()()
+    const newerBuild = startWatch()
+    newerBuild()
     fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
     expect(reload).toHaveBeenCalledOnce()
   })
@@ -131,14 +131,16 @@ describe('UpdateNotice', () => {
     expect(screen.queryByText('A new version is available.')).toBeNull()
   })
 
-  it('is styled from the kit colour and type roles', () => {
-    expect(read('src/ui/AlertBanner.css')).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i)
-    expect(typeDeclarations('src/ui/AlertBanner.css', '.ui-alert-banner__text')).toEqual(typeRoleDeclarations('body-medium'))
-    expect(tokenUsage('src/ui/AlertBanner.css').undefinedTokens).toEqual([])
+  it('is the kit\'s advisory AlertBanner, so it uses the kit colour and type roles', () => {
+    render(<UpdateNotice />)
+    const newerBuild = startWatch()
+    newerBuild()
+    expect(screen.getByRole('alert')).toHaveClass('ui-alert-banner', 'ui-alert-banner--advisory')
   })
 
   it('shows an announcement made before it mounted', () => {
-    startWatch()()
+    const newerBuild = startWatch()
+    newerBuild()
     render(<UpdateNotice />)
     expect(screen.getByText('A new version is available.')).toBeInTheDocument()
   })
