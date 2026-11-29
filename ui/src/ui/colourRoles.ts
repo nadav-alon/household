@@ -135,16 +135,10 @@ const errorHue = 25
 /** How far, in HCT hue, error keeps from primary so destructive text does not read as primary text. */
 const minimumErrorHueGap = 30
 
-/** The tone of each error role per scheme, as M3 tones them. */
-const errorTones = {
-  error: { light: 40, dark: 80 },
-  onError: { light: 100, dark: 20 },
-  errorContainer: { light: 90, dark: 30 },
-  onErrorContainer: { light: 10, dark: 90 },
-} as const
+const errorRoles = ['error', 'onError', 'errorContainer', 'onErrorContainer'] as const
 
-function isErrorRole(role: ColourRoleName): role is keyof typeof errorTones {
-  return role in errorTones
+function isErrorRole(role: ColourRoleName): role is (typeof errorRoles)[number] {
+  return (errorRoles as readonly string[]).includes(role)
 }
 
 function hueDistance(a: number, b: number): number {
@@ -152,25 +146,31 @@ function hueDistance(a: number, b: number): number {
   return Math.min(d, 360 - d)
 }
 
+function signedHueDifference(from: number, to: number): number {
+  return ((to - from + 540) % 360) - 180
+}
+
 /**
- * M3's error palette, or, when primary's hue is within `minimumErrorHueGap` of error's, one whose hue is moved away from primary's
- * until the error role itself, once the sRGB gamut has clipped it, is that far from primary.
+ * A palette for error whose hue is moved away from primary's until the error role itself, once the sRGB gamut has clipped it,
+ * is `minimumErrorHueGap` from primary; undefined when M3's own error palette is already that far.
  */
-function errorPalette(derived: SchemeFidelity, mode: ColourMode): TonalPalette {
+function shiftedErrorPalette(derived: SchemeFidelity): TonalPalette | undefined {
   const primaryHue = Hct.fromInt(MaterialDynamicColors.primary.getArgb(derived)).hue
-  if (hueDistance(primaryHue, errorHue) >= minimumErrorHueGap) return derived.errorPalette
-  const direction = ((errorHue - primaryHue + 540) % 360) - 180 >= 0 ? 1 : -1
+  if (hueDistance(primaryHue, errorHue) >= minimumErrorHueGap) return undefined
+  const direction = signedHueDifference(primaryHue, errorHue) >= 0 ? 1 : -1
+  const errorTone = MaterialDynamicColors.error.tone(derived)
   for (let gap = minimumErrorHueGap; gap < 180; gap++) {
     const palette = TonalPalette.fromHueAndChroma((primaryHue + direction * gap + 360) % 360, derived.errorPalette.chroma)
-    const error = Hct.fromInt(palette.tone(errorTones.error[mode]))
-    if (hueDistance(error.hue, primaryHue) >= minimumErrorHueGap) return palette
+    if (hueDistance(Hct.fromInt(palette.tone(errorTone)).hue, primaryHue) >= minimumErrorHueGap) return palette
   }
-  return derived.errorPalette
+  return undefined
 }
 
 function roleHex(derived: SchemeFidelity, role: ColourRoleName, mode: ColourMode): HexColour {
   if (isErrorRole(role)) {
-    return hexColour(hexFromArgb(errorPalette(derived, mode).tone(errorTones[role][mode])))
+    const palette = shiftedErrorPalette(derived)
+    const argb = palette ? palette.tone(MaterialDynamicColors[role].tone(derived)) : MaterialDynamicColors[role].getArgb(derived)
+    return hexColour(hexFromArgb(argb))
   }
   if (isBestOfWhiteOrBlackRole(role)) {
     const container = MaterialDynamicColors[bestOfWhiteOrBlack[role]].getArgb(derived)

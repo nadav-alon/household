@@ -209,7 +209,8 @@ describe('error against primary', () => {
 
   it('leaves error as M3 standard for a seed whose primary is far from it', () => {
     const far = seedColour('#2f9e44')
-    expect(colourRoleHex(far, 'error', 'light')).toBe('#ba1a1a')
-    expect(colourRoleHex(far, 'error', 'dark')).toBe('#ffb4ab')
+    const roles = ['error', 'onError', 'errorContainer', 'onErrorContainer'] as const
+    expect(roles.map((role) => colourRoleHex(far, role, 'light'))).toEqual(['#ba1a1a', '#ffffff', '#ffdad6', '#93000a'])
+    expect(roles.map((role) => colourRoleHex(far, role, 'dark'))).toEqual(['#ffb4ab', '#690005', '#93000a', '#ffdad6'])
   })
 })
