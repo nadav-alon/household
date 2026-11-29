@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type ColourRoleName, type HexColour, colourRoleHex, colourRoleNames, colourRoleProperty, colourRolesCss, seedColour } from './colourRoles.ts'
+import { type ColourRoleName, type HexColour, hexColour, colourRoleHex, colourRoleNames, colourRoleProperty, colourRolesCss, seedColour } from './colourRoles.ts'
 
 const seed = seedColour('#e8590c')
 
@@ -144,5 +144,35 @@ describe('on-container contrast', () => {
     expect(colourRoleHex(seedColour('#e8590c'), 'primary', 'light')).toBe('#a23a00')
     expect(colourRoleHex(seedColour('#e8590c'), 'secondaryContainer', 'light')).toBe('#fd9a72')
     expect(colourRoleHex(seedColour('#e8590c'), 'secondaryContainer', 'dark')).toBe('#7a3414')
+  })
+})
+
+describe('on-primary-container and on-tertiary-container', () => {
+  const seeds = ['#2f9e44', '#e8590c'].map(seedColour)
+
+  function luminance(hex: HexColour): number {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  function contrast(a: HexColour, b: HexColour): number {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+    return (hi + 0.05) / (lo + 0.05)
+  }
+
+  it('is white or black, whichever contrasts more, and reaches 4.5:1', () => {
+    for (const seed of seeds) {
+      for (const mode of ['light', 'dark'] as const) {
+        for (const [container, on] of [['primaryContainer', 'onPrimaryContainer'], ['tertiaryContainer', 'onTertiaryContainer']] as const) {
+          const surface = colourRoleHex(seed, container, mode)
+          const best = contrast(surface, hexColour('#ffffff')) >= contrast(surface, hexColour('#000000')) ? '#ffffff' : '#000000'
+          const text = colourRoleHex(seed, on, mode)
+          expect(text, `${seed} ${mode} ${on}`).toBe(best)
+          expect(contrast(surface, text), `${seed} ${mode} ${on}`).toBeGreaterThanOrEqual(4.5)
+        }
+      }
+    }
   })
 })

@@ -120,7 +120,23 @@ function onContainerArgb(palette: TonalPalette, container: number, mode: ColourM
   return palette.tone(mode === 'light' ? 0 : 100)
 }
 
+/** Roles whose container is mid-tone, so 7:1 is out of reach: their text is the white or black that contrasts more. */
+const bestOfWhiteOrBlack = {
+  onPrimaryContainer: 'primaryContainer',
+  onTertiaryContainer: 'tertiaryContainer',
+} as const
+
+function isBestOfWhiteOrBlackRole(role: ColourRoleName): role is keyof typeof bestOfWhiteOrBlack {
+  return role in bestOfWhiteOrBlack
+}
+
 function roleHex(derived: SchemeFidelity, role: ColourRoleName, mode: ColourMode): HexColour {
+  if (isBestOfWhiteOrBlackRole(role)) {
+    const container = MaterialDynamicColors[bestOfWhiteOrBlack[role]].getArgb(derived)
+    const white = 0xffffffff
+    const black = 0xff000000
+    return hexColour(hexFromArgb(contrastRatio(white, container) >= contrastRatio(black, container) ? white : black))
+  }
   if (role === 'onSecondaryContainer') {
     const container = MaterialDynamicColors.secondaryContainer.getArgb(derived)
     return hexColour(hexFromArgb(onContainerArgb(derived.secondaryPalette, container, mode)))
