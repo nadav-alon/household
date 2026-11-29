@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Restore**: `npm run restore -- --project <id> --in <dir> [--overwrite]` loads an export directory into a project,
+  refusing a non-empty one unless `--overwrite` is given. `docs/restore-drill.md` walks export, wipe, restore against
+  the emulator.
 - **Export**: `npm run export -- --project <id> --out <dir>` dumps every collection of a Household, subcollections
   included, to one JSON file each (named by its URI-encoded path). Timestamps, references, GeoPoints, Bytes, Vectors
   and non-finite numbers are tagged objects (`__firestore`) that `decodeValue` in `scripts/export/encode.ts` turns
