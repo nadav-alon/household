@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import { cleanup } from '@testing-library/preact'
 
 /** Test-only: jsdom has no modal dialog; stands in for the browser's open/close bookkeeping. For `beforeEach`. */
 export function stubModalDialog(): void {
@@ -29,4 +30,11 @@ export function stubViewport(width: number): void {
       removeEventListener: () => {},
     } as unknown as MediaQueryList
   })
+}
+
+/** Test-only: for `afterEach` in a suite that renders a `Dialog`: unmounts, waits out any history pop still in flight, and clears the history entry. */
+export async function teardownDialogs(): Promise<void> {
+  cleanup()
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  history.replaceState(null, '')
 }
