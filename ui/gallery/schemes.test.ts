@@ -1,14 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { colourRoleNames, colourRoleProperty } from '../src/ui/colourRoles.ts'
-import { schemeClass, schemesCss } from './schemes.ts'
+import { modes, schemeClass, schemesCss } from './schemes.ts'
 
 const css = schemesCss()
 const rule = (mode: 'light' | 'dark') => new RegExp(`\\.${schemeClass(mode)} {([^}]*)}`).exec(css)?.[1] ?? ''
 
 describe('the gallery schemes', () => {
   it('define every colour role in a light and a dark rule', () => {
-    for (const mode of ['light', 'dark'] as const) {
+    for (const mode of modes) {
       for (const role of colourRoleNames) expect(rule(mode)).toContain(`${colourRoleProperty(role)}: #`)
+    }
+  })
+
+  it("declare the elevation tokens in each scheme, so they resolve against that scheme's shadow", () => {
+    for (const mode of modes) {
+      for (const level of [1, 2, 3]) expect(rule(mode)).toContain(`--md-sys-elevation-level${level}: 0 1px`)
     }
   })
 

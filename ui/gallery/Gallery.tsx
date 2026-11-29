@@ -1,8 +1,5 @@
-import type { ColourMode } from '../src/ui/colourRoles.ts'
 import { entries } from './entries.tsx'
-import { schemeClass } from './schemes.ts'
-
-const modes: ColourMode[] = ['light', 'dark']
+import { modes, schemeClass } from './schemes.ts'
 
 /** Every component in `entries`, once per colour scheme, side by side. */
 export function Gallery() {
