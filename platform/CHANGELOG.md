@@ -6,6 +6,9 @@
   included, to one JSON file each (named by its URI-encoded path). Timestamps, references, GeoPoints, Bytes, Vectors
   and non-finite numbers are tagged objects (`__firestore`) that `decodeValue` in `scripts/export/encode.ts` turns
   back; a document that only parents a subcollection is listed with `data: null`.
+- **Client**: `createTag`, `renameTag`, `softDeleteTag`, `restoreTag` and the four `…Aisle` calls are exported
+  from `data-platform/client`. Each writes the Tag or Aisle and its `tagNames` / `aisleNames` name
+  reservation in one batch, so the rules refuse a second live one with a name that is taken.
 - **Client**: `addCatalogueItem(db, input)` is exported from `data-platform/client`, moved from the MCP
   writer. It writes the Item and its CatalogueItem and adjusts the Category and Shop `referenceCount` in one
   batch, queued offline, and takes an optional `barcode`, moving it off any Item holding it in the same batch.
