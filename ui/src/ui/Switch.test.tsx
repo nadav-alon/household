@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/preact'
 import { Switch } from './Switch.tsx'
-import { declaration, mediaBlock, outsideMediaBlock, tokenUsage } from '../testing/css.ts'
+import { declaration, mediaBlock, outsideMediaBlock, read, tokenUsage } from '../testing/css.ts'
 
 describe('Switch', () => {
   it('is a checkbox with role switch, named by its label', () => {
@@ -138,5 +138,22 @@ describe('Switch state layer', () => {
     const focused = (checked: string) => `.ui-switch__input${checked}:focus-visible:not(:disabled) ~ ${handle}`
     expect(declaration(stylesheet, focused(''), '--ui-switch-layer')).toBe(onSurface(10))
     expect(declaration(stylesheet, focused(':checked'), '--ui-switch-layer')).toBe(primary(10))
+  })
+
+  it('shows the layer at 10% on press, outside (hover: hover) so touch gets it, and grows the handle to 28dp', () => {
+    const pressed = (checked: string) => `.ui-switch__input${checked}:active:not(:disabled) ~ ${handle}`
+    expect(declaration(stylesheet, pressed(''), '--ui-switch-layer')).toBe(onSurface(10))
+    expect(declaration(stylesheet, pressed(':checked'), '--ui-switch-layer')).toBe(primary(10))
+    expect(declaration(stylesheet, pressed(''), 'width')).toBe('1.75rem')
+    expect(declaration(stylesheet, pressed(''), 'height')).toBe('1.75rem')
+    expect(declaration(stylesheet, pressed(''), '--ui-switch-layer-spread')).toBe('0.375rem')
+    expect(mediaBlock(stylesheet, '(hover: hover)')).not.toMatch(/:active/)
+  })
+
+  it('shows no state layer on a disabled input: every state rule excludes :disabled', () => {
+    const rules = [...read(stylesheet).replace(/\/\*.*?\*\//gs, '').matchAll(/([^{}]+){/g)].flatMap(([, list]) => list!.split(',').map((selector) => selector.trim()))
+    const stateRules = rules.filter((selector) => /:(hover|focus|active)/.test(selector) && selector.endsWith('.ui-switch__handle'))
+    expect(stateRules).toHaveLength(6)
+    for (const selector of stateRules) expect(selector).toContain(':not(:disabled)')
   })
 })

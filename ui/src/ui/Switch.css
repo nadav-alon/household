@@ -114,3 +114,15 @@
 .ui-switch__input:checked:focus-visible:not(:disabled) ~ .ui-switch__track .ui-switch__handle {
   --ui-switch-layer: color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent);
 }
+
+/* Pressed grows the handle to 28dp, so the ring narrows to keep the layer 40dp. */
+.ui-switch__input:active:not(:disabled) ~ .ui-switch__track .ui-switch__handle {
+  --ui-switch-layer: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
+  --ui-switch-layer-spread: 0.375rem;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.ui-switch__input:checked:active:not(:disabled) ~ .ui-switch__track .ui-switch__handle {
+  --ui-switch-layer: color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent);
+}
