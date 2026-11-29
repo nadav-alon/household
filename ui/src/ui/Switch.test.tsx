@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/preact'
 import { Switch } from './Switch.tsx'
-import { declaration, mediaBlock, outsideMediaBlock, read, tokenUsage } from '../testing/css.ts'
+import { declaration, mediaBlock, outsideMediaBlock, selectors, tokenUsage } from '../testing/css.ts'
 
 describe('Switch', () => {
   it('is a checkbox with role switch, named by its label', () => {
@@ -151,7 +151,7 @@ describe('Switch state layer', () => {
   })
 
   it('shows no state layer on a disabled input: every state rule excludes :disabled', () => {
-    const rules = [...read(stylesheet).replace(/\/\*.*?\*\//gs, '').matchAll(/([^{}]+){/g)].flatMap(([, list]) => list!.split(',').map((selector) => selector.trim()))
+    const rules = selectors(stylesheet)
     const stateRules = rules.filter((selector) => /:(hover|focus|active)/.test(selector) && selector.endsWith('.ui-switch__handle'))
     expect(stateRules).toHaveLength(6)
     for (const selector of stateRules) expect(selector).toContain(':not(:disabled)')
