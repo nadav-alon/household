@@ -133,4 +133,10 @@ describe('Switch state layer', () => {
     expect(hover).toContain(rule('.ui-switch__input:hover', onSurface(8)))
     expect(hover).toContain(rule('.ui-switch__input:checked:hover', primary(8)))
   })
+
+  it('shows the layer at 10% on keyboard focus, in primary when on', () => {
+    const focused = (checked: string) => `.ui-switch__input${checked}:focus-visible:not(:disabled) ~ ${handle}`
+    expect(declaration(stylesheet, focused(''), '--ui-switch-layer')).toBe(onSurface(10))
+    expect(declaration(stylesheet, focused(':checked'), '--ui-switch-layer')).toBe(primary(10))
+  })
 })

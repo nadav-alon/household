@@ -106,3 +106,11 @@
     --ui-switch-layer: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent);
   }
 }
+
+.ui-switch__input:focus-visible:not(:disabled) ~ .ui-switch__track .ui-switch__handle {
+  --ui-switch-layer: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
+}
+
+.ui-switch__input:checked:focus-visible:not(:disabled) ~ .ui-switch__track .ui-switch__handle {
+  --ui-switch-layer: color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent);
+}
