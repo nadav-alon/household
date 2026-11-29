@@ -433,24 +433,23 @@ describe('Dialog', () => {
       expect(onClose).not.toHaveBeenCalled()
     })
 
-    it('asks to confirm when the browser closes it uncancelably, and reopens it when declined', () => {
-      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    it('opens the discard prompt when the browser closes it uncancelably, and reopens it', async () => {
       const onClose = vi.fn()
       renderDirty(onClose)
-      const dialog = screen.getByRole('dialog') as HTMLDialogElement
+      const dialog = screen.getByRole<HTMLDialogElement>('dialog', { name: 'New item' })
       fireEvent(dialog, new Event('cancel', { cancelable: false }))
       dialog.close()
-      expect(confirmSpy).toHaveBeenCalledOnce()
+      expect(await screen.findByRole('dialog', { name: 'Discard changes?' })).toBeInTheDocument()
       expect(onClose).not.toHaveBeenCalled()
       expect(dialog.open).toBe(true)
       expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('typed')
     })
 
-    it('closes when the browser closes it uncancelably and the discard is confirmed', () => {
-      vi.spyOn(window, 'confirm').mockReturnValue(true)
+    it('closes when the browser closes it uncancelably and Discard is chosen', async () => {
       const onClose = vi.fn()
       renderDirty(onClose)
-      screen.getByRole<HTMLDialogElement>('dialog').close()
+      screen.getByRole<HTMLDialogElement>('dialog', { name: 'New item' }).close()
+      fireEvent.click(await screen.findByRole('button', { name: 'Discard' }))
       expect(onClose).toHaveBeenCalledOnce()
     })
 

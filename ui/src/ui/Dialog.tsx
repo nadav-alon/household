@@ -137,9 +137,13 @@ export function Dialog({ open, title, onClose, class: className, variant = 'basi
         }}
         onClose={(event) => {
           if (!openRef.current || !shownRef.current) return
-          // The browser has already closed it (a second Escape or the Android back gesture cannot be cancelled), so declining reopens it.
-          if (confirmsDiscard()) onCloseRef.current()
-          else if (!event.currentTarget.open) event.currentTarget.showModal()
+          // The browser has already closed it (a second Escape or the Android back gesture cannot be cancelled), so unsaved edits reopen it under the prompt.
+          if (!unsavedRef.current) {
+            onCloseRef.current()
+            return
+          }
+          if (!event.currentTarget.open) event.currentTarget.showModal()
+          setConfirmingDiscard(true)
         }}
       >
         <div class="ui-dialog__header">
