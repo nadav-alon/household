@@ -38,3 +38,5 @@ export { createTag, renameTag, restoreTag, softDeleteTag } from "./tag.ts";
 export { createAisle, renameAisle, restoreAisle, softDeleteAisle } from "./aisle.ts";
 export { watchRecipes } from "./watch-recipes.ts";
 export type { WatchedRecipe } from "./watch-recipes.ts";
+export { watchItems } from "./watch-items.ts";
+export type { WatchedItem, WatchItemsOptions } from "./watch-items.ts";
