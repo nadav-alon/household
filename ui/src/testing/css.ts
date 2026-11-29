@@ -15,8 +15,10 @@ export const defined = new Set([
 
 /** The custom properties a stylesheet, given by repo-relative path, reads, split by whether `defined` has them. */
 export function tokenUsage(stylesheet: string): { used: string[]; undefinedTokens: string[] } {
-  const used = [...new Set([...read(stylesheet).matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]))]
-  return { used, undefinedTokens: used.filter((property) => !defined.has(property)) }
+  const css = read(stylesheet)
+  const used = [...new Set([...css.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]))]
+  const local = new Set([...css.matchAll(/(?:^|[;{\s])(--[\w-]+)\s*:/g)].map((m) => m[1]))
+  return { used, undefinedTokens: used.filter((property) => !defined.has(property) && !local.has(property)) }
 }
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

@@ -1,0 +1,22 @@
+/*
+ * The M3 state layer: an overlay of the element's content colour (`currentColor`) at 8% on hover and 10% when pressed.
+ * Add `ui-state-layer` to an element that has a content colour; it is painted over whatever background the element
+ * already has, and never on a `:disabled` or `aria-disabled="true"` one. Declare no `background` shorthand on the
+ * element for these states.
+ */
+.ui-state-layer:not(:disabled, [aria-disabled="true"]) {
+  background-image: linear-gradient(
+    color-mix(in srgb, currentColor var(--ui-state-layer-opacity, 0%), transparent),
+    color-mix(in srgb, currentColor var(--ui-state-layer-opacity, 0%), transparent)
+  );
+}
+
+@media (hover: hover) {
+  .ui-state-layer:hover:not(:disabled, [aria-disabled="true"]) {
+    --ui-state-layer-opacity: 8%;
+  }
+}
+
+.ui-state-layer:active:not(:disabled, [aria-disabled="true"]) {
+  --ui-state-layer-opacity: 10%;
+}

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.0
+
+- `Button` filled, tonal and text variants show an 8% hover and a 10% pressed state layer of their content colour; a disabled one shows neither. The recipe is `ui/stateLayer.css`, applied by the `ui-state-layer` class, which `buttonClass` now includes. The `AlertBanner` text-button hover override is gone: the layer already follows `currentColor`.
+
 ## 0.21.0
 
 - New `ui/ProgressIndicator`: an indeterminate M3 progress indicator, `variant="linear"` or `"circular"`, with a required `label` as its accessible name (`role="progressbar"`). Primary on a secondary-container track, 4dp thick; the animation stops under `prefers-reduced-motion`.

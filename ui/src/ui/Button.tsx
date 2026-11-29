@@ -1,4 +1,5 @@
 import type { JSX } from 'preact'
+import './stateLayer.css'
 import './Button.css'
 
 export type ButtonVariant = 'filled' | 'tonal' | 'text'
@@ -14,7 +15,7 @@ export interface ButtonProps extends Omit<JSX.ButtonHTMLAttributes<HTMLButtonEle
 
 /** The class list of a Button, for other elements that must look like one (for example a link). */
 export function buttonClass(variant: ButtonVariant = 'filled', destructive = false): string {
-  return `ui-button ui-button--${variant}${destructive ? ' ui-button--destructive' : ''}`
+  return `ui-button ui-state-layer ui-button--${variant}${destructive ? ' ui-button--destructive' : ''}`
 }
 
 /** A native `<button>`; native focus, keyboard activation and `disabled` semantics are untouched. */
