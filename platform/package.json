@@ -28,6 +28,7 @@
     "deploy": "node scripts/deploy/deploy.ts",
     "provision": "node scripts/provision/provision.ts",
     "export": "node scripts/export/export.ts",
+    "restore": "node scripts/restore/restore.ts",
     "mcp": "node src/mcp/bin.ts"
   },
   "dependencies": {
