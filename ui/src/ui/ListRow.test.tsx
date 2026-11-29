@@ -179,7 +179,7 @@ describe('ListRow', () => {
   it('applies no hover highlight outside the hover-capable media query, nor to a plain row', () => {
     expect(outsideHoverBlock()).not.toMatch(/:hover/)
     const hovered = [...hoverBlock().matchAll(/([^{}]+){/g)].flatMap((m) => m[1].split(',').map((selector) => selector.trim()))
-    expect(hovered.toSorted()).toEqual(['.ui-list-row__activate:hover', '.ui-list-row__label:hover', '.ui-list-row__link:hover'])
+    expect(hovered.toSorted()).toEqual(['.ui-list-row__activate:hover', '.ui-list-row__label:hover:not(:has(:disabled))', '.ui-list-row__link:hover'])
   })
 
   it('is styled only from defined tokens', () => {
@@ -233,5 +233,10 @@ describe('ListRow with a disabled control', () => {
     const onSurface38 = 'color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent)'
     expect(declaration(stylesheet, `${disabledLabel} .ui-list-row__headline`, 'color')).toBe(onSurface38)
     expect(declaration(stylesheet, `${disabledLabel} .ui-list-row__supporting`, 'color')).toBe(onSurface38)
+  })
+
+  it('shows no hover state layer', () => {
+    expect(hoverBlock()).toContain('.ui-list-row__label:hover:not(:has(:disabled)),')
+    expect(hoverBlock()).not.toMatch(/\.ui-list-row__label:hover\s*[,{]/)
   })
 })
