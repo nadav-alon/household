@@ -82,3 +82,30 @@ test("checkPlatform: pre-1.0 deployed against a non-zero required major is outda
 test("checkPlatform: a non-zero deployed major against a pre-1.0 required major is ok regardless of minor", () => {
   assert.equal(checkPlatform(semver("1.0.0"), semver("0.9.0")), "ok");
 });
+
+test("platformMetaSchema: minAppVersion is optional and must be a semver", () => {
+  assert.equal(platformMetaSchema.safeParse({ version: "0.1.0", minAppVersion: "0.1.0" }).success, true);
+  assert.equal(platformMetaSchema.safeParse({ version: "0.1.0", minAppVersion: "v1" }).success, false);
+});
+
+test("checkPlatform: appOutdated when the app's required version is below minAppVersion", () => {
+  assert.equal(checkPlatform(semver("0.5.0"), semver("0.3.0"), semver("0.4.0")), "appOutdated");
+  assert.equal(checkPlatform(semver("1.5.0"), semver("1.2.3"), semver("1.2.4")), "appOutdated");
+});
+
+test("checkPlatform: ok when the app's required version meets or exceeds minAppVersion", () => {
+  assert.equal(checkPlatform(semver("0.5.0"), semver("0.4.0"), semver("0.4.0")), "ok");
+  assert.equal(checkPlatform(semver("0.5.0"), semver("0.4.1"), semver("0.4.0")), "ok");
+});
+
+test("checkPlatform: without minAppVersion behaves as before", () => {
+  assert.equal(checkPlatform(semver("0.5.0"), semver("0.1.0")), "ok");
+});
+
+test("checkPlatform: a platform too old for the app reads outdated before appOutdated", () => {
+  assert.equal(checkPlatform(semver("0.1.0"), semver("0.3.0"), semver("0.4.0")), "outdated");
+});
+
+test("checkPlatform: missing wins over minAppVersion", () => {
+  assert.equal(checkPlatform(undefined, semver("0.1.0"), semver("0.4.0")), "missing");
+});
