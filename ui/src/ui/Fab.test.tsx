@@ -13,6 +13,12 @@ describe('Fab', () => {
     expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
   })
 
+  it('shows the shared state layer', () => {
+    render(<Fab symbol={AddIcon} label="Add item" />)
+    expect(screen.getByRole('button')).toHaveClass('ui-state-layer')
+    expect(read('src/ui/Fab.css')).not.toMatch(/:hover|:active|background-image/)
+  })
+
   it('keeps native click behaviour', () => {
     const onClick = vi.fn()
     render(<Fab symbol={AddIcon} label="Add item" onClick={onClick} />)
