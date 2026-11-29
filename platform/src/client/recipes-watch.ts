@@ -46,9 +46,14 @@ export function watchRecipesWith(
       for (const document of snapshot.docs) {
         const data = document.data();
         if (!isLive(data)) continue;
+        if (!isRecipeId(document.id)) {
+          deps.warn(`Skipping Recipe ${JSON.stringify(document.id)}: the document id is not a valid RecipeId`);
+          continue;
+        }
         const parsed = recipeSchema.safeParse(data);
-        if (!parsed.success || !isRecipeId(document.id)) {
-          deps.warn(`Skipping Recipe ${JSON.stringify(document.id)}: it does not parse as a Recipe`);
+        if (!parsed.success) {
+          const fields = parsed.error.issues.map((issue) => issue.path.join(".") || "(document)").join(", ");
+          deps.warn(`Skipping Recipe ${JSON.stringify(document.id)}: it does not parse as a Recipe (${fields})`);
           continue;
         }
         recipes.push({ id: document.id, recipe: parsed.data });

@@ -48,3 +48,8 @@ test("results are ordered by title", () => {
   const { results } = setup({ a: recipe("Waffles"), b: recipe("Apple pie"), c: recipe("Muffins") });
   assert.deepEqual(results[0]?.map((r) => r.recipe.title), ["Apple pie", "Muffins", "Waffles"]);
 });
+
+test("the warning for a schema failure names the failing fields", () => {
+  const { warnings } = setup({ bad: { title: "" } });
+  assert.match(warnings[0] ?? "", /does not parse as a Recipe \(.*title/);
+});
