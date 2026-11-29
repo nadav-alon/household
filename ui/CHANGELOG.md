@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.27.0
+
+- **Breaking:** `Dialog`'s `closable` prop is gone. A dialog is a basic dialog at every width: 280–560dp wide, 28dp corners,
+  centred, as tall as its content, with a headline-small title and no Close icon; its actions, Escape, a backdrop tap and
+  browser back dismiss it. Long forms should opt into `variant="full-screen"`.
+- `Dialog` takes `variant: 'basic' | 'full-screen'` (default `'basic'`). Below 600px a full-screen dialog fills the viewport
+  with no corners; its header is a Close icon button (it closes like Escape, honouring `hasUnsavedEdits`), a title-large
+  title and the new `confirm` slot for the confirming text button. Inside it the main part of a `DialogActions` row is hidden
+  and its `destructive` action stays. From 600px up it renders as a basic dialog and `confirm` is not shown.
+
 ## 0.26.0
 
 - New `ui/updates` and `ui/UpdateNotice`: the update watch and its notice, moved into the kit. Call `startUpdateWatch(registerSW)` once at app start with the app's own `registerSW` (the kit does not depend on the PWA plugin) and mount `<UpdateNotice />` once, app-wide. When a newer build takes over — `registerSW`'s `onNeedRefresh`, or the page's service worker controller changing — the notice shows "A new version is available." with Reload (reloads the page) and Dismiss (hides that announcement, not a later one). It is an advisory `AlertBanner`, so it uses the kit's colour and type roles in light and dark.
