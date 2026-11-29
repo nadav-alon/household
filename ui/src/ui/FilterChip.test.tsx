@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/preact'
 import { FilterChip } from './FilterChip.tsx'
-import { declaration, read, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
+import { declaration, ownsNoStateLayer, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
 const stylesheet = 'src/ui/FilterChip.css'
 
@@ -26,7 +26,7 @@ describe('FilterChip', () => {
   it('shows the shared state layer', () => {
     render(<FilterChip label="Dairy" selected={false} onToggle={() => {}} />)
     expect(screen.getByRole('button')).toHaveClass('ui-state-layer')
-    expect(read(stylesheet)).not.toMatch(/:hover|:active|background-image/)
+    expect(ownsNoStateLayer(stylesheet)).toBe(true)
   })
 
   it('is styled only from defined tokens', () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/preact'
 import { SegmentedButton } from './SegmentedButton.tsx'
-import { declaration, read, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
+import { declaration, ownsNoStateLayer, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
 const stylesheet = 'src/ui/SegmentedButton.css'
 const option = '.ui-segmented__option'
@@ -38,7 +38,7 @@ describe('SegmentedButton', () => {
   it('gives every option the shared state layer', () => {
     render(<SegmentedButton label="Stock" options={options} value="low" onChange={() => {}} />)
     for (const button of screen.getAllByRole('button')) expect(button).toHaveClass('ui-state-layer')
-    expect(read(stylesheet)).not.toMatch(/:hover|:active|background-image/)
+    expect(ownsNoStateLayer(stylesheet)).toBe(true)
   })
 
   it('is styled only from defined tokens', () => {
