@@ -19,15 +19,27 @@ test("a malformed Item is left out with a warning naming its id; valid Items arr
   assert.match(warnings[0]!, /"bad"/);
 });
 
-test("a malformed or missing CatalogueItem leaves the Item out with a warning", () => {
+test("a malformed CatalogueItem leaves the Item out with a warning; a missing one arrives as null", () => {
   const warnings: string[] = [];
   const result = joinItems(
     new Map<string, Record<string, unknown>>([["milk", item], ["a", item], ["b", item]]),
     new Map<string, Record<string, unknown>>([["milk", catalogue], ["a", { necessity: "nope" }]]),
     { warn: (m) => warnings.push(m) },
   );
-  assert.deepEqual(result.map((w) => w.id), ["milk"]);
-  assert.match(warnings.join("\n"), /"a"[\s\S]*"b"/);
+  assert.deepEqual(result.map((w) => [w.id, w.catalogueItem === null]), [["milk", false], ["b", true]]);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0]!, /"a"/);
+});
+
+test("a malformed deletedAt warns instead of passing for a deletion", () => {
+  const warnings: string[] = [];
+  const result = joinItems(
+    new Map<string, Record<string, unknown>>([["x", { ...item, deletedAt: null }]]),
+    new Map<string, Record<string, unknown>>([["x", catalogue]]),
+    { warn: (m) => warnings.push(m) },
+  );
+  assert.deepEqual(result, []);
+  assert.match(warnings.join("\n"), /"x"/);
 });
 
 test("soft-deleted Items are excluded unless asked for", () => {

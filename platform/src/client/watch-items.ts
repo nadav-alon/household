@@ -1,13 +1,14 @@
 import { collection, onSnapshot, type Firestore, type Unsubscribe } from "firebase/firestore";
 import { CATALOGUE_ITEMS_COLLECTION, catalogueItemSchema, type CatalogueItem } from "../catalogue/catalogue-item.ts";
 import { isLive } from "../core/deleted-at.ts";
-import { ITEMS_COLLECTION, itemId, itemSchema, type Item, type ItemId } from "../core/item.ts";
+import { ITEMS_COLLECTION, isItemId, itemSchema, type Item, type ItemId } from "../core/item.ts";
 
 /** An Item joined with its CatalogueItem, as both are stored, under the Item's id. */
 export type WatchedItem = {
   readonly id: ItemId;
   readonly item: Item;
-  readonly catalogueItem: CatalogueItem;
+  /** `null` when the Item has no CatalogueItem (yet): the rules allow it, and `readItems` returns such Items too. */
+  readonly catalogueItem: CatalogueItem | null;
 };
 
 export type WatchItemsOptions = {
@@ -15,15 +16,21 @@ export type WatchItemsOptions = {
   readonly includeDeleted?: boolean;
   /** Receives the message for each document left out as malformed; defaults to `console.warn`. */
   readonly warn?: (message: string) => void;
+  /**
+   * Passed straight to Firestore's `onSnapshot` for both listeners. Left out, Firestore logs the
+   * error and that listener stops.
+   */
   readonly onError?: (error: Error) => void;
 };
 
 type RawDocs = ReadonlyMap<string, Record<string, unknown>>;
 
 /**
- * Joins Items to CatalogueItems by id. An Item whose Item document fails `itemSchema`, whose
- * CatalogueItem fails `catalogueItemSchema`, or that has no CatalogueItem, is left out with a
- * warning naming its id; the others are returned. A CatalogueItem with no Item is ignored.
+ * Joins Items to CatalogueItems by id. An Item whose Item document fails `itemSchema`, or whose
+ * CatalogueItem fails `catalogueItemSchema`, is left out with a warning naming its id; the others
+ * are returned. An Item with no CatalogueItem is returned with `catalogueItem: null`, and a
+ * CatalogueItem with no Item is ignored. Documents are parsed before the soft-delete check, so a
+ * malformed `deletedAt` warns instead of passing for a deletion.
  */
 export function joinItems(
   items: RawDocs,
@@ -33,25 +40,29 @@ export function joinItems(
   const warn = options.warn ?? console.warn;
   const joined: WatchedItem[] = [];
   for (const [id, itemData] of items) {
-    const catalogueData = catalogueItems.get(id);
-    if (!options.includeDeleted && (!isLive(itemData) || (catalogueData && !isLive(catalogueData)))) {
-      continue;
-    }
     const item = itemSchema.safeParse(itemData);
     if (!item.success) {
       warn(`Skipping malformed Item ${JSON.stringify(id)}: ${item.error.message}`);
       continue;
     }
-    if (catalogueData === undefined) {
-      warn(`Skipping Item ${JSON.stringify(id)}: it has no CatalogueItem`);
+    const catalogueData = catalogueItems.get(id);
+    let catalogueItem: CatalogueItem | null = null;
+    if (catalogueData !== undefined) {
+      const parsed = catalogueItemSchema.safeParse(catalogueData);
+      if (!parsed.success) {
+        warn(`Skipping Item ${JSON.stringify(id)}: malformed CatalogueItem: ${parsed.error.message}`);
+        continue;
+      }
+      catalogueItem = parsed.data;
+    }
+    if (!options.includeDeleted && (!isLive(item.data) || (catalogueItem && !isLive(catalogueItem)))) {
       continue;
     }
-    const catalogueItem = catalogueItemSchema.safeParse(catalogueData);
-    if (!catalogueItem.success) {
-      warn(`Skipping Item ${JSON.stringify(id)}: malformed CatalogueItem: ${catalogueItem.error.message}`);
+    if (!isItemId(id)) {
+      warn(`Skipping Item ${JSON.stringify(id)}: not a valid ItemId`);
       continue;
     }
-    joined.push({ id: itemId(id), item: item.data, catalogueItem: catalogueItem.data });
+    joined.push({ id, item: item.data, catalogueItem });
   }
   return joined;
 }
@@ -66,8 +77,10 @@ const WATCH_ITEMS_DEPS: WatchItemsDeps = { collection, onSnapshot };
 
 /**
  * Calls `onChange` with every Item joined to its CatalogueItem, now and whenever either
- * collection changes; nothing is delivered until both have answered. Soft-deleted Items are left
- * out unless `includeDeleted` is set. A malformed Item is left out with a warning naming its id.
+ * collection changes; nothing is delivered until both have answered. An Item with a malformed
+ * Item or CatalogueItem document is left out with a warning naming its id; one with no
+ * CatalogueItem arrives with `catalogueItem: null`. Soft-deleted Items, and those with a
+ * soft-deleted CatalogueItem, are left out unless `includeDeleted` is set.
  * Returns the unsubscribe.
  */
 export function watchItems(
@@ -92,22 +105,17 @@ export function watchItemsWith(
   };
   const toMap = (snapshot: { docs: { id: string; data(): Record<string, unknown> }[] }): RawDocs =>
     new Map(snapshot.docs.map((document) => [document.id, document.data()]));
-  const stopItems = deps.onSnapshot(
-    deps.collection(db, ITEMS_COLLECTION),
-    (snapshot) => {
-      items = toMap(snapshot);
-      emit();
-    },
-    options.onError,
-  );
-  const stopCatalogue = deps.onSnapshot(
-    deps.collection(db, CATALOGUE_ITEMS_COLLECTION),
-    (snapshot) => {
-      catalogueItems = toMap(snapshot);
-      emit();
-    },
-    options.onError,
-  );
+  const listen = (path: string, assign: (docs: RawDocs) => void) =>
+    deps.onSnapshot(
+      deps.collection(db, path),
+      (snapshot) => {
+        assign(toMap(snapshot));
+        emit();
+      },
+      options.onError,
+    );
+  const stopItems = listen(ITEMS_COLLECTION, (docs) => (items = docs));
+  const stopCatalogue = listen(CATALOGUE_ITEMS_COLLECTION, (docs) => (catalogueItems = docs));
   return () => {
     stopItems();
     stopCatalogue();

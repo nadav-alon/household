@@ -159,8 +159,10 @@ watchItems(db, render, { includeDeleted: true, warn: log, onError: report });
 
 Each entry joins an Item with its CatalogueItem, both parsed by their schemas. Nothing is delivered
 until both collections have answered, then again on every change. An Item that fails its schema,
-whose CatalogueItem is missing or fails its own, is left out and `warn` (default `console.warn`)
-gets a message naming its id; the valid Items still arrive. Soft-deleted Items, or those with a
+or whose CatalogueItem fails its own, is left out and `warn` (default `console.warn`)
+gets a message naming its id; the valid Items still arrive. An Item with no CatalogueItem arrives
+with `catalogueItem: null`, as `readItems` returns it. Documents are parsed before the soft-delete
+check, so a malformed `deletedAt` warns. `onError` goes to Firestore's `onSnapshot`. Soft-deleted Items, or those with a
 soft-deleted CatalogueItem, are left out unless `includeDeleted` is set.
 
 ## Linking an Ingredient to an Item
