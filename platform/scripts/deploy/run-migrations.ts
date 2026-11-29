@@ -36,7 +36,7 @@ export async function runMigrations<Context>(
   return ran;
 }
 
-function assertOrdered(migrations: readonly Migration<unknown>[]): void {
+function assertOrdered(migrations: readonly { readonly id: string }[]): void {
   for (let i = 1; i < migrations.length; i++) {
     if (migrations[i - 1]!.id >= migrations[i]!.id) {
       throw new Error(
