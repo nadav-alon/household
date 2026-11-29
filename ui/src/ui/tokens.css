@@ -73,7 +73,8 @@
   --md-sys-spacing-6: 1.5rem;
   --md-sys-spacing-8: 2rem;
 
-  /* The navigation bar and rail are 80dp (label-medium labels). They are 0 until a `Navigation` is mounted, which sets them in shell/Navigation.css. */
+  /* The navigation bar's height and the rail's width: 80dp (label-medium labels). The offsets below are 0 until a `Navigation` is mounted; shell/Navigation.css then sets the one on screen from this size. */
+  --shell-navigation-size: 5rem;
   --shell-bar-height: 0px;
   --shell-rail-width: 0px;
   --shell-content-width: 45rem;

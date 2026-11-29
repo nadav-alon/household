@@ -33,6 +33,7 @@ describe('design tokens', () => {
 
   it('leaves the shell navigation bar and rail at 0 until a Navigation is mounted', () => {
     const tokens = read('src/ui/tokens.css')
+    expect(tokens).toMatch(/--shell-navigation-size:\s*5rem;/)
     expect(tokens).toMatch(/--shell-bar-height:\s*0px;/)
     expect(tokens).toMatch(/--shell-rail-width:\s*0px;/)
   })

@@ -1,7 +1,7 @@
-/* While a Navigation is mounted the kit's offsets are the size of the bar and the rail; otherwise they stay 0 (see tokens.css). */
+/* While a Navigation is mounted, the offset of whichever of the bar and the rail is on screen is its size and the other stays 0; with none mounted both stay 0 (see tokens.css). */
 :root:has(.shell-navigation) {
-  --shell-bar-height: calc(5rem + env(safe-area-inset-bottom, 0px));
-  --shell-rail-width: 5rem;
+  --shell-bar-height: calc(var(--shell-navigation-size) + env(safe-area-inset-bottom, 0px));
+  --shell-rail-width: 0px;
 }
 
 /* A bottom bar of equal-width destinations, padded clear of the home indicator. */
@@ -56,6 +56,11 @@
 
 /* From 600px the bar becomes a rail down the inline-start edge, its destinations top-aligned. */
 @media (min-width: 600px) {
+  :root:has(.shell-navigation) {
+    --shell-bar-height: 0px;
+    --shell-rail-width: var(--shell-navigation-size);
+  }
+
   .shell-navigation {
     inset-block: 0;
     inset-inline-end: auto;
