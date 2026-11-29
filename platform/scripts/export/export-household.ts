@@ -1,0 +1,45 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import type { CollectionReference, Firestore } from "firebase-admin/firestore";
+import { encodeValue } from "./encode.ts";
+
+/** One document in a dump file: its id and its fields in the {@link encodeValue} format. */
+export interface ExportedDoc {
+  readonly id: string;
+  readonly data: unknown;
+}
+
+/**
+ * The file a collection is dumped to: its full path, so a subcollection (`state/milk/history`)
+ * never collides with a top-level collection of the same name. The path is URI-encoded to drop its slashes.
+ */
+export function exportFileName(collectionPath: string): string {
+  return `${encodeURIComponent(collectionPath)}.json`;
+}
+
+/**
+ * Writes every collection of the Household, subcollections included, to `outDir`: one
+ * `<collection path>.json` file per collection, an array of {@link ExportedDoc}. A document that
+ * only exists as the parent of a subcollection has no fields of its own and is not listed, but its
+ * subcollections are still dumped. Returns the collection paths written.
+ */
+export async function exportHousehold(db: Firestore, outDir: string): Promise<readonly string[]> {
+  await mkdir(outDir, { recursive: true });
+  const written: string[] = [];
+
+  async function dump(collection: CollectionReference): Promise<void> {
+    const refs = await collection.listDocuments();
+    const snapshots = refs.length === 0 ? [] : await db.getAll(...refs);
+    const docs: ExportedDoc[] = snapshots
+      .filter((snapshot) => snapshot.exists)
+      .map((snapshot) => ({ id: snapshot.id, data: encodeValue(snapshot.data()) }));
+    await writeFile(join(outDir, exportFileName(collection.path)), JSON.stringify(docs, null, 2));
+    written.push(collection.path);
+    for (const ref of refs) {
+      for (const sub of await ref.listCollections()) await dump(sub);
+    }
+  }
+
+  for (const collection of await db.listCollections()) await dump(collection);
+  return written;
+}

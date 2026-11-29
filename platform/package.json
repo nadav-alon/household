@@ -27,6 +27,7 @@
     "test:rules:parallel": "firebase emulators:exec --config firebase.parallel.json --project demo-data-platform-rules-test-parallel --only auth,firestore \"node --test --test-concurrency=1 'test/rules/**/*.test.ts'\"",
     "deploy": "node scripts/deploy/deploy.ts",
     "provision": "node scripts/provision/provision.ts",
+    "export": "node scripts/export/export.ts",
     "mcp": "node src/mcp/bin.ts"
   },
   "dependencies": {
