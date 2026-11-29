@@ -6,18 +6,25 @@ import { watchRecipesWith, type WatchedRecipe, type WatchRecipesDeps } from "./r
 function setup(docs: Record<string, unknown>) {
   const warnings: string[] = [];
   const results: (readonly WatchedRecipe[])[] = [];
-  const deps = {
-    collection: (_db: unknown, path: string) => ({ path }),
-    onSnapshot: (_ref: unknown, next: (s: QuerySnapshot) => void) => {
+  const paths: string[] = [];
+  const errorHandlers: unknown[] = [];
+  const deps: WatchRecipesDeps = {
+    collection: ((_db: unknown, path: string) => {
+      paths.push(path);
+      return { path };
+    }) as unknown as WatchRecipesDeps["collection"],
+    onSnapshot: ((_ref: unknown, next: (s: QuerySnapshot) => void, onError: unknown) => {
+      errorHandlers.push(onError);
       next({
         docs: Object.entries(docs).map(([id, data]) => ({ id, data: () => data })),
       } as unknown as QuerySnapshot);
       return () => {};
-    },
+    }) as unknown as WatchRecipesDeps["onSnapshot"],
     warn: (message: string) => warnings.push(message),
-  } as unknown as WatchRecipesDeps;
-  watchRecipesWith(deps, {} as Firestore, (recipes) => results.push(recipes));
-  return { warnings, results };
+  };
+  const onError = (_error: Error) => {};
+  watchRecipesWith(deps, {} as Firestore, (recipes) => results.push(recipes), onError);
+  return { warnings, results, paths, errorHandlers, onError };
 }
 
 const recipe = (title: string, extra: object = {}) => ({
@@ -52,4 +59,10 @@ test("results are ordered by title", () => {
 test("the warning for a schema failure names the failing fields", () => {
   const { warnings } = setup({ bad: { title: "" } });
   assert.match(warnings[0] ?? "", /does not parse as a Recipe \(.*title/);
+});
+
+test("it watches the recipes collection and passes onError to the listener", () => {
+  const { paths, errorHandlers, onError } = setup({});
+  assert.deepEqual(paths, ["recipes"]);
+  assert.deepEqual(errorHandlers, [onError]);
 });
