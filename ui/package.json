@@ -29,7 +29,8 @@
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "gallery": "vite build gallery --config vite.config.ts --emptyOutDir && vite preview gallery --config vite.config.ts"
   },
   "dependencies": {
     "@material/material-color-utilities": "0.3.0"

@@ -1,0 +1,43 @@
+/* The page chrome around the components; the components carry their own styles. */
+.gallery {
+  max-width: 80rem;
+  margin-inline: auto;
+  padding: 1.5rem;
+}
+
+.gallery-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: 1rem;
+}
+
+.gallery-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: var(--md-sys-color-background);
+  color: var(--md-sys-color-on-background);
+}
+
+.gallery-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.gallery-state__name {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+/* Navigation, Fab and Snackbar are fixed to the viewport; containing layout keeps them inside the panel. */
+.gallery-contained {
+  position: relative;
+  contain: layout;
+  min-height: 6rem;
+}
