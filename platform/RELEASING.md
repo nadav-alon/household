@@ -43,12 +43,12 @@ Household's clone, nothing deploys and the release behaves exactly as described 
 A deploy that fails fails the run without un-releasing the tag, and re-running it deploys the same
 tag again without re-tagging. A later push that doesn't itself tag a new release deploys nothing.
 
-## Raising `MIN_APP_VERSION`
+## Raising `MIN_REQUIRED_PLATFORM`
 
-Deploy writes `MIN_APP_VERSION` (`src/core/platform.ts`) to `meta/platform` as `minAppVersion`, and
+Deploy writes `MIN_REQUIRED_PLATFORM` (`src/core/platform.ts`) to `meta/platform` as `minRequiredPlatform`, and
 `checkPlatform` reads `appOutdated` for an app built against anything below it, so the app can ask
 its user to update instead of writing against rules that now reject it. It is bumped by hand, in the
 release pull request, to that release's version whenever the release changes the rules or schemas in
 a way that fails writes from an app built against an earlier release: a rule that tightens what a
 client may write, a required field, a removed or renamed field. Additive releases leave it alone.
-A Household that has not redeployed has no `minAppVersion`, and `checkPlatform` behaves as before.
+A Household that has not redeployed has no `minRequiredPlatform`, and `checkPlatform` applies no floor, so only `outdated` and `missing` can apply.

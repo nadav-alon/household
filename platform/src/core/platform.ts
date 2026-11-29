@@ -8,7 +8,7 @@ export const PLATFORM_DOC_PATH = "meta/platform";
 export const platformMetaSchema = z.object({
   version: semverSchema,
   /** The oldest platform version an app may be built against; absent means no floor. */
-  minAppVersion: semverSchema.optional(),
+  minRequiredPlatform: semverSchema.optional(),
 });
 
 export type PlatformMeta = z.infer<typeof platformMetaSchema>;
@@ -17,7 +17,7 @@ export type PlatformMeta = z.infer<typeof platformMetaSchema>;
  * `ok`: the deployed platform's breaking digit (the major, or pre-1.0 the minor) supports
  * `required`. `outdated`: the household hasn't deployed a platform new enough for `required`
  * yet. `appOutdated`: the deployed platform is new enough, but the app's `required` version is
- * below the deploy's `minAppVersion`, so the app must update. `missing`: nothing has deployed
+ * below the deploy's `minRequiredPlatform`, so the app must update. `missing`: nothing has deployed
  * `meta/platform` at all.
  */
 export type PlatformCheck = "ok" | "outdated" | "appOutdated" | "missing";
@@ -28,40 +28,37 @@ export const PLATFORM_VERSION = semver(packageJson.version);
 /**
  * The oldest platform version an app may be built against, written to `meta/platform` by deploy.
  * Raised by hand when a release breaks apps built against an older one (`RELEASING.md`).
+ * 0.28.0 is the last release whose rules tightened what an older app could write.
  */
-export const MIN_APP_VERSION = semver("0.31.0");
+export const MIN_REQUIRED_PLATFORM = semver("0.28.0");
 
 /**
- * Compares a deployed `meta/platform` version against the version an app requires, and `required`
- * against the deploy's `minAppVersion` when it has one.
+ * Compares a deployed `meta/platform` doc's version against the version an app requires, and `required`
+ * against the deploy's `minRequiredPlatform` when it has one.
  */
-export function checkPlatform(
-  deployed: Semver | undefined,
-  required: Semver = PLATFORM_VERSION,
-  minAppVersion?: Semver,
-): PlatformCheck {
-  if (deployed === undefined) {
+export function checkPlatform(meta: PlatformMeta | undefined, required: Semver = PLATFORM_VERSION): PlatformCheck {
+  if (meta === undefined) {
     return "missing";
   }
-  if (deployedSupports(deployed, required) === "outdated") {
+  if (!deployedSupports(meta.version, required)) {
     return "outdated";
   }
-  if (minAppVersion !== undefined && semverBelow(required, minAppVersion)) {
+  if (meta.minRequiredPlatform !== undefined && semverBelow(required, meta.minRequiredPlatform)) {
     return "appOutdated";
   }
   return "ok";
 }
 
-function deployedSupports(deployed: Semver, required: Semver): "ok" | "outdated" {
+function deployedSupports(deployed: Semver, required: Semver): boolean {
   const deployedMajor = semverMajor(deployed);
   const requiredMajor = semverMajor(required);
   if (deployedMajor !== requiredMajor) {
-    return deployedMajor < requiredMajor ? "outdated" : "ok";
+    return deployedMajor > requiredMajor;
   }
   // Pre-1.0, the API has no stable shape yet, so semver moves the breaking digit from the
   // major (pinned at 0) down to the minor.
   if (requiredMajor === 0) {
-    return semverMinor(deployed) < semverMinor(required) ? "outdated" : "ok";
+    return semverMinor(deployed) >= semverMinor(required);
   }
-  return "ok";
+  return true;
 }

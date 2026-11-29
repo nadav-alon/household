@@ -1,7 +1,7 @@
 import { email, type Email } from "../core/email.ts";
 import type { FirestoreTimestamp } from "../core/timestamp.ts";
 import { HOUSEHOLD_DOC_PATH } from "../core/household.ts";
-import { PLATFORM_DOC_PATH, PLATFORM_VERSION } from "../core/platform.ts";
+import { MIN_REQUIRED_PLATFORM, PLATFORM_DOC_PATH, PLATFORM_VERSION } from "../core/platform.ts";
 import { itemId, type ItemId } from "../core/item.ts";
 import type { State } from "../core/state.ts";
 import { uid, type Uid } from "../core/uid.ts";
@@ -42,7 +42,10 @@ const householdMeta = (ownerUid: Uid): Fixture =>
   fixtureAt(HOUSEHOLD_DOC_PATH, { owner: ownerUid });
 
 /** What a Household deploy writes, so an app pinned to this release finds a matching platform. */
-const platformMetaFixture: Fixture = fixtureAt(PLATFORM_DOC_PATH, { version: PLATFORM_VERSION });
+const platformMetaFixture: Fixture = fixtureAt(PLATFORM_DOC_PATH, {
+  version: PLATFORM_VERSION,
+  minRequiredPlatform: MIN_REQUIRED_PLATFORM,
+});
 
 const memberDoc = ({ uid, email }: ScenarioUser): Fixture => ({
   collection: "members",

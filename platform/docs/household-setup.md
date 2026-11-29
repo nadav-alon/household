@@ -38,7 +38,7 @@ argument or a repo variable, never writing it into the repo itself.
    key secures deploy-on-release, so it needs both roles too.
 5. **Deploy.** This checks that the service account key from step 4 has the roles above, backfills
    `referenceCount` onto every existing Shop and Category, deploys `firestore.rules`, then writes
-   `meta/platform` with this repo's version, so apps can tell what's live — in that order, so the
+   `meta/platform` with this repo's version and its `minRequiredPlatform` (the oldest platform version an app may be built against), so apps can tell what's live — in that order, so the
    backfill always finishes before the rules that require `referenceCount` go live, and a failure
    never leaves `meta/platform` claiming a version whose rules aren't live. The backfill and the
    `meta/platform` write are both Admin SDK writes, made with that same key. The backfill's read of

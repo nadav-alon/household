@@ -9,7 +9,7 @@ import {
   parseExistingCatalogue,
   type FirestoreDoc,
 } from "../../src/catalogue/index.ts";
-import { MIN_APP_VERSION, PLATFORM_DOC_PATH, PLATFORM_VERSION, type PlatformMeta } from "../../src/core/platform.ts";
+import { MIN_REQUIRED_PLATFORM, PLATFORM_DOC_PATH, PLATFORM_VERSION, type PlatformMeta } from "../../src/core/platform.ts";
 import { parseProjectId } from "./parse-args.ts";
 import { runDeploy } from "./deploy-order.ts";
 
@@ -29,7 +29,7 @@ const credential = applicationDefault();
 const app = initializeApp({ credential, projectId });
 const db = getFirestore(app);
 const platformDoc = db.doc(PLATFORM_DOC_PATH);
-const platformMeta: PlatformMeta = { version: PLATFORM_VERSION, minAppVersion: MIN_APP_VERSION };
+const platformMeta: PlatformMeta = { version: PLATFORM_VERSION, minRequiredPlatform: MIN_REQUIRED_PLATFORM };
 
 /**
  * Lists rulesets rather than reading Firestore: listing needs the same Firebase Rules Admin and

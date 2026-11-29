@@ -32,14 +32,18 @@ export function semverMinor(value: Semver): number {
 }
 
 /** The patch version, e.g. `3` for `2.1.3`; any pre-release or build suffix is ignored. */
-export function semverPatch(value: Semver): number {
-  return Number.parseInt(value.split(".")[2] ?? "", 10);
+function semverPatch(value: Semver): number {
+  return Number.parseInt(value.split(".")[2] , 10);
+}
+
+function semverParts(value: Semver): [number, number, number] {
+  return [semverMajor(value), semverMinor(value), semverPatch(value)];
 }
 
 /** Whether `value` is below `other` by major, minor, then patch; pre-release and build tags are ignored. */
 export function semverBelow(value: Semver, other: Semver): boolean {
-  const a = [semverMajor(value), semverMinor(value), semverPatch(value)];
-  const b = [semverMajor(other), semverMinor(other), semverPatch(other)];
+  const a = semverParts(value);
+  const b = semverParts(other);
   for (let i = 0; i < 3; i++) {
     if (a[i] !== b[i]) {
       return a[i] < b[i];
