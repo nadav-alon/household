@@ -18,8 +18,7 @@ const ITEM_STATE_DEPS: ItemStateDeps = { doc, collection, serverTimestamp, write
  * Nothing is read first, so nothing is refused here: it applies to the local cache at once and,
  * offline, reaches the server when the connection returns; the returned promise settles only once
  * the server has answered. `firestore.rules` check the batch as the signed-in Member, so a
- * non-Member's rejects with `permission-denied`, and an unknown Item rejects as an update of a
- * missing document. A caller that must refuse a soft-deleted Item reads it first.
+ * non-Member's rejects with `permission-denied`, and an unknown Item rejects once online. A caller that must refuse a soft-deleted Item reads it first.
  */
 export function setItemState(db: Firestore, id: ItemId, state: State): Promise<void> {
   return setItemStateWith(ITEM_STATE_DEPS, db, id, state);
