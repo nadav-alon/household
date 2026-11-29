@@ -20,11 +20,12 @@ export type ProvisionArgs = { readonly kind: "help" } | ProvisionRunArgs;
 
 const USAGE = "Usage: --project <id> --location <location> [--key-out <path>]  (see --help)";
 
-function flagValue(args: readonly string[], flag: string): string {
+/** The value after `flag`, or a usage error (`usage`, by default provision's) when the flag or its value is missing. */
+export function flagValue(args: readonly string[], flag: string, usage: string = USAGE): string {
   const index = args.indexOf(flag);
   const value = index === -1 ? undefined : args[index + 1];
   if (value === undefined) {
-    throw new Error(USAGE);
+    throw new Error(usage);
   }
   return value;
 }

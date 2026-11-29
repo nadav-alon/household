@@ -18,9 +18,13 @@ test("refuses to run without --out", () => {
 
 test("refuses --out with no value, or with another flag as its value", () => {
   assert.throws(() => parseExportArgs(["--project", "my-household-42", "--out"]), /Usage/);
-  assert.throws(() => parseExportArgs(["--out", "--project", "my-household-42"]), /Usage/);
+  assert.throws(() => parseExportArgs(["--out", "--project", "my-household-42"]), /Not a directory for --out/);
 });
 
 test("rejects a value that isn't a valid Firebase project id", () => {
   assert.throws(() => parseExportArgs(["--project", "AB", "--out", "dump"]), /Not a Firebase project id/);
+});
+
+test("refuses --project with another flag as its value", () => {
+  assert.throws(() => parseExportArgs(["--project", "--out", "dump"]), /Not a Firebase project id/);
 });
