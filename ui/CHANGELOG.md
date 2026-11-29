@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `ui/Switch` now shows a 40dp state layer centred on the handle: 8% on hover, 10% on keyboard focus and on press, in on-surface (primary when on), and the handle grows to 28dp while pressed. A disabled switch shows none.
 - New `npm run gallery` (repo only, not shipped): builds and serves a page rendering every component in its states, light and dark. A test fails when an exported component is missing from it.
 - **Breaking:** `resetSnackbar` is no longer exported by `ui/Snackbar`, nor `resetPendingPop` by `ui/pendingPop`. Import them from the new test helpers: `household-ui/testing/snackbar.ts` and `household-ui/testing/pendingPop.ts`.
 - New `household-ui/testing/dialog.ts` ships the dialog test helpers (`stubModalDialog`, `stubViewport`, `actionLabels`, `teardownDialogs`), so an app no longer re-stubs `showModal` itself. `vitest` and `@testing-library/preact` are now optional peer dependencies, needed only by an app that imports `testing/*`.
