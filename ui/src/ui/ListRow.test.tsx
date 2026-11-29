@@ -210,34 +210,47 @@ describe('ListRow', () => {
 })
 
 describe('ListRow link', () => {
-  it('follows through onFollow and prevents navigation on a plain primary click', () => {
+  const renderLinkRow = () => {
     const onFollow = vi.fn()
     render(
       <ul>
         <ListRow headline="Bread" href="/bread" onFollow={onFollow} />
       </ul>,
     )
-    const notPrevented = fireEvent.click(screen.getByRole('link', { name: 'Bread' }))
+    return { onFollow, link: screen.getByRole('link', { name: 'Bread' }) }
+  }
+
+  it('follows through onFollow and prevents navigation on a plain primary click', () => {
+    const { onFollow, link } = renderLinkRow()
+    const notPrevented = fireEvent.click(link)
     expect(onFollow).toHaveBeenCalledTimes(1)
     expect(notPrevented).toBe(false)
   })
-})
 
-describe('ListRow link modified clicks', () => {
+  it('follows through onFollow on a keyboard (Enter) activation', () => {
+    // A browser turns Enter on a focused <a href> into a click with detail 0.
+    const { onFollow, link } = renderLinkRow()
+    const notPrevented = fireEvent.click(link, { detail: 0 })
+    expect(onFollow).toHaveBeenCalledTimes(1)
+    expect(notPrevented).toBe(false)
+  })
+
   it.each([
     ['ctrl', { ctrlKey: true }],
     ['cmd', { metaKey: true }],
     ['shift', { shiftKey: true }],
     ['alt', { altKey: true }],
-    ['middle', { button: 1 }],
+    ['middle (legacy click event)', { button: 1 }],
   ])('lets a %s click through without calling onFollow', (_name, init) => {
-    const onFollow = vi.fn()
-    render(
-      <ul>
-        <ListRow headline="Bread" href="/bread" onFollow={onFollow} />
-      </ul>,
-    )
-    const notPrevented = fireEvent.click(screen.getByRole('link', { name: 'Bread' }), init)
+    const { onFollow, link } = renderLinkRow()
+    const notPrevented = fireEvent.click(link, init)
+    expect(onFollow).not.toHaveBeenCalled()
+    expect(notPrevented).toBe(true)
+  })
+
+  it('lets a middle click through as auxclick, as current browsers send it', () => {
+    const { onFollow, link } = renderLinkRow()
+    const notPrevented = fireEvent(link, new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }))
     expect(onFollow).not.toHaveBeenCalled()
     expect(notPrevented).toBe(true)
   })
