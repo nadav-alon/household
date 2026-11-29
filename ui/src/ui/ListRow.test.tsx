@@ -223,6 +223,26 @@ describe('ListRow link', () => {
   })
 })
 
+describe('ListRow link modified clicks', () => {
+  it.each([
+    ['ctrl', { ctrlKey: true }],
+    ['cmd', { metaKey: true }],
+    ['shift', { shiftKey: true }],
+    ['alt', { altKey: true }],
+    ['middle', { button: 1 }],
+  ])('lets a %s click through without calling onFollow', (_name, init) => {
+    const onFollow = vi.fn()
+    render(
+      <ul>
+        <ListRow headline="Bread" href="/bread" onFollow={onFollow} />
+      </ul>,
+    )
+    const notPrevented = fireEvent.click(screen.getByRole('link', { name: 'Bread' }), init)
+    expect(onFollow).not.toHaveBeenCalled()
+    expect(notPrevented).toBe(true)
+  })
+})
+
 describe('ListRow headline type', () => {
   it('is set in body-large', () => {
     expect(typeDeclarations('src/ui/ListRow.css', '.ui-list-row__headline')).toEqual(typeRoleDeclarations('body-large'))

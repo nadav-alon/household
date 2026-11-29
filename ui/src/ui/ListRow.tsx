@@ -76,6 +76,8 @@ export function ListRow({ headline, supporting, trailing, control, muted = false
           class="ui-list-row__link"
           href={href}
           onClick={(event) => {
+            // Leave modified and non-primary clicks to the browser, so a row can open in a new tab or window.
+            if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
             event.preventDefault()
             onFollow()
           }}
