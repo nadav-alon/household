@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.21.0
 
 - New `ui/ProgressIndicator`: an indeterminate M3 progress indicator, `variant="linear"` or `"circular"`, with a required `label` as its accessible name (`role="progressbar"`). Primary on a secondary-container track, 4dp thick; the animation stops under `prefers-reduced-motion`.
 
