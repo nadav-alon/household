@@ -1,0 +1,5 @@
+.ui-switch {
+  display: inline-flex;
+  align-items: center;
+  color: var(--md-sys-color-on-surface);
+}
