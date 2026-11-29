@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/preact'
 import AddIcon from '~icons/material-symbols/add'
 import { Fab } from './Fab.tsx'
-import { ownsNoStateLayer, read, tokenUsage } from '../testing/css.ts'
+import { mediaBlock, outsideMediaBlock, ownsNoStateLayer, read, tokenUsage } from '../testing/css.ts'
 
 describe('Fab', () => {
   it('renders a native button named by its label, with a decorative icon', () => {
@@ -46,5 +46,12 @@ describe('Fab', () => {
     expect(css).toContain(
       'inset-inline-end: max( var(--md-sys-spacing-4), calc((100% - var(--shell-rail-width) - var(--shell-content-width)) / 2 + var(--md-sys-spacing-4)) );',
     )
+  })
+
+  it('sits its bottom offset on the shared bottom clearance', () => {
+    expect(outsideMediaBlock('src/ui/Fab.css', '(min-width: 600px)')).toContain(
+      'bottom: calc(var(--shell-bottom-clearance) + var(--md-sys-spacing-4));',
+    )
+    expect(mediaBlock('src/ui/Fab.css', '(min-width: 600px)')).not.toContain('bottom:')
   })
 })

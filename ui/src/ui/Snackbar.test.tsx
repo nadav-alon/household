@@ -327,4 +327,12 @@ describe('Snackbar placement', () => {
       'inset-inline-start: calc(var(--shell-rail-width) + var(--md-sys-spacing-4));',
     )
   })
+
+  it('sits its bottom offset on the shared bottom clearance, above the FAB', () => {
+    const css = 'src/ui/Snackbar.css'
+    expect(outsideMediaBlock(css, '(min-width: 600px)')).toContain(
+      'bottom: calc(var(--shell-bottom-clearance) + var(--md-sys-spacing-4) + 3.5rem + var(--md-sys-spacing-4));',
+    )
+    expect(mediaBlock(css, '(min-width: 600px)')).not.toContain('bottom:')
+  })
 })

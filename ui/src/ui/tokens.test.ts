@@ -38,6 +38,12 @@ describe('design tokens', () => {
     expect(tokens).toMatch(/--shell-rail-width:\s*0px;/)
   })
 
+  it('defines the bottom clearance as the larger of bar and inset under 600px and the inset alone from 600px', () => {
+    const tokens = read('src/ui/tokens.css')
+    expect(tokens).toContain('--shell-bottom-clearance: max(var(--shell-bar-height), env(safe-area-inset-bottom, 0px));')
+    expect(tokens).toMatch(/@media \(min-width: 600px\) {\s*:root {\s*--shell-bottom-clearance: env\(safe-area-inset-bottom, 0px\);/)
+  })
+
   it('base styles paint the body and the focus ring from defined tokens', () => {
     const base = read('src/ui/base.css')
     expect(base).toMatch(/body\s*{[^}]*background: var\(--md-sys-color-background\)/)
