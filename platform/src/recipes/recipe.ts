@@ -48,6 +48,30 @@ export const ingredientSchema = z
 
 export type Ingredient = z.infer<typeof ingredientSchema>;
 
+/** The Recipe field holding every Bought, keyed by Ingredient name. */
+export const BOUGHT_FIELD = "boughtIngredients";
+
+/** Whether an Ingredient names neither an Item nor Assumed: the only kind that can be bought. */
+export function isUnlinked(ingredient: Ingredient): boolean {
+  return ingredient.itemId === undefined && ingredient.assumed !== true;
+}
+
+/** Whether the Recipe is Wanted: `wanted` is `true`; absent means not Wanted. */
+export function isWanted(recipe: Pick<Recipe, "wanted">): boolean {
+  return recipe.wanted === true;
+}
+
+/**
+ * Whether the Ingredient named `name` is bought: the Recipe is Wanted and its `boughtIngredients`
+ * holds the name. It takes a name, as the recipes app's own copy does, so it does not check that the
+ * Ingredient is unlinked and does not know the Recipe's other Ingredients: a caller that must refuse
+ * a Bought on a name a linked or assumed Ingredient shares (home-catalogue's `unbuyableNames`) keeps
+ * that filter. A `bought` flag on the Ingredient itself is ignored.
+ */
+export function isBought(recipe: Pick<Recipe, "wanted" | "boughtIngredients">, name: string): boolean {
+  return isWanted(recipe) && recipe.boughtIngredients?.[name] === true;
+}
+
 /**
  * One document with everything embedded. `wanted` says the Household wants to make it; absent
  * means not wanted. `boughtIngredients` holds the name of each Ingredient marked bought, keyed by
@@ -58,14 +82,6 @@ export type Ingredient = z.infer<typeof ingredientSchema>;
  * for anything that points at it. `recipeObjectSchema` is its shape without the cross-field checks,
  * for deriving a schema with `.omit` or `.shape`, which a refined schema does not allow.
  */
-/** The Recipe field holding every Bought, keyed by Ingredient name. */
-export const BOUGHT_FIELD = "boughtIngredients";
-
-/** Whether an Ingredient names neither an Item nor Assumed: the only kind that can be bought. */
-export function isUnlinked(ingredient: Ingredient): boolean {
-  return ingredient.itemId === undefined && ingredient.assumed !== true;
-}
-
 export const recipeObjectSchema = z.looseObject({
   title: z.string().min(1),
   ingredients: z.array(ingredientSchema),
@@ -80,7 +96,7 @@ export const recipeObjectSchema = z.looseObject({
 });
 
 export const recipeSchema = recipeObjectSchema.superRefine((recipe, context) => {
-  if (Object.keys(recipe.boughtIngredients ?? {}).length > 0 && recipe.wanted !== true) {
+  if (Object.keys(recipe.boughtIngredients ?? {}).length > 0 && !isWanted(recipe)) {
     context.addIssue({ code: "custom", message: "Nothing is bought on a Recipe that is not Wanted" });
   }
 });

@@ -1,9 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { recipes } from "../index.ts";
+import { itemId } from "../core/index.ts";
 import {
   RECIPES_COLLECTION,
   isRecipeId,
+  isBought,
+  isUnlinked,
+  isWanted,
   recipeId,
   recipeIdSchema,
   recipeSchema,
@@ -159,4 +163,43 @@ test("tolerates a bought name of a Linked or Assumed Ingredient, or of none, so 
 
 test("rejects a boughtIngredients value that is not true", () => {
   assert.ok(!recipeSchema.safeParse(wantedWith({ Flour: false }, [{ name: "Flour" }])).success);
+});
+
+test("isUnlinked is true for an Ingredient naming no Item and not assumed", () => {
+  assert.equal(isUnlinked({ name: "Flour" }), true);
+});
+
+test("isUnlinked is false for an Ingredient naming an Item", () => {
+  assert.equal(isUnlinked({ name: "Flour", itemId: itemId("flour") }), false);
+});
+
+test("isUnlinked is false for an assumed Ingredient", () => {
+  assert.equal(isUnlinked({ name: "Salt", assumed: true }), false);
+});
+
+test("isWanted is true for a Wanted Recipe", () => {
+  assert.equal(isWanted({ wanted: true }), true);
+});
+
+test("isWanted is false when wanted is absent", () => {
+  assert.equal(isWanted({}), false);
+});
+
+test("isBought is true for a name in a Wanted Recipe's boughtIngredients", () => {
+  assert.equal(isBought({ wanted: true, boughtIngredients: { Flour: true } }, "Flour"), true);
+});
+
+test("isBought is false when the name is not in boughtIngredients or it is absent", () => {
+  assert.equal(isBought({ wanted: true, boughtIngredients: { Sugar: true } }, "Flour"), false);
+  assert.equal(isBought({ wanted: true }, "Flour"), false);
+});
+
+test("isBought is false on a Recipe that is not Wanted", () => {
+  assert.equal(isBought({ boughtIngredients: { Flour: true } }, "Flour"), false);
+});
+
+test("isBought goes by name alone: a name shared with a linked or assumed Ingredient is still bought", () => {
+  // home-catalogue keeps its own unbuyableNames filter for this case.
+  const recipe = { wanted: true as const, boughtIngredients: { Flour: true as const } };
+  assert.equal(isBought(recipe, "Flour"), true);
 });
