@@ -21,10 +21,11 @@
   content: '';
   position: absolute;
   top: 50%;
-  left: 50%;
+  inset-inline: 0;
+  justify-self: center;
   width: max(100%, 3rem);
   height: max(100%, 3rem);
-  transform: translate(-50%, -50%);
+  transform: translateY(-50%);
 }
 
 .ui-button--filled {

@@ -30,7 +30,7 @@
 .ui-field__label {
   position: absolute;
   top: 1.75rem;
-  left: var(--md-sys-spacing-4);
+  inset-inline-start: var(--md-sys-spacing-4);
   max-width: calc(100% - 2 * var(--md-sys-spacing-4));
   overflow: hidden;
   text-overflow: ellipsis;
@@ -127,13 +127,13 @@
 
 select.ui-field__control {
   appearance: none;
-  padding-right: calc(var(--md-sys-spacing-4) + 1.5rem + var(--md-sys-spacing-2));
+  padding-inline-end: calc(var(--md-sys-spacing-4) + 1.5rem + var(--md-sys-spacing-2));
 }
 
 .ui-field__trailing-icon {
   position: absolute;
   top: 50%;
-  right: var(--md-sys-spacing-3);
+  inset-inline-end: var(--md-sys-spacing-3);
   display: flex;
   width: 1.5rem;
   height: 1.5rem;
