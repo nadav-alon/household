@@ -26,3 +26,13 @@ import './theme.css'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 ```
+
+## Testing
+
+The test helpers ship under `household-ui/testing/*`; `vitest` and `@testing-library/preact` are optional peers, needed only if you import them:
+
+```ts
+import { stubModalDialog, stubViewport, actionLabels, teardownDialogs } from 'household-ui/testing/dialog.ts'
+import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
+import { resetPendingPop } from 'household-ui/testing/pendingPop.ts'
+```
