@@ -1,9 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { recipes } from "../index.ts";
+import { itemId } from "../core/index.ts";
 import {
   RECIPES_COLLECTION,
   isRecipeId,
+  isUnlinked,
   recipeId,
   recipeIdSchema,
   recipeSchema,
@@ -159,4 +161,16 @@ test("tolerates a bought name of a Linked or Assumed Ingredient, or of none, so 
 
 test("rejects a boughtIngredients value that is not true", () => {
   assert.ok(!recipeSchema.safeParse(wantedWith({ Flour: false }, [{ name: "Flour" }])).success);
+});
+
+test("isUnlinked is true for an Ingredient naming no Item and not assumed", () => {
+  assert.equal(isUnlinked({ name: "Flour" }), true);
+});
+
+test("isUnlinked is false for an Ingredient naming an Item", () => {
+  assert.equal(isUnlinked({ name: "Flour", itemId: itemId("flour") }), false);
+});
+
+test("isUnlinked is false for an assumed Ingredient", () => {
+  assert.equal(isUnlinked({ name: "Salt", assumed: true }), false);
 });
