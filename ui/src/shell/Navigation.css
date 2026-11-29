@@ -1,0 +1,77 @@
+/* While a Navigation is mounted, the offset of whichever of the bar and the rail is on screen is its size and the other stays 0; with none mounted both stay 0 (see tokens.css). */
+:root:has(.shell-navigation) {
+  --shell-bar-height: calc(var(--shell-navigation-size) + env(safe-area-inset-bottom, 0px));
+  --shell-rail-width: 0px;
+}
+
+/* A bottom bar of equal-width destinations, padded clear of the home indicator. */
+.shell-navigation {
+  position: fixed;
+  z-index: 1;
+  inset-inline: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  display: flex;
+  height: var(--shell-bar-height);
+  padding-block-start: var(--md-sys-spacing-3);
+  padding-block-end: calc(var(--md-sys-spacing-4) + env(safe-area-inset-bottom, 0px));
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.shell-navigation__item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--md-sys-spacing-1);
+  color: inherit;
+  text-decoration: none;
+}
+
+.shell-navigation__indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 4rem;
+  height: 2rem;
+  border-radius: var(--md-sys-shape-corner-full);
+}
+
+.shell-navigation__item[aria-current="page"] {
+  color: var(--md-sys-color-on-surface);
+}
+
+.shell-navigation__item[aria-current="page"] .shell-navigation__indicator {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.shell-navigation__label {
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line-height);
+  font-weight: var(--md-sys-typescale-label-medium-weight);
+  letter-spacing: var(--md-sys-typescale-label-medium-tracking);
+}
+
+/* From 600px the bar becomes a rail down the inline-start edge, its destinations top-aligned. */
+@media (min-width: 600px) {
+  :root:has(.shell-navigation) {
+    --shell-bar-height: 0px;
+    --shell-rail-width: var(--shell-navigation-size);
+  }
+
+  .shell-navigation {
+    inset-block: 0;
+    inset-inline-end: auto;
+    width: var(--shell-rail-width);
+    height: auto;
+    flex-direction: column;
+    gap: var(--md-sys-spacing-3);
+    padding-block: var(--md-sys-spacing-6);
+  }
+
+  .shell-navigation__item {
+    flex: none;
+  }
+}
