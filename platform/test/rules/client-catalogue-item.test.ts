@@ -1,6 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { collection, doc, getDoc, getDocs } from "firebase/firestore";
+import {
+  collection,
+  disableNetwork,
+  doc,
+  enableNetwork,
+  getDoc,
+  getDocFromServer,
+  getDocs,
+} from "firebase/firestore";
 import { ZodError } from "zod";
 import { categoryId } from "../../src/catalogue/category.ts";
 import { shopId } from "../../src/catalogue/shop.ts";
@@ -67,6 +75,44 @@ test("addCatalogueItem as a non-Member is refused by the rules", async () => {
     await assert.rejects(
       addCatalogueItem(db, { name: "Rice", categoryId: categoryId("pantry"), necessity: "important" }),
       { code: "permission-denied" },
+    );
+  } finally {
+    await close();
+  }
+});
+
+test("offline, addCatalogueItem queues the Item, its CatalogueItem and both counts in one batch", async () => {
+  await seedLocalHousehold("owner-with-recipes");
+  const { db, close } = await signedInClient("owner@example.com");
+  try {
+    const count = async (collectionName: string, id: string) =>
+      (await getDoc(doc(db, collectionName, id))).data()?.referenceCount as number;
+    const before = {
+      category: await count("categories", "pantry"),
+      shop: await count("shops", "grocery"),
+    };
+
+    await disableNetwork(db);
+    const pending = addCatalogueItem(db, {
+      name: "Rice",
+      categoryId: categoryId("pantry"),
+      necessity: "important",
+      shopId: shopId("grocery"),
+    });
+    const queued = (await getDocs(collection(db, "items"))).docs.filter(
+      (d) => d.metadata.hasPendingWrites,
+    );
+    assert.equal(queued.length, 1);
+    assert.equal(await count("categories", "pantry"), before.category + 1);
+    assert.equal(await count("shops", "grocery"), before.shop + 1);
+
+    await enableNetwork(db);
+    const id = await pending;
+    assert.equal(queued[0]?.id, id);
+    assert.equal((await getDocFromServer(doc(db, "catalogueItems", id))).data()?.categoryId, "pantry");
+    assert.equal(
+      (await getDocFromServer(doc(db, "shops", "grocery"))).data()?.referenceCount,
+      before.shop + 1,
     );
   } finally {
     await close();
