@@ -72,6 +72,10 @@
   cursor: pointer;
 }
 
+.ui-list-row__label:has(:disabled) {
+  cursor: default;
+}
+
 .ui-list-row__activate {
   align-items: flex-start;
   justify-content: center;

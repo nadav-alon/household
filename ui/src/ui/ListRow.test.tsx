@@ -220,3 +220,12 @@ describe('ListRow supporting type', () => {
     expect(typeDeclarations('src/ui/ListRow.css', '.ui-list-row__supporting')).toEqual(typeRoleDeclarations('body-medium'))
   })
 })
+
+describe('ListRow with a disabled control', () => {
+  const disabledLabel = '.ui-list-row__label:has(:disabled)'
+
+  it('shows the default cursor over the whole row, where an enabled row keeps the pointer', () => {
+    expect(declaration(stylesheet, '.ui-list-row__label', 'cursor')).toBe('pointer')
+    expect(declaration(stylesheet, disabledLabel, 'cursor')).toBe('default')
+  })
+})
