@@ -1,25 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { initializeApp, deleteApp } from "firebase-admin/app";
-import { getFirestore, Timestamp } from "firebase-admin/firestore";
+import { Timestamp } from "firebase-admin/firestore";
 import { withEmulatorWriter } from "../../src/local/admin-writer.ts";
 import { seedScenario } from "../../src/local/scenarios.ts";
 import { seedFixtures } from "../../src/local/seed.ts";
 import { assertSucceeds } from "@firebase/rules-unit-testing";
-import { setupRulesTestEnv } from "./test-env.ts";
+import { setupRulesTestEnv, withAdminDb } from "./test-env.ts";
 
 const ref = setupRulesTestEnv();
 
 const projectId = process.env.GCLOUD_PROJECT;
 const host = process.env.FIRESTORE_EMULATOR_HOST;
 
-async function readDoc(path: string) {
-  const app = initializeApp({ projectId }, `read-${Date.now()}`);
-  try {
-    return await getFirestore(app).doc(path).get();
-  } finally {
-    await deleteApp(app);
-  }
+function readDoc(path: string) {
+  return withAdminDb((db) => db.doc(path).get());
 }
 
 test("seedFixtures writes validated fixtures into the Firestore emulator, timestamps as Timestamps", async () => {
