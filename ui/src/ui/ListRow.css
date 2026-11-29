@@ -72,6 +72,15 @@
   cursor: pointer;
 }
 
+.ui-list-row__label:has(.ui-list-row__control :disabled:not(option):not(optgroup)) {
+  cursor: default;
+}
+
+.ui-list-row__label:has(.ui-list-row__control :disabled:not(option):not(optgroup)) .ui-list-row__headline,
+.ui-list-row__label:has(.ui-list-row__control :disabled:not(option):not(optgroup)) .ui-list-row__supporting {
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+}
+
 .ui-list-row__activate {
   align-items: flex-start;
   justify-content: center;
@@ -105,7 +114,7 @@
 
 @media (hover: hover) {
   .ui-list-row__activate:hover,
-  .ui-list-row__label:hover,
+  .ui-list-row__label:hover:not(:has(.ui-list-row__control :disabled:not(option):not(optgroup))),
   .ui-list-row__link:hover {
     background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
   }

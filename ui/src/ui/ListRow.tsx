@@ -65,7 +65,7 @@ export function ListRow({ headline, supporting, trailing, control, muted = false
         <div class="ui-list-row__text">{text}</div>
       )}
       {trailing ? <div class="ui-list-row__trailing">{trailing}</div> : null}
-      {control ? <div class="ui-list-row__trailing">{control}</div> : null}
+      {control ? <div class="ui-list-row__trailing ui-list-row__control">{control}</div> : null}
     </>
   )
   const classes = ['ui-list-row', muted && 'ui-list-row--muted', (control || href !== undefined) && 'ui-list-row--labelled', stackTrailing && 'ui-list-row--stack-trailing', supporting && 'ui-list-row--two-line']

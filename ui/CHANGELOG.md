@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.0
+
+- A `ListRow` whose control is disabled shows the default cursor over the whole row, sets its headline and supporting text in on-surface at 38%, and shows no hover state layer. It uses `:has(:disabled)` on `.ui-list-row__label`; rows with an enabled control are unchanged.
+
 ## 0.17.0
 
 - `TextField`, `TextArea` and `Select` are outlined fields: the control is at least 3.5rem tall with a transparent background and 4dp corners, so it no longer reads as a hole in a dialog. The label sits inside in body-large and floats into a notch in the top outline, in body-small, when the control is focused or holds a value (a `Select` is always floated). The outline is outline-coloured at rest, primary when focused and error when invalid.
