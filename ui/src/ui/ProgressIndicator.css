@@ -46,3 +46,34 @@
   stroke-linecap: round;
   stroke-dasharray: 40 100;
 }
+
+.ui-progress__bar {
+  animation: ui-progress-slide 1.6s ease-in-out infinite;
+}
+
+.ui-progress--circular {
+  animation: ui-progress-spin 1.4s linear infinite;
+}
+
+@keyframes ui-progress-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@keyframes ui-progress-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* A still indicator still says work is under way: the bar rests part-filled and the arc stays put. */
+@media (prefers-reduced-motion: reduce) {
+  .ui-progress__bar,
+  .ui-progress--circular {
+    animation: none;
+  }
+}

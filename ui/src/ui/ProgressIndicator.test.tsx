@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/preact'
-import { declaration, tokenUsage } from '../testing/css.ts'
+import { declaration, mediaBlock, outsideMediaBlock, tokenUsage } from '../testing/css.ts'
 import { ProgressIndicator } from './ProgressIndicator.tsx'
 
 afterEach(cleanup)
@@ -37,5 +37,18 @@ describe('ProgressIndicator styling', () => {
     const { used, undefinedTokens } = tokenUsage(css)
     expect(used.length).toBeGreaterThan(0)
     expect(undefinedTokens).toEqual([])
+  })
+})
+
+describe('ProgressIndicator motion', () => {
+  it('animates both variants', () => {
+    const motion = outsideMediaBlock(css, '(prefers-reduced-motion: reduce)')
+    expect(motion).toMatch(/\.ui-progress__bar {[^}]*animation:[^;]*infinite/)
+    expect(motion).toMatch(/\.ui-progress--circular {[^}]*animation:[^;]*infinite/)
+  })
+
+  it('stops animating under prefers-reduced-motion', () => {
+    const reduced = mediaBlock(css, '(prefers-reduced-motion: reduce)')
+    expect(reduced).toMatch(/\.ui-progress__bar,\s*\.ui-progress--circular\s*{\s*animation:\s*none;/)
   })
 })
