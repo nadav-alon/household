@@ -66,3 +66,13 @@ describe('Select arrow', () => {
     expect(container.querySelector('.ui-field__trailing-icon')).toBeNull()
   })
 })
+
+describe('Select arrow placement', () => {
+  it('sits at the inline end, with the control padded to clear it', () => {
+    const css = 'src/ui/Field.css'
+    expect(declaration(css, '.ui-field__trailing-icon', 'inset-inline-end')).toBe('var(--md-sys-spacing-3)')
+    expect(declaration(css, 'select.ui-field__control', 'padding-inline-end')).toBe(
+      'calc(var(--md-sys-spacing-4) + 1.5rem + var(--md-sys-spacing-2))',
+    )
+  })
+})

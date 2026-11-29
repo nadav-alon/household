@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact'
-import { tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
+import { mediaBlock, outsideMediaBlock, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 import { SnackbarHost, resetSnackbar, showSnackbar } from './Snackbar.tsx'
 
 afterEach(() => {
@@ -314,5 +314,17 @@ describe('Snackbar', () => {
 describe('Snackbar text type', () => {
   it('is set in body-medium', () => {
     expect(typeDeclarations('src/ui/Snackbar.css', '.ui-snackbar__text')).toEqual(typeRoleDeclarations('body-medium'))
+  })
+})
+
+describe('Snackbar placement', () => {
+  it('spans the inline axis on a phone and, from 600px, starts clear of the rail', () => {
+    const css = 'src/ui/Snackbar.css'
+    const phone = outsideMediaBlock(css, '(min-width: 600px)')
+    expect(phone).toContain('inset-inline-start: var(--md-sys-spacing-4);')
+    expect(phone).toContain('inset-inline-end: var(--md-sys-spacing-4);')
+    expect(mediaBlock(css, '(min-width: 600px)')).toContain(
+      'inset-inline-start: calc(var(--shell-rail-width) + var(--md-sys-spacing-4));',
+    )
   })
 })

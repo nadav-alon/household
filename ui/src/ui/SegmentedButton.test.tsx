@@ -60,7 +60,7 @@ describe('SegmentedButton size', () => {
     expect(declaration(stylesheet, hitArea, 'content')).toBe("''")
     expect(declaration(stylesheet, hitArea, 'position')).toBe('absolute')
     expect(declaration(stylesheet, hitArea, 'top')).toBe('50%')
-    expect(declaration(stylesheet, hitArea, 'left')).toBe('0')
+    expect(declaration(stylesheet, hitArea, 'inset-inline-start')).toBe('0')
     expect(declaration(stylesheet, hitArea, 'width')).toBe('100%')
     expect(declaration(stylesheet, hitArea, 'height')).toBe('max(100%, 3rem)')
     expect(declaration(stylesheet, hitArea, 'transform')).toBe('translateY(-50%)')
@@ -85,5 +85,16 @@ describe('SegmentedButton check icon', () => {
     expect(declaration(stylesheet, option, 'align-items')).toBe('center')
     expect(declaration(stylesheet, option, 'justify-content')).toBe('center')
     expect(declaration(stylesheet, option, 'gap')).toBe('var(--md-sys-spacing-2)')
+  })
+})
+
+describe('SegmentedButton joined edges', () => {
+  it('overlaps borders and rounds the outer corners along the inline axis', () => {
+    const full = 'var(--md-sys-shape-corner-full)'
+    expect(declaration(stylesheet, `${option} + ${option}`, 'margin-inline-start')).toBe('-1px')
+    expect(declaration(stylesheet, `${option}:first-child`, 'border-start-start-radius')).toBe(full)
+    expect(declaration(stylesheet, `${option}:first-child`, 'border-end-start-radius')).toBe(full)
+    expect(declaration(stylesheet, `${option}:last-child`, 'border-start-end-radius')).toBe(full)
+    expect(declaration(stylesheet, `${option}:last-child`, 'border-end-end-radius')).toBe(full)
   })
 })

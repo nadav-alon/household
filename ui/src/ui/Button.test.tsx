@@ -13,10 +13,9 @@ const HIT_AREA_DECLARATIONS = {
   content: "''",
   position: 'absolute',
   top: '50%',
-  left: '50%',
-  width: 'max(100%, 3rem)',
+  'inset-inline': 'min(0px, (100% - 3rem) / 2)',
   height: 'max(100%, 3rem)',
-  transform: 'translate(-50%, -50%)',
+  transform: 'translateY(-50%)',
 }
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 

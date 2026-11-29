@@ -43,7 +43,7 @@ describe('DialogActions', () => {
     const css = read('src/ui/DialogActions.css')
     expect(css).toMatch(/\.ui-dialog-actions\s*\{[^}]*justify-content:\s*flex-end/)
     expect(css).toMatch(/\.ui-dialog-actions\s*\{[^}]*margin-top:\s*var\(--md-sys-spacing-6\)/)
-    expect(css).toMatch(/__destructive\s*\{\s*margin-right:\s*auto/)
+    expect(css).toMatch(/__destructive\s*\{\s*margin-inline-end:\s*auto/)
   })
 
   it('stacks the fields of the form with a spacing-4 gap, so the space above the row is 2.5rem', () => {

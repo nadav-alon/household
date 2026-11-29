@@ -2,8 +2,8 @@
   position: fixed;
   /* Above the shell bars and the FAB, which are z-index 1. */
   z-index: 2;
-  left: var(--md-sys-spacing-4);
-  right: var(--md-sys-spacing-4);
+  inset-inline-start: var(--md-sys-spacing-4);
+  inset-inline-end: var(--md-sys-spacing-4);
   /* Clear of the bottom bar and of the FAB (3.5rem) floating above it. */
   bottom: calc(var(--shell-bar-height) + var(--md-sys-spacing-4) + 3.5rem + var(--md-sys-spacing-4));
   display: flex;
@@ -37,8 +37,8 @@
 /* Clear of the bottom bar, which becomes a side rail from 600px. */
 @media (min-width: 600px) {
   .ui-snackbar {
-    left: calc(var(--shell-rail-width) + var(--md-sys-spacing-4));
-    right: auto;
+    inset-inline-start: calc(var(--shell-rail-width) + var(--md-sys-spacing-4));
+    inset-inline-end: auto;
     bottom: calc(var(--md-sys-spacing-4) + 3.5rem + var(--md-sys-spacing-4));
     min-width: 20rem;
     max-width: 36rem;

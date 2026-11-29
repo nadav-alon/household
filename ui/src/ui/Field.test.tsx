@@ -78,3 +78,9 @@ describe('Field label', () => {
     expect(screen.getByLabelText('Name')).toHaveAttribute('placeholder', 'e.g. Milk')
   })
 })
+
+describe('Field label placement', () => {
+  it('starts at the inline start', () => {
+    expect(declaration('src/ui/Field.css', '.ui-field__label', 'inset-inline-start')).toBe('var(--md-sys-spacing-4)')
+  })
+})
