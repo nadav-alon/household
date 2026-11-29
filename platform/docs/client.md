@@ -148,6 +148,21 @@ carry the id keep it. `createTag` and `createAisle` read nothing, so they queue 
 barcode; rename, soft-delete and restore read the document first (the cache when offline) and throw when it
 is missing or in the wrong state.
 
+## Watching Items
+
+```ts
+import { watchItems } from "data-platform/client";
+
+const stop = watchItems(db, (items) => render(items)); // [{ id, item, catalogueItem }]
+watchItems(db, render, { includeDeleted: true, warn: log, onError: report });
+```
+
+Each entry joins an Item with its CatalogueItem, both parsed by their schemas. Nothing is delivered
+until both collections have answered, then again on every change. An Item that fails its schema,
+whose CatalogueItem is missing or fails its own, is left out and `warn` (default `console.warn`)
+gets a message naming its id; the valid Items still arrive. Soft-deleted Items, or those with a
+soft-deleted CatalogueItem, are left out unless `includeDeleted` is set.
+
 ## Linking an Ingredient to an Item
 
 ```ts

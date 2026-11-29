@@ -5,6 +5,10 @@
 - **Client**: `watchRecipes(db, onChange, onError?)` is exported from `data-platform/client`. It calls `onChange` with the
   live Recipes (`{ id, recipe }`) ordered by title, now and on every change; a soft-deleted Recipe is left out, and a
   document that fails `recipeSchema` is skipped with a `console.warn` naming its id.
+- **Client**: `watchItems(db, onChange, options?)` is exported from `data-platform/client`. It joins each Item to its
+  CatalogueItem and calls `onChange` with the parsed list now and on every change. An Item that fails its schema,
+  or whose CatalogueItem is missing or fails its own, is left out with a warning naming its id. Soft-deleted Items
+  are left out unless `includeDeleted` is set.
 - **Restore**: `npm run restore -- --project <id> --in <dir> [--overwrite]` loads an export directory into a project,
   refusing a non-empty one unless `--overwrite` is given. `docs/restore-drill.md` walks export, wipe, restore against
   the emulator.
