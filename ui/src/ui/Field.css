@@ -36,13 +36,21 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   transform: translateY(-50%);
-  transform-origin: left center;
   pointer-events: none;
   color: var(--md-sys-color-on-surface-variant);
   font-size: var(--md-sys-typescale-body-large-size);
   line-height: var(--md-sys-typescale-body-large-line-height);
   font-weight: var(--md-sys-typescale-body-large-weight);
   letter-spacing: var(--md-sys-typescale-body-large-tracking);
+}
+
+/* CSS has no logical keyword for transform-origin, so the label scales from its inline start by direction. */
+.ui-field__label:dir(ltr) {
+  transform-origin: left center;
+}
+
+.ui-field__label:dir(rtl) {
+  transform-origin: right center;
 }
 
 .ui-field__control:focus ~ .ui-field__label {

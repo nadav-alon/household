@@ -13,7 +13,8 @@
 
 .ui-progress__bar {
   position: absolute;
-  inset: 0 auto 0 0;
+  inset-block: 0;
+  inset-inline-start: 0;
   width: 40%;
   border-radius: var(--md-sys-shape-corner-full);
   background: var(--md-sys-color-primary);
@@ -47,12 +48,13 @@
   stroke-dasharray: 40 100;
 }
 
+/* Slides along the inline axis, so it runs the other way under rtl. */
 @keyframes ui-progress-slide {
   from {
-    transform: translateX(-100%);
+    inset-inline-start: -40%;
   }
   to {
-    transform: translateX(250%);
+    inset-inline-start: 100%;
   }
 }
 
