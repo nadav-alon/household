@@ -93,7 +93,38 @@ function isWarningRole(role: ColourRoleName): role is keyof typeof warningTones 
   return role in warningTones
 }
 
+/** WCAG relative luminance of an sRGB `0xAARRGGBB` colour. */
+function luminance(argb: number): number {
+  const [r, g, b] = [16, 8, 0].map((shift) => {
+    const c = ((argb >> shift) & 0xff) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+function contrastRatio(a: number, b: number): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+/** The contrast generated secondary on-container text reaches on its container (WCAG AAA). */
+const onContainerContrast = 7
+
+/** The tone of `palette` nearest `container` that reaches `onContainerContrast` on it: darker in light, lighter in dark. */
+function onContainerArgb(palette: TonalPalette, container: number, mode: ColourMode): number {
+  const step = mode === 'light' ? -1 : 1
+  for (let tone = Math.round(Hct.fromInt(container).tone); tone >= 0 && tone <= 100; tone += step) {
+    const argb = palette.tone(tone)
+    if (contrastRatio(argb, container) >= onContainerContrast) return argb
+  }
+  return palette.tone(mode === 'light' ? 0 : 100)
+}
+
 function roleHex(derived: SchemeFidelity, role: ColourRoleName, mode: ColourMode): HexColour {
+  if (role === 'onSecondaryContainer') {
+    const container = MaterialDynamicColors.secondaryContainer.getArgb(derived)
+    return hexColour(hexFromArgb(onContainerArgb(derived.secondaryPalette, container, mode)))
+  }
   if (isWarningRole(role)) {
     return hexColour(hexFromArgb(warningPalette.tone(warningTones[role][mode])))
   }

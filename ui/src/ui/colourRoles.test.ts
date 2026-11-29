@@ -111,3 +111,38 @@ describe('warning roles', () => {
     }
   })
 })
+
+describe('on-container contrast', () => {
+  const seeds = ['#2f9e44', '#e8590c'].map(seedColour)
+  const modes = ['light', 'dark'] as const
+
+  function luminance(hex: HexColour): number {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  function contrast(a: HexColour, b: HexColour): number {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+    return (hi + 0.05) / (lo + 0.05)
+  }
+
+  it('gives on-secondary-container at least 7:1 on secondary-container', () => {
+    for (const seed of seeds) {
+      for (const mode of modes) {
+        expect(contrast(colourRoleHex(seed, 'secondaryContainer', mode), colourRoleHex(seed, 'onSecondaryContainer', mode)), `${seed} ${mode}`)
+          .toBeGreaterThanOrEqual(7)
+      }
+    }
+  })
+
+  it('keeps primary and the container roles as they were', () => {
+    expect(colourRoleHex(seedColour('#2f9e44'), 'secondaryContainer', 'light')).toBe('#beebba')
+    expect(colourRoleHex(seedColour('#2f9e44'), 'secondaryContainer', 'dark')).toBe('#2b512d')
+    expect(colourRoleHex(seedColour('#2f9e44'), 'primaryContainer', 'light')).toBe('#098730')
+    expect(colourRoleHex(seedColour('#e8590c'), 'primary', 'light')).toBe('#a23a00')
+    expect(colourRoleHex(seedColour('#e8590c'), 'secondaryContainer', 'light')).toBe('#fd9a72')
+    expect(colourRoleHex(seedColour('#e8590c'), 'secondaryContainer', 'dark')).toBe('#7a3414')
+  })
+})
