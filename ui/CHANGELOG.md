@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New `ui/ProgressIndicator`: an indeterminate M3 progress indicator, `variant="linear"` or `"circular"`, with a required `label` as its accessible name (`role="progressbar"`). Primary on a secondary-container track, 4dp thick; the animation stops under `prefers-reduced-motion`.
+
 ## 0.20.0
 
 - Generated on-container roles: on-secondary-container reaches at least 7:1 on secondary-container in light and dark; on-primary-container and on-tertiary-container are white or black, whichever contrasts more with their container (the containers are unchanged, and 7:1 is out of reach on them). When primary's HCT hue is within 30° of error's, the error roles are built from a hue moved 30° away from primary's, so destructive text stays distinct from primary. Regenerate each app's `theme.css` with `household-theme` to pick this up.
