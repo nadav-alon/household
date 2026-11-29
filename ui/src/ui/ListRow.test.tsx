@@ -209,6 +209,20 @@ describe('ListRow', () => {
   })
 })
 
+describe('ListRow link', () => {
+  it('follows through onFollow and prevents navigation on a plain primary click', () => {
+    const onFollow = vi.fn()
+    render(
+      <ul>
+        <ListRow headline="Bread" href="/bread" onFollow={onFollow} />
+      </ul>,
+    )
+    const notPrevented = fireEvent.click(screen.getByRole('link', { name: 'Bread' }))
+    expect(onFollow).toHaveBeenCalledTimes(1)
+    expect(notPrevented).toBe(false)
+  })
+})
+
 describe('ListRow headline type', () => {
   it('is set in body-large', () => {
     expect(typeDeclarations('src/ui/ListRow.css', '.ui-list-row__headline')).toEqual(typeRoleDeclarations('body-large'))
