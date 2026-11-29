@@ -71,6 +71,14 @@ export function isWanted(recipe: Pick<Recipe, "wanted">): boolean {
   return recipe.wanted === true;
 }
 
+/**
+ * Whether the Ingredient is bought: the Recipe is Wanted, the Ingredient is unlinked and the
+ * Recipe's `boughtIngredients` holds its name. A `bought` flag on the Ingredient itself is ignored.
+ */
+export function isBought(recipe: Pick<Recipe, "wanted" | "boughtIngredients">, ingredient: Ingredient): boolean {
+  return isWanted(recipe) && isUnlinked(ingredient) && recipe.boughtIngredients?.[ingredient.name] === true;
+}
+
 export const recipeObjectSchema = z.looseObject({
   title: z.string().min(1),
   ingredients: z.array(ingredientSchema),
