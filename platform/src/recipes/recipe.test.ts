@@ -185,25 +185,21 @@ test("isWanted is false when wanted is absent", () => {
   assert.equal(isWanted({}), false);
 });
 
-test("isBought is true for an unlinked Ingredient named in a Wanted Recipe's boughtIngredients", () => {
-  assert.equal(isBought({ wanted: true, boughtIngredients: { Flour: true } }, { name: "Flour" }), true);
+test("isBought is true for a name in a Wanted Recipe's boughtIngredients", () => {
+  assert.equal(isBought({ wanted: true, boughtIngredients: { Flour: true } }, "Flour"), true);
 });
 
 test("isBought is false when the name is not in boughtIngredients or it is absent", () => {
-  assert.equal(isBought({ wanted: true, boughtIngredients: { Sugar: true } }, { name: "Flour" }), false);
-  assert.equal(isBought({ wanted: true }, { name: "Flour" }), false);
+  assert.equal(isBought({ wanted: true, boughtIngredients: { Sugar: true } }, "Flour"), false);
+  assert.equal(isBought({ wanted: true }, "Flour"), false);
 });
 
 test("isBought is false on a Recipe that is not Wanted", () => {
-  assert.equal(isBought({ boughtIngredients: { Flour: true } }, { name: "Flour" }), false);
+  assert.equal(isBought({ boughtIngredients: { Flour: true } }, "Flour"), false);
 });
 
-test("isBought is false for a linked or assumed Ingredient even if its name is stored", () => {
-  const recipe = { wanted: true as const, boughtIngredients: { Flour: true as const, Salt: true as const } };
-  assert.equal(isBought(recipe, { name: "Flour", itemId: itemId("flour") }), false);
-  assert.equal(isBought(recipe, { name: "Salt", assumed: true }), false);
-});
-
-test("isBought ignores a bought flag stored on the Ingredient", () => {
-  assert.equal(isBought({ wanted: true }, { name: "Flour", bought: true }), false);
+test("isBought goes by name alone: a name shared with a linked or assumed Ingredient is still bought", () => {
+  // home-catalogue keeps its own unbuyableNames filter for this case.
+  const recipe = { wanted: true as const, boughtIngredients: { Flour: true as const } };
+  assert.equal(isBought(recipe, "Flour"), true);
 });

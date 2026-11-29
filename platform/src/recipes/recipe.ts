@@ -48,16 +48,6 @@ export const ingredientSchema = z
 
 export type Ingredient = z.infer<typeof ingredientSchema>;
 
-/**
- * One document with everything embedded. `wanted` says the Household wants to make it; absent
- * means not wanted. `boughtIngredients` holds the name of each Ingredient marked bought, keyed by
- * name so a reorder of `ingredients` cannot move the mark to another Ingredient and one field can
- * be written without reading the Recipe; absent or empty means none is bought. Only a Wanted Recipe
- * has any. A name matching no unlinked Ingredient is tolerated on read, since an offline tick or another app's edit can
- * store one and it must not make the Recipe unreadable; `setIngredientLink` prunes it. Never versioned and never hard-deleted, so its id stays stable
- * for anything that points at it. `recipeObjectSchema` is its shape without the cross-field checks,
- * for deriving a schema with `.omit` or `.shape`, which a refined schema does not allow.
- */
 /** The Recipe field holding every Bought, keyed by Ingredient name. */
 export const BOUGHT_FIELD = "boughtIngredients";
 
@@ -72,13 +62,26 @@ export function isWanted(recipe: Pick<Recipe, "wanted">): boolean {
 }
 
 /**
- * Whether the Ingredient is bought: the Recipe is Wanted, the Ingredient is unlinked and the
- * Recipe's `boughtIngredients` holds its name. A `bought` flag on the Ingredient itself is ignored.
+ * Whether the Ingredient named `name` is bought: the Recipe is Wanted and its `boughtIngredients`
+ * holds the name. It takes a name, as the recipes app's own copy does, so it does not check that the
+ * Ingredient is unlinked and does not know the Recipe's other Ingredients: a caller that must refuse
+ * a Bought on a name a linked or assumed Ingredient shares (home-catalogue's `unbuyableNames`) keeps
+ * that filter. A `bought` flag on the Ingredient itself is ignored.
  */
-export function isBought(recipe: Pick<Recipe, "wanted" | "boughtIngredients">, ingredient: Ingredient): boolean {
-  return isWanted(recipe) && isUnlinked(ingredient) && recipe.boughtIngredients?.[ingredient.name] === true;
+export function isBought(recipe: Pick<Recipe, "wanted" | "boughtIngredients">, name: string): boolean {
+  return isWanted(recipe) && recipe.boughtIngredients?.[name] === true;
 }
 
+/**
+ * One document with everything embedded. `wanted` says the Household wants to make it; absent
+ * means not wanted. `boughtIngredients` holds the name of each Ingredient marked bought, keyed by
+ * name so a reorder of `ingredients` cannot move the mark to another Ingredient and one field can
+ * be written without reading the Recipe; absent or empty means none is bought. Only a Wanted Recipe
+ * has any. A name matching no unlinked Ingredient is tolerated on read, since an offline tick or another app's edit can
+ * store one and it must not make the Recipe unreadable; `setIngredientLink` prunes it. Never versioned and never hard-deleted, so its id stays stable
+ * for anything that points at it. `recipeObjectSchema` is its shape without the cross-field checks,
+ * for deriving a schema with `.omit` or `.shape`, which a refined schema does not allow.
+ */
 export const recipeObjectSchema = z.looseObject({
   title: z.string().min(1),
   ingredients: z.array(ingredientSchema),
@@ -93,7 +96,7 @@ export const recipeObjectSchema = z.looseObject({
 });
 
 export const recipeSchema = recipeObjectSchema.superRefine((recipe, context) => {
-  if (Object.keys(recipe.boughtIngredients ?? {}).length > 0 && recipe.wanted !== true) {
+  if (Object.keys(recipe.boughtIngredients ?? {}).length > 0 && !isWanted(recipe)) {
     context.addIssue({ code: "custom", message: "Nothing is bought on a Recipe that is not Wanted" });
   }
 });
