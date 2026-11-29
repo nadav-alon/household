@@ -31,10 +31,10 @@ describe('design tokens', () => {
     expect([value('size'), value('line-height'), value('weight'), value('tracking')]).toEqual([size, lineHeight, weight, tracking])
   })
 
-  it('sizes the shell navigation bar and rail at 5rem (80dp)', () => {
+  it('leaves the shell navigation bar and rail at 0 until a Navigation is mounted', () => {
     const tokens = read('src/ui/tokens.css')
-    expect(tokens).toMatch(/--shell-bar-height:\s*5rem;/)
-    expect(tokens).toMatch(/--shell-rail-width:\s*5rem;/)
+    expect(tokens).toMatch(/--shell-bar-height:\s*0px;/)
+    expect(tokens).toMatch(/--shell-rail-width:\s*0px;/)
   })
 
   it('base styles paint the body and the focus ring from defined tokens', () => {

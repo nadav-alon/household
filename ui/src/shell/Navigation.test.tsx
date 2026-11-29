@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/preact'
 import HomeIcon from '~icons/material-symbols/home'
 import SettingsIcon from '~icons/material-symbols/settings'
 import { Navigation } from './Navigation.tsx'
+import { declaration, mediaBlock, read, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
 const destinations = [
   { key: 'home', label: 'Home', icon: HomeIcon, href: '/' },
@@ -48,5 +49,32 @@ describe('Navigation', () => {
     const notPrevented = fireEvent.click(screen.getByRole('link', { name: 'Settings' }), init)
     expect(onSelect).not.toHaveBeenCalled()
     expect(notPrevented).toBe(true)
+  })
+
+  it('is styled only from defined tokens, with its labels in label-medium', () => {
+    const { used, undefinedTokens } = tokenUsage('src/shell/Navigation.css')
+    expect(used.length).toBeGreaterThan(0)
+    expect(undefinedTokens).toEqual([])
+    expect(typeDeclarations('src/shell/Navigation.css', '.shell-navigation__label')).toEqual(typeRoleDeclarations('label-medium'))
+  })
+
+  it('shows the active destination in a secondary-container indicator', () => {
+    const rule = '.shell-navigation__item[aria-current="page"] .shell-navigation__indicator'
+    expect(declaration('src/shell/Navigation.css', rule, 'background')).toBe('var(--md-sys-color-secondary-container)')
+  })
+
+  it('is a bottom bar that pads the safe-area inset, and a rail from 600px', () => {
+    const css = read('src/shell/Navigation.css')
+    expect(declaration('src/shell/Navigation.css', '.shell-navigation', 'padding-block-end')).toContain('env(safe-area-inset-bottom')
+    expect(declaration('src/shell/Navigation.css', '.shell-navigation', 'bottom')).toBe('0')
+    const rail = mediaBlock('src/shell/Navigation.css', '(min-width: 600px)')
+    expect(rail).toContain('width: var(--shell-rail-width);')
+    expect(rail).toContain('flex-direction: column;')
+    expect(css).not.toMatch(/max-width:\s*599/)
+  })
+
+  it('sets the shell offsets only while mounted', () => {
+    const css = read('src/shell/Navigation.css').replace(/\s+/g, ' ')
+    expect(css).toMatch(/:root:has\(\.shell-navigation\) \{ --shell-bar-height: calc\(5rem \+ env\(safe-area-inset-bottom, 0px\)\); --shell-rail-width: 5rem; \}/)
   })
 })
