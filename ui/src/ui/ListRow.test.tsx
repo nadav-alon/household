@@ -228,4 +228,10 @@ describe('ListRow with a disabled control', () => {
     expect(declaration(stylesheet, '.ui-list-row__label', 'cursor')).toBe('pointer')
     expect(declaration(stylesheet, disabledLabel, 'cursor')).toBe('default')
   })
+
+  it('sets the headline and supporting text in on-surface at 38%', () => {
+    const onSurface38 = 'color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent)'
+    expect(declaration(stylesheet, `${disabledLabel} .ui-list-row__headline`, 'color')).toBe(onSurface38)
+    expect(declaration(stylesheet, `${disabledLabel} .ui-list-row__supporting`, 'color')).toBe(onSurface38)
+  })
 })
