@@ -1,27 +1,41 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/preact'
-import { ConfirmDialog } from './ConfirmDialog.tsx'
+import { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog.tsx'
 import { stubModalDialog, teardownDialogs } from '../testing/dialog.ts'
 
 beforeEach(stubModalDialog)
 
-afterEach(teardownDialogs)
+afterEach(async () => {
+  vi.restoreAllMocks()
+  await teardownDialogs()
+})
 
-function renderConfirm(props: Partial<Parameters<typeof ConfirmDialog>[0]> = {}) {
+/** Renders an open dialog whose caller closes it as soon as either callback fires, as a real caller does. */
+function renderConfirm(props: Partial<ConfirmDialogProps> = {}) {
   const onConfirm = vi.fn()
   const onCancel = vi.fn()
-  render(
+  const base = {
+    title: 'Delete recipe?',
+    supportingText: 'This cannot be undone.',
+    confirmLabel: 'Delete',
+    cancelLabel: 'Keep',
+    ...props,
+  }
+  const view = (open: boolean) => (
     <ConfirmDialog
-      open
-      title="Delete recipe?"
-      supportingText="This cannot be undone."
-      confirmLabel="Delete"
-      cancelLabel="Keep"
-      onConfirm={onConfirm}
-      onCancel={onCancel}
-      {...props}
-    />,
+      {...base}
+      open={open}
+      onConfirm={() => {
+        onConfirm()
+        rendered.rerender(view(false))
+      }}
+      onCancel={() => {
+        onCancel()
+        rendered.rerender(view(false))
+      }}
+    />
   )
+  const rendered = render(view(true))
   return { onConfirm, onCancel }
 }
 
@@ -63,7 +77,7 @@ describe('ConfirmDialog cancelling', () => {
     expect(onConfirm).not.toHaveBeenCalled()
   })
 
-  it('cancels on a tap of the scrim', () => {
+  it('cancels on a tap of the backdrop', () => {
     const { onConfirm, onCancel } = renderConfirm()
     const dialog = screen.getByRole('dialog')
     dialog.getBoundingClientRect = () => ({ left: 100, top: 100, right: 300, bottom: 300, x: 100, y: 100, width: 200, height: 200, toJSON: () => ({}) })
@@ -73,32 +87,30 @@ describe('ConfirmDialog cancelling', () => {
     expect(onConfirm).not.toHaveBeenCalled()
   })
 
-  it('cancels on browser back, which drops the entry opening pushed', () => {
+  it('cancels on browser back, which has already dropped the entry opening pushed, and pops nothing more', () => {
+    const back = vi.spyOn(history, 'back')
     const { onConfirm, onCancel } = renderConfirm()
     expect(history.state).toMatchObject({ 'ui-dialog': expect.any(String) })
+    history.replaceState(null, '')
     fireEvent(window, new PopStateEvent('popstate', { state: null }))
     expect(onCancel).toHaveBeenCalledOnce()
     expect(onConfirm).not.toHaveBeenCalled()
+    expect(back).not.toHaveBeenCalled()
   })
 })
 
 describe('ConfirmDialog callbacks', () => {
   it('fires confirm once, and never cancel, when the caller closes it in response', () => {
-    const onConfirm = vi.fn()
-    const onCancel = vi.fn()
-    const props = { title: 'Delete recipe?', supportingText: 'Gone.', confirmLabel: 'Delete', cancelLabel: 'Keep', onCancel }
-    const { rerender } = render(<ConfirmDialog {...props} open onConfirm={() => { onConfirm(); rerender(<ConfirmDialog {...props} open={false} onConfirm={onConfirm} />) }} />)
+    const { onConfirm, onCancel } = renderConfirm()
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     expect(onConfirm).toHaveBeenCalledOnce()
     expect(onCancel).not.toHaveBeenCalled()
   })
 
   it('fires cancel once when the caller closes it in response', () => {
-    const onCancel = vi.fn()
-    const props = { title: 'Delete recipe?', supportingText: 'Gone.', confirmLabel: 'Delete', cancelLabel: 'Keep', onConfirm: vi.fn() }
-    const { rerender } = render(<ConfirmDialog {...props} open onCancel={() => { onCancel(); rerender(<ConfirmDialog {...props} open={false} onCancel={onCancel} />) }} />)
+    const { onConfirm, onCancel } = renderConfirm()
     fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
     expect(onCancel).toHaveBeenCalledOnce()
-    expect(props.onConfirm).not.toHaveBeenCalled()
+    expect(onConfirm).not.toHaveBeenCalled()
   })
 })
