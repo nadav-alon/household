@@ -12,26 +12,22 @@ const db = { name: "fake-db" } as unknown as Firestore;
 const id = recipeId("pancakes");
 const DELETE = Symbol("deleteField");
 
-/** Deps over one stored Recipe `data` (or none); `updates` collects what the transaction wrote. */
+/** Deps over one stored Recipe `data` (or none); `updates` collects what the field write received. */
 function fakeStore(data: Record<string, unknown> | undefined) {
   const updates: Record<string, unknown>[] = [];
   const deps = {
     doc: ((_db: Firestore, ...path: string[]) => ({ path: path.join("/") })) as unknown as RecipeWantedDeps["doc"],
     deleteField: (() => DELETE) as unknown as RecipeWantedDeps["deleteField"],
-    updateDoc: (async () => {
-      throw new Error("no updateDoc expected");
-    }) as unknown as RecipeWantedDeps["updateDoc"],
     FieldPath: class {} as unknown as RecipeWantedDeps["FieldPath"],
-    runTransaction: (async (_db: Firestore, body: (t: unknown) => Promise<void>) =>
-      body({
-        get: async () => ({ data: () => data }),
-        update: (_ref: unknown, fields: Record<string, unknown>) => updates.push(fields),
-      })) as unknown as RecipeWantedDeps["runTransaction"],
+    getDoc: (async () => ({ data: () => data })) as unknown as RecipeWantedDeps["getDoc"],
+    updateDoc: (async (_ref: unknown, fields: Record<string, unknown>) => {
+      updates.push(fields);
+    }) as unknown as RecipeWantedDeps["updateDoc"],
   } as RecipeWantedDeps;
   return { deps, updates };
 }
 
-/** Deps whose `updateDoc` records the field path and value it was given, never touching a transaction. */
+/** Deps whose `updateDoc` records the field path and value it was given, never reading. */
 function fakeFieldWrites() {
   const calls: { path: string; field: string[]; value: unknown }[] = [];
   const deps = {
@@ -46,9 +42,9 @@ function fakeFieldWrites() {
     updateDoc: (async (ref: { path: string }, field: { segments: string[] }, value: unknown) => {
       calls.push({ path: ref.path, field: field.segments, value });
     }) as unknown as RecipeWantedDeps["updateDoc"],
-    runTransaction: (async () => {
-      throw new Error("no transaction expected");
-    }) as unknown as RecipeWantedDeps["runTransaction"],
+    getDoc: (async () => {
+      throw new Error("no read expected");
+    }) as unknown as RecipeWantedDeps["getDoc"],
   } as RecipeWantedDeps;
   return { deps, calls };
 }
@@ -111,4 +107,17 @@ test("setRecipeWanted(false) still clears a Bought whose name matches no unlinke
   const { deps, updates } = fakeStore(recipe({ wanted: true, boughtIngredients: { Ghost: true, Milk: true } }));
   await setRecipeWantedWith(deps, db, id, false);
   assert.deepEqual(updates, [{ wanted: DELETE, boughtIngredients: DELETE }]);
+});
+
+test("setRecipeWanted rejects with the read's error offline and uncached, writing nothing", async () => {
+  const { deps, updates } = fakeStore(recipe());
+  const unavailable = Object.assign(new Error("offline"), { code: "unavailable" });
+  const offline = {
+    ...deps,
+    getDoc: (async () => {
+      throw unavailable;
+    }) as unknown as RecipeWantedDeps["getDoc"],
+  };
+  await assert.rejects(setRecipeWantedWith(offline, db, id, true), unavailable);
+  assert.deepEqual(updates, []);
 });

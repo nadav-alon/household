@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Client (breaking)**: `setRecipeWanted` is no longer a transaction: it reads the Recipe, then makes one
+  field write, so it applies to the local cache at once and queues offline. Offline and uncached, it rejects
+  with `unavailable`; a Recipe changed between the read and the write is no longer detected. Its injectable
+  `RecipeWantedDeps` swaps `runTransaction` for `getDoc`.
 - **Deploy**: data migrations live in `scripts/deploy/migrations/`, numbered and idempotent, with the
   referenceCount backfill as `001`. Deploy runs the ones `meta/platform`'s `appliedMigrations` doesn't list,
   before the rules deploy, and records each as it finishes; `meta/platform` is now merged, not replaced.

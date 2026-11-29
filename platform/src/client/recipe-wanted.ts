@@ -2,28 +2,36 @@ import {
   FieldPath,
   deleteField,
   doc,
-  runTransaction,
+  getDoc,
   updateDoc,
   type Firestore,
 } from "firebase/firestore";
-import { BOUGHT_FIELD, RECIPES_COLLECTION, liveRecipeData, recipeSchema, type RecipeId } from "../recipes/recipe.ts";
+import { BOUGHT_FIELD, RECIPES_COLLECTION, type RecipeId } from "../recipes/recipe.ts";
+import { readLiveRecipe } from "./read-live-recipe.ts";
 
 /** The Firestore calls the Wanted functions make, injectable so a test can observe them. */
 export type RecipeWantedDeps = {
   readonly doc: typeof doc;
-  readonly runTransaction: typeof runTransaction;
+  readonly getDoc: typeof getDoc;
   readonly deleteField: typeof deleteField;
   readonly updateDoc: typeof updateDoc;
   readonly FieldPath: typeof FieldPath;
 };
 
-const RECIPE_WANTED_DEPS: RecipeWantedDeps = { doc, runTransaction, deleteField, updateDoc, FieldPath };
+const RECIPE_WANTED_DEPS: RecipeWantedDeps = { doc, getDoc, deleteField, updateDoc, FieldPath };
 
 /**
  * Sets a live Recipe Wanted, or not Wanted. Setting it not Wanted clears every Bought in the
- * same write. Throws an `Error` for an unknown or soft-deleted Recipe; the write
- * is checked by `firestore.rules` as the signed-in Member, so a non-Member's rejects with
- * `permission-denied`.
+ * same write. Throws an `Error` for an unknown or soft-deleted Recipe.
+ *
+ * It reads the Recipe (the cache when offline), then writes `wanted` and, when clearing it,
+ * `boughtIngredients` in one field write, not a transaction, so the write applies to the local cache
+ * at once and, offline, reaches the server when the connection returns; the returned promise settles
+ * only once the server has answered, so do not wait on it to update the screen. Offline, the read
+ * rejects with code `unavailable` when the Recipe is not in the local cache, and nothing is queued.
+ * A Recipe changed or soft-deleted between the read and the write is still written. The write is
+ * checked by `firestore.rules` as the signed-in Member, so a non-Member's rejects with
+ * `permission-denied` once online.
  */
 export function setRecipeWanted(db: Firestore, id: RecipeId, wanted: boolean): Promise<void> {
   return setRecipeWantedWith(RECIPE_WANTED_DEPS, db, id, wanted);
@@ -36,14 +44,11 @@ export async function setRecipeWantedWith(
   id: RecipeId,
   wanted: boolean,
 ): Promise<void> {
-  const ref = deps.doc(db, RECIPES_COLLECTION, id);
-  await deps.runTransaction(db, async (transaction) => {
-    recipeSchema.parse(liveRecipeData(await transaction.get(ref), id));
-    transaction.update(
-      ref,
-      wanted ? { wanted: true } : { wanted: deps.deleteField(), [BOUGHT_FIELD]: deps.deleteField() },
-    );
-  });
+  const { ref } = await readLiveRecipe(deps, db, id);
+  await deps.updateDoc(
+    ref,
+    wanted ? { wanted: true } : { wanted: deps.deleteField(), [BOUGHT_FIELD]: deps.deleteField() },
+  );
 }
 
 /**

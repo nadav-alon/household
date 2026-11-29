@@ -2,15 +2,13 @@ import { deleteField, doc, getDoc, updateDoc, type Firestore } from "firebase/fi
 import type { ItemId } from "../core/item.ts";
 import {
   BOUGHT_FIELD,
-  RECIPES_COLLECTION,
   ingredientAt,
   isUnlinked,
-  liveRecipeData,
   recipeObjectSchema,
-  recipeSchema,
   type Recipe,
   type RecipeId,
 } from "../recipes/recipe.ts";
+import { readLiveRecipe } from "./read-live-recipe.ts";
 
 /** The Firestore calls `linkIngredientToItem` makes, injectable so a test can observe them. */
 export type RecipeIngredientLinkDeps = {
@@ -76,13 +74,6 @@ export async function linkIngredientToItemWith(
     throw new Error(`Ingredient ${seen.position} of Recipe ${JSON.stringify(id)} is not unlinked`);
   }
   await deps.updateDoc(ref, linkUpdate(recipe, [seen.position], itemId));
-}
-
-/** The reference to a Recipe and its live data; throws for an unknown or soft-deleted Recipe. */
-async function readLiveRecipe(deps: RecipeIngredientLinkDeps, db: Firestore, id: RecipeId) {
-  const ref = deps.doc(db, RECIPES_COLLECTION, id);
-  const recipe = recipeSchema.parse(liveRecipeData(await deps.getDoc(ref), id));
-  return { ref, recipe };
 }
 
 /**
