@@ -9,6 +9,8 @@ export const platformMetaSchema = z.object({
   version: semverSchema,
   /** The oldest platform version an app may be built against; absent means no floor. */
   minRequiredPlatform: semverSchema.optional(),
+  /** Ids of the data migrations deploy has run; absent means none. */
+  appliedMigrations: z.array(z.string()).optional(),
 });
 
 export type PlatformMeta = z.infer<typeof platformMetaSchema>;

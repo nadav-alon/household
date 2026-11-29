@@ -36,12 +36,14 @@ argument or a repo variable, never writing it into the repo itself.
    the `meta/platform` write itself failing, or this being the very first deploy — leaves
    `meta/platform` a version behind rules that are already live; redeploy to catch it up. The same
    key secures deploy-on-release, so it needs both roles too.
-5. **Deploy.** This checks that the service account key from step 4 has the roles above, backfills
-   `referenceCount` onto every existing Shop and Category, deploys `firestore.rules`, then writes
+5. **Deploy.** This checks that the service account key from step 4 has the roles above, runs the data
+   migrations `meta/platform` doesn't list as applied (`scripts/deploy/migrations/`, numbered and
+   idempotent; step 1 backfills `referenceCount` onto every existing Shop and Category), deploys `firestore.rules`, then writes
    `meta/platform` with this repo's version and its `minRequiredPlatform` (the oldest platform version an app may be built against), so apps can tell what's live — in that order, so the
-   backfill always finishes before the rules that require `referenceCount` go live, and a failure
-   never leaves `meta/platform` claiming a version whose rules aren't live. The backfill and the
-   `meta/platform` write are both Admin SDK writes, made with that same key. The backfill's read of
+   migrations always finish before the rules that require `referenceCount` go live, and a failure
+   never leaves `meta/platform` claiming a version whose rules aren't live. Each migration is recorded in `meta/platform`'s `appliedMigrations` as it finishes, so a
+   re-run deploy runs none, and a failing one stops the deploy before the rules. The migrations and the
+   `meta/platform` write are all Admin SDK writes, made with that same key. The backfill's read of
    existing data isn't atomic with client writes, so the first deploy onto 0.3.0 or later should
    run while no client is writing catalogue data — a reference added mid-backfill won't be counted.
 

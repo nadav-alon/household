@@ -2,14 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { runDeploy } from "./deploy-order.ts";
 
-test("checks the credential, then backfills referenceCount, then deploys rules, then writes meta, in that order", async () => {
+test("checks the credential, then runs migrations, then deploys rules, then writes meta, in that order", async () => {
   const calls: string[] = [];
   await runDeploy({
     checkCredential: async () => {
       calls.push("checkCredential");
     },
-    backfillReferenceCounts: async () => {
-      calls.push("backfillReferenceCounts");
+    runMigrations: async () => {
+      calls.push("runMigrations");
     },
     deployRules: () => {
       calls.push("deployRules");
@@ -20,21 +20,21 @@ test("checks the credential, then backfills referenceCount, then deploys rules, 
   });
   assert.deepEqual(calls, [
     "checkCredential",
-    "backfillReferenceCounts",
+    "runMigrations",
     "deployRules",
     "writePlatformMeta",
   ]);
 });
 
-test("never backfills, deploys rules or writes meta when the credential check fails", async () => {
+test("never runs migrations, deploys rules or writes meta when the credential check fails", async () => {
   const calls: string[] = [];
   await assert.rejects(
     runDeploy({
       checkCredential: async () => {
         throw new Error("bad credentials");
       },
-      backfillReferenceCounts: () => {
-        calls.push("backfillReferenceCounts");
+      runMigrations: () => {
+        calls.push("runMigrations");
       },
       deployRules: () => {
         calls.push("deployRules");
@@ -48,12 +48,12 @@ test("never backfills, deploys rules or writes meta when the credential check fa
   assert.deepEqual(calls, []);
 });
 
-test("never deploys rules or writes meta when the referenceCount backfill fails", async () => {
+test("never deploys rules or writes meta when a migration fails", async () => {
   const calls: string[] = [];
   await assert.rejects(
     runDeploy({
       checkCredential: async () => {},
-      backfillReferenceCounts: () => {
+      runMigrations: () => {
         throw new Error("permission denied");
       },
       deployRules: () => {
@@ -73,7 +73,7 @@ test("never writes meta when the rules deploy fails", async () => {
   await assert.rejects(
     runDeploy({
       checkCredential: async () => {},
-      backfillReferenceCounts: async () => {},
+      runMigrations: async () => {},
       deployRules: () => {
         throw new Error("403 caller does not have permission");
       },

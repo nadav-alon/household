@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Deploy**: data migrations live in `scripts/deploy/migrations/`, numbered and idempotent, with the
+  referenceCount backfill as `001`. Deploy runs the ones `meta/platform`'s `appliedMigrations` doesn't list,
+  before the rules deploy, and records each as it finishes; `meta/platform` is now merged, not replaced.
+
 Redeploy to write `minRequiredPlatform` to `meta/platform`; until then `checkPlatform` behaves as before.
 
 - **Guard (breaking)**: `meta/platform` carries an optional `minRequiredPlatform` (`MIN_REQUIRED_PLATFORM`, starting at 0.28.0), written by deploy.
