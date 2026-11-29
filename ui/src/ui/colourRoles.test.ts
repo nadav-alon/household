@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { Hct, argbFromHex } from '@material/material-color-utilities'
 import { type ColourRoleName, type HexColour, hexColour, colourRoleHex, colourRoleNames, colourRoleProperty, colourRolesCss, seedColour } from './colourRoles.ts'
 
 const seed = seedColour('#e8590c')
@@ -174,5 +175,41 @@ describe('on-primary-container and on-tertiary-container', () => {
         }
       }
     }
+  })
+})
+
+describe('error against primary', () => {
+  const hctHue = (hex: HexColour) => Hct.fromInt(argbFromHex(hex)).hue
+  const distance = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b))
+
+  it('sits at least 30° of HCT hue from primary when the seed puts primary near error', () => {
+    const near = seedColour('#e8590c')
+    for (const mode of ['light', 'dark'] as const) {
+      expect(distance(hctHue(colourRoleHex(near, 'primary', mode)), hctHue(colourRoleHex(near, 'error', mode))), mode)
+        .toBeGreaterThanOrEqual(30)
+    }
+  })
+
+  it('keeps the error family text pairs at 4.5:1 after the shift', () => {
+    const near = seedColour('#e8590c')
+    const lum = (hex: HexColour) => {
+      const [r, g, b] = [1, 3, 5].map((i) => {
+        const c = parseInt(hex.slice(i, i + 2), 16) / 255
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    for (const mode of ['light', 'dark'] as const) {
+      for (const [surface, on] of [['error', 'onError'], ['errorContainer', 'onErrorContainer']] as const) {
+        const [hi, lo] = [lum(colourRoleHex(near, surface, mode)), lum(colourRoleHex(near, on, mode))].sort((x, y) => y - x)
+        expect((hi + 0.05) / (lo + 0.05), `${mode} ${on}`).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
+
+  it('leaves error as M3 standard for a seed whose primary is far from it', () => {
+    const far = seedColour('#2f9e44')
+    expect(colourRoleHex(far, 'error', 'light')).toBe('#ba1a1a')
+    expect(colourRoleHex(far, 'error', 'dark')).toBe('#ffb4ab')
   })
 })

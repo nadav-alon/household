@@ -130,7 +130,48 @@ function isBestOfWhiteOrBlackRole(role: ColourRoleName): role is keyof typeof be
   return role in bestOfWhiteOrBlack
 }
 
+/** M3's fixed hue for error. */
+const errorHue = 25
+/** How far, in HCT hue, error keeps from primary so destructive text does not read as primary text. */
+const minimumErrorHueGap = 30
+
+/** The tone of each error role per scheme, as M3 tones them. */
+const errorTones = {
+  error: { light: 40, dark: 80 },
+  onError: { light: 100, dark: 20 },
+  errorContainer: { light: 90, dark: 30 },
+  onErrorContainer: { light: 10, dark: 90 },
+} as const
+
+function isErrorRole(role: ColourRoleName): role is keyof typeof errorTones {
+  return role in errorTones
+}
+
+function hueDistance(a: number, b: number): number {
+  const d = Math.abs(a - b) % 360
+  return Math.min(d, 360 - d)
+}
+
+/**
+ * M3's error palette, or, when primary's hue is within `minimumErrorHueGap` of error's, one whose hue is moved away from primary's
+ * until the error role itself, once the sRGB gamut has clipped it, is that far from primary.
+ */
+function errorPalette(derived: SchemeFidelity, mode: ColourMode): TonalPalette {
+  const primaryHue = Hct.fromInt(MaterialDynamicColors.primary.getArgb(derived)).hue
+  if (hueDistance(primaryHue, errorHue) >= minimumErrorHueGap) return derived.errorPalette
+  const direction = ((errorHue - primaryHue + 540) % 360) - 180 >= 0 ? 1 : -1
+  for (let gap = minimumErrorHueGap; gap < 180; gap++) {
+    const palette = TonalPalette.fromHueAndChroma((primaryHue + direction * gap + 360) % 360, derived.errorPalette.chroma)
+    const error = Hct.fromInt(palette.tone(errorTones.error[mode]))
+    if (hueDistance(error.hue, primaryHue) >= minimumErrorHueGap) return palette
+  }
+  return derived.errorPalette
+}
+
 function roleHex(derived: SchemeFidelity, role: ColourRoleName, mode: ColourMode): HexColour {
+  if (isErrorRole(role)) {
+    return hexColour(hexFromArgb(errorPalette(derived, mode).tone(errorTones[role][mode])))
+  }
   if (isBestOfWhiteOrBlackRole(role)) {
     const container = MaterialDynamicColors[bestOfWhiteOrBlack[role]].getArgb(derived)
     const white = 0xffffffff
