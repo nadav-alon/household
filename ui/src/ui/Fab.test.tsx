@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/preact'
 import AddIcon from '~icons/material-symbols/add'
 import { Fab } from './Fab.tsx'
-import { read, tokenUsage } from '../testing/css.ts'
+import { ownsNoStateLayer, read, tokenUsage } from '../testing/css.ts'
 
 describe('Fab', () => {
   it('renders a native button named by its label, with a decorative icon', () => {
@@ -16,7 +16,15 @@ describe('Fab', () => {
   it('shows the shared state layer', () => {
     render(<Fab symbol={AddIcon} label="Add item" />)
     expect(screen.getByRole('button')).toHaveClass('ui-state-layer')
-    expect(read('src/ui/Fab.css')).not.toMatch(/:hover|:active|background-image/)
+    expect(ownsNoStateLayer('src/ui/Fab.css')).toBe(true)
+  })
+
+  it('keeps the shared state layer off while disabled: a native :disabled button, which the recipe excludes', () => {
+    render(<Fab symbol={AddIcon} label="Add item" disabled />)
+    const button = screen.getByRole('button')
+    expect(button).toBeDisabled()
+    expect(button).toHaveClass('ui-state-layer')
+    expect(read('src/ui/stateLayer.css')).toContain(':not(:disabled, [aria-disabled="true"])')
   })
 
   it('keeps native click behaviour', () => {

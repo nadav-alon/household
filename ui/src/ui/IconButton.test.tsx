@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/preact'
 import HomeIcon from '~icons/material-symbols/home-outline'
 import { IconButton } from './IconButton.tsx'
-import { read, tokenUsage } from '../testing/css.ts'
+import { ownsNoStateLayer, read, tokenUsage } from '../testing/css.ts'
 
 describe('IconButton', () => {
   it('renders a native button named by its label, with a decorative icon', () => {
@@ -36,10 +36,18 @@ describe('IconButton', () => {
     expect(screen.getByRole('button')).toBeDisabled()
   })
 
+  it('keeps the shared state layer off while disabled: a native :disabled button, which the recipe excludes', () => {
+    render(<IconButton symbol={HomeIcon} label="Home" disabled />)
+    const button = screen.getByRole('button')
+    expect(button).toBeDisabled()
+    expect(button).toHaveClass('ui-state-layer')
+    expect(read('src/ui/stateLayer.css')).toContain(':not(:disabled, [aria-disabled="true"])')
+  })
+
   it('shows the shared state layer', () => {
     render(<IconButton symbol={HomeIcon} label="Home" />)
     expect(screen.getByRole('button')).toHaveClass('ui-state-layer')
-    expect(read('src/ui/IconButton.css')).not.toMatch(/:hover|:active|background-image/)
+    expect(ownsNoStateLayer('src/ui/IconButton.css')).toBe(true)
   })
 
   it('is styled only from defined tokens', () => {
