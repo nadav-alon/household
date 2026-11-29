@@ -85,3 +85,24 @@ describe('ConfirmDialog cancelling', () => {
     expect(onConfirm).not.toHaveBeenCalled()
   })
 })
+
+describe('ConfirmDialog callbacks', () => {
+  it('fires confirm once, and never cancel, when the caller closes it in response', () => {
+    const onConfirm = vi.fn()
+    const onCancel = vi.fn()
+    const props = { title: 'Delete recipe?', supportingText: 'Gone.', confirmLabel: 'Delete', cancelLabel: 'Keep', onCancel }
+    const { rerender } = render(<ConfirmDialog {...props} open onConfirm={() => { onConfirm(); rerender(<ConfirmDialog {...props} open={false} onConfirm={onConfirm} />) }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(onConfirm).toHaveBeenCalledOnce()
+    expect(onCancel).not.toHaveBeenCalled()
+  })
+
+  it('fires cancel once when the caller closes it in response', () => {
+    const onCancel = vi.fn()
+    const props = { title: 'Delete recipe?', supportingText: 'Gone.', confirmLabel: 'Delete', cancelLabel: 'Keep', onConfirm: vi.fn() }
+    const { rerender } = render(<ConfirmDialog {...props} open onCancel={() => { onCancel(); rerender(<ConfirmDialog {...props} open={false} onCancel={onCancel} />) }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    expect(onCancel).toHaveBeenCalledOnce()
+    expect(props.onConfirm).not.toHaveBeenCalled()
+  })
+})

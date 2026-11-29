@@ -1,3 +1,4 @@
+import './ConfirmDialog.css'
 import { Button } from './Button.tsx'
 import { Dialog } from './Dialog.tsx'
 import { DialogActions } from './DialogActions.tsx'

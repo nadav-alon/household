@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.28.0
+
+- New `ui/ConfirmDialog`: a basic dialog asking one question in place of the browser's `confirm()`. Props `open`, `title`, `supportingText`, `confirmLabel`, `cancelLabel`, `onConfirm`, `onCancel` and `destructive` (confirm in the error colour). Cancel, Escape, a scrim tap and browser back all call `onCancel` through `Dialog`; it is declarative, so the caller sets `open`.
+
 ## 0.27.0
 
 - **Breaking:** `Dialog`'s `closable` prop is gone. A dialog is a basic dialog at every width: 280–560dp wide, 28dp corners,
