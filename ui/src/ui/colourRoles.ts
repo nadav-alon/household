@@ -188,7 +188,8 @@ function roleHex(derived: SchemeFidelity, role: ColourRoleName, mode: ColourMode
   return hexColour(hexFromArgb(MaterialDynamicColors[role].getArgb(derived)))
 }
 
-function declarations(seed: SeedColour, mode: ColourMode): string {
+/** One mode's colour-role declarations, one per line, ready to sit inside a rule. */
+export function declarations(seed: SeedColour, mode: ColourMode): string {
   const derived = scheme(seed, mode)
   return colourRoleNames
     .map((role) => `  ${colourRoleProperty(role)}: ${roleHex(derived, role, mode)};`)

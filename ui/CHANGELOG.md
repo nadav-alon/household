@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New `npm run gallery` (repo only, not shipped): builds and serves a page rendering every component in its states, light and dark. A test fails when an exported component is missing from it.
 - **Breaking:** `resetSnackbar` is no longer exported by `ui/Snackbar`, nor `resetPendingPop` by `ui/pendingPop`. Import them from the new test helpers: `household-ui/testing/snackbar.ts` and `household-ui/testing/pendingPop.ts`.
 - New `household-ui/testing/dialog.ts` ships the dialog test helpers (`stubModalDialog`, `stubViewport`, `actionLabels`, `teardownDialogs`), so an app no longer re-stubs `showModal` itself. `vitest` and `@testing-library/preact` are now optional peer dependencies, needed only by an app that imports `testing/*`.
 - New `shell/TopAppBar.tsx` export `TopAppBarBack`: an arrow-back `IconButton` in the leading slot, labelled "Back" (`label` overrides). Props `onBack` and `label`; pressing it calls `onBack` and nothing else, and the arrow mirrors under rtl. Any leave guard stays with the caller.

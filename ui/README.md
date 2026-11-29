@@ -36,3 +36,7 @@ import { stubModalDialog, stubViewport, actionLabels, teardownDialogs } from 'ho
 import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
 import { resetPendingPop } from 'household-ui/testing/pendingPop.ts'
 ```
+
+## Gallery
+
+`npm run gallery` builds and serves a page that renders every `ui/` and `shell/` component in its states, in light and dark side by side. A test fails when a component is exported but has no entry in `gallery/entries.tsx`; the gallery is not part of the package.
