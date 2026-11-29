@@ -150,10 +150,21 @@ describe('Switch state layer', () => {
     expect(mediaBlock(stylesheet, '(hover: hover)')).not.toMatch(/:active/)
   })
 
+  it('grows the pressed handle in place: the growth leaves the padding (off) or margin (on) on the handle\'s side, so its centre stays put', () => {
+    expect(declaration(stylesheet, '.ui-switch__input:not(:checked):active:not(:disabled) ~ .ui-switch__track', 'padding-inline-start')).toBe('0')
+    expect(declaration(stylesheet, `.ui-switch__input:checked:active:not(:disabled) ~ ${handle}`, 'margin-inline-end')).toBe('-0.125rem')
+  })
+
+  it('animates the ring with the handle, so the layer never dips below 40dp mid-transition', () => {
+    const transition = declaration(stylesheet, '.ui-switch__handle', 'transition')
+    for (const property of ['width', 'height', 'margin', 'box-shadow']) expect(transition).toContain(`${property} 100ms`)
+    expect(declaration(stylesheet, '.ui-switch__track', 'transition')).toBe('padding 100ms')
+  })
+
   it('shows no state layer on a disabled input: every state rule excludes :disabled', () => {
     const rules = selectors(stylesheet)
     const stateRules = rules.filter((selector) => /:(hover|focus|active)/.test(selector) && selector.endsWith('.ui-switch__handle'))
-    expect(stateRules).toHaveLength(6)
+    expect(stateRules).toHaveLength(7)
     for (const selector of stateRules) expect(selector).toContain(':not(:disabled)')
   })
 })
