@@ -13,9 +13,7 @@ const HIT_AREA_DECLARATIONS = {
   content: "''",
   position: 'absolute',
   top: '50%',
-  'inset-inline': '0',
-  'justify-self': 'center',
-  width: 'max(100%, 3rem)',
+  'inset-inline': 'min(0px, (100% - 3rem) / 2)',
   height: 'max(100%, 3rem)',
   transform: 'translateY(-50%)',
 }

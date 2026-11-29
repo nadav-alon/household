@@ -21,9 +21,8 @@
   content: '';
   position: absolute;
   top: 50%;
-  inset-inline: 0;
-  justify-self: center;
-  width: max(100%, 3rem);
+  /* The insets leave an auto width of max(100%, 3rem), centred under any direction; a button under 3rem wide is outset by half the shortfall. */
+  inset-inline: min(0px, (100% - 3rem) / 2);
   height: max(100%, 3rem);
   transform: translateY(-50%);
 }
