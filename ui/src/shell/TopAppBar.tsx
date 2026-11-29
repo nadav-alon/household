@@ -1,6 +1,8 @@
 import { createContext, type ComponentChildren } from 'preact'
 import { createPortal } from 'preact/compat'
 import { useContext, useState } from 'preact/hooks'
+import ArrowBackIcon from '~icons/material-symbols/arrow-back'
+import { IconButton } from '../ui/IconButton.tsx'
 import './TopAppBar.css'
 
 const ActionsSlot = createContext<HTMLElement | null>(null)
@@ -40,4 +42,20 @@ export function TopAppBarActions({ children }: { children: ComponentChildren }) 
 export function TopAppBarNavigation({ children }: { children: ComponentChildren }) {
   const slot = useContext(NavigationSlot)
   return slot === null ? null : createPortal(children, slot)
+}
+
+export interface TopAppBarBackProps {
+  /** Called when the button is pressed; the caller decides where back goes and whether to guard leaving. */
+  onBack: () => void
+  /** The button's accessible name. */
+  label?: string
+}
+
+/** An arrow-back button in the top app bar's leading slot. The arrow mirrors under rtl. */
+export function TopAppBarBack({ onBack, label = 'Back' }: TopAppBarBackProps) {
+  return (
+    <TopAppBarNavigation>
+      <IconButton symbol={ArrowBackIcon} label={label} onClick={() => onBack()} data-top-bar-back="" />
+    </TopAppBarNavigation>
+  )
 }
