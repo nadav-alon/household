@@ -220,3 +220,15 @@ await setRecipeIngredientShop(db, undefined); // clears it
 
 The Household keeps it in `meta/settings` as `recipeIngredientShopId`. Any Member may set it; a Shop
 that is missing or soft-deleted rejects with `UnknownShopError`, and the rules refuse it too.
+
+## Watching Recipes
+
+```ts
+import { watchRecipes } from "data-platform/client";
+
+const stop = watchRecipes(db, (recipes) => render(recipes)); // [{ id, recipe }], ordered by title
+```
+
+Each document is parsed with `recipeSchema`. One that fails is left out and a `console.warn` names its id,
+so the valid Recipes beside it still arrive. Soft-deleted Recipes are excluded. An empty array means no
+live Recipe.

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Client**: `watchRecipes(db, onChange, onError?)` is exported from `data-platform/client`. It calls `onChange` with the
+  live Recipes (`{ id, recipe }`) ordered by title, now and on every change; a soft-deleted Recipe is left out, and a
+  document that fails `recipeSchema` is skipped with a `console.warn` naming its id.
 - **Restore**: `npm run restore -- --project <id> --in <dir> [--overwrite]` loads an export directory into a project,
   refusing a non-empty one unless `--overwrite` is given. `docs/restore-drill.md` walks export, wipe, restore against
   the emulator.
