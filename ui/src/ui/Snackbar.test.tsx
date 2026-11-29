@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact'
 import { mediaBlock, outsideMediaBlock, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
-import { SnackbarHost, resetSnackbar, showSnackbar } from './Snackbar.tsx'
+import { resetSnackbar } from '../testing/snackbar.ts'
+import { SnackbarHost, showSnackbar } from './Snackbar.tsx'
 
 afterEach(() => {
   resetSnackbar()

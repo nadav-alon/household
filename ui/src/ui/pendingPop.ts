@@ -1,3 +1,5 @@
+import { registerReset } from '../internal/resets.ts'
+
 /** Set while a `history.back()` issued here has not yet produced its `popstate`. */
 let pendingBack: Promise<void> | null = null
 
@@ -26,7 +28,6 @@ export function afterPendingPop(run: () => void): void {
   else run()
 }
 
-/** Test-only: forgets a pop that never landed. For `afterEach`. */
-export function resetPendingPop(): void {
+registerReset('pendingPop', () => {
   pendingBack = null
-}
+})

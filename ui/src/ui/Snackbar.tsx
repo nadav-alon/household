@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
+import { registerReset } from '../internal/resets.ts'
 import { Button } from './Button.tsx'
 import type { ButtonAction } from './ButtonAction.ts'
 import { milliseconds } from './milliseconds.ts'
@@ -130,7 +131,4 @@ export function SnackbarHost() {
   )
 }
 
-/** Clears the snackbar and its timer; for tests, which share this module-level state. Runs the current message's `onDismiss`, so a callback left over from one test fires here. */
-export function resetSnackbar(): void {
-  publish(null)?.onDismiss?.()
-}
+registerReset('snackbar', () => publish(null)?.onDismiss?.())
