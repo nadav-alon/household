@@ -9,19 +9,16 @@ export interface ProgressIndicatorProps {
 
 /** An indeterminate M3 progress indicator: it says work is under way, never how far along it is. */
 export function ProgressIndicator({ variant, label }: ProgressIndicatorProps) {
-  if (variant === 'linear') {
-    return (
-      <div class="ui-progress ui-progress--linear" role="progressbar" aria-label={label}>
-        <span class="ui-progress__bar" />
-      </div>
-    )
-  }
   return (
-    <div class="ui-progress ui-progress--circular" role="progressbar" aria-label={label}>
-      <svg class="ui-progress__svg" viewBox="0 0 48 48" aria-hidden="true">
-        <circle class="ui-progress__track" cx="24" cy="24" r="22" />
-        <circle class="ui-progress__arc" cx="24" cy="24" r="22" />
-      </svg>
+    <div class={`ui-progress ui-progress--${variant}`} role="progressbar" aria-label={label}>
+      {variant === 'linear' ? (
+        <span class="ui-progress__bar" />
+      ) : (
+        <svg class="ui-progress__svg" viewBox="0 0 48 48" aria-hidden="true">
+          <circle class="ui-progress__track" cx="24" cy="24" r="22" />
+          <circle class="ui-progress__arc" cx="24" cy="24" r="22" />
+        </svg>
+      )}
     </div>
   )
 }
