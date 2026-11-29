@@ -231,4 +231,5 @@ const stop = watchRecipes(db, (recipes) => render(recipes)); // [{ id, recipe }]
 
 Each document is parsed with `recipeSchema`. One that fails is left out and a `console.warn` names its id,
 so the valid Recipes beside it still arrive. Soft-deleted Recipes are excluded. An empty array means no
-live Recipe.
+live Recipe. The optional third argument, `onError`, receives a listener error (a rules refusal, for
+example): `watchRecipes(db, onChange, (error) => report(error))`.
