@@ -30,7 +30,19 @@ describe('ProgressIndicator styling', () => {
     expect(declaration(css, '.ui-progress--circular', 'width')).toBe('3rem')
     expect(declaration(css, '.ui-progress__track', 'stroke')).toBe('var(--md-sys-color-secondary-container)')
     expect(declaration(css, '.ui-progress__arc', 'stroke')).toBe('var(--md-sys-color-primary)')
+    expect(declaration(css, '.ui-progress__track', 'stroke-width')).toBe('4')
     expect(declaration(css, '.ui-progress__arc', 'stroke-width')).toBe('4')
+  })
+
+  it('draws the ring in a 48-unit viewBox on a 3rem square, so a 4-unit stroke is 4dp and stays inside it', () => {
+    const { container } = render(<ProgressIndicator variant="circular" label="Loading" />)
+    expect(declaration(css, '.ui-progress--circular', 'height')).toBe('3rem')
+    expect(container.querySelector('svg')).toHaveAttribute('viewBox', '0 0 48 48')
+    const circles = [...container.querySelectorAll('circle')]
+    expect(circles).toHaveLength(2)
+    for (const circle of circles) {
+      expect(Number(circle.getAttribute('r')) + 4 / 2).toBeLessThanOrEqual(24)
+    }
   })
 
   it('is styled only from defined tokens', () => {
@@ -49,6 +61,13 @@ describe('ProgressIndicator motion', () => {
 
   it('stops animating under prefers-reduced-motion', () => {
     const reduced = mediaBlock(css, '(prefers-reduced-motion: reduce)')
-    expect(reduced).toMatch(/\.ui-progress__bar,\s*\.ui-progress--circular\s*{\s*animation:\s*none;/)
+    const rules = [...reduced.matchAll(/([^{}]+){([^}]*)}/g)].map(([, selectors, body]) => ({
+      selectors: selectors!.split(',').map((s) => s.trim()),
+      body: body!,
+    }))
+    for (const selector of ['.ui-progress__bar', '.ui-progress--circular']) {
+      const stopped = rules.some((rule) => rule.selectors.includes(selector) && /animation:\s*none/.test(rule.body))
+      expect(stopped, `${selector} stops animating`).toBe(true)
+    }
   })
 })

@@ -17,12 +17,14 @@
   width: 40%;
   border-radius: var(--md-sys-shape-corner-full);
   background: var(--md-sys-color-primary);
+  animation: ui-progress-slide 1.6s ease-in-out infinite;
 }
 
 /* The circular indicator is 48dp, its ring 4dp thick. */
 .ui-progress--circular {
   width: 3rem;
   height: 3rem;
+  animation: ui-progress-spin 1.4s linear infinite;
 }
 
 .ui-progress__svg {
@@ -31,28 +33,18 @@
   height: 100%;
 }
 
-.ui-progress__track,
-.ui-progress__arc {
+.ui-progress__track {
   fill: none;
+  stroke: var(--md-sys-color-secondary-container);
   stroke-width: 4;
 }
 
-.ui-progress__track {
-  stroke: var(--md-sys-color-secondary-container);
-}
-
 .ui-progress__arc {
+  fill: none;
   stroke: var(--md-sys-color-primary);
+  stroke-width: 4;
   stroke-linecap: round;
   stroke-dasharray: 40 100;
-}
-
-.ui-progress__bar {
-  animation: ui-progress-slide 1.6s ease-in-out infinite;
-}
-
-.ui-progress--circular {
-  animation: ui-progress-spin 1.4s linear infinite;
 }
 
 @keyframes ui-progress-slide {
