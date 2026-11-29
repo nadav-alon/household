@@ -9,7 +9,7 @@ import { addFood, newFoodSchema, setFoodNutrition, setFoodNutritionSchema } from
 import { logFood, logFoodInputSchema } from "./log-writer.ts";
 import { addRecipe, newRecipeSchema } from "./recipe-writer.ts";
 import { stateSchema } from "../core/state.ts";
-import { setItemState } from "./household-writer.ts";
+import { setLiveItemState } from "./household-writer.ts";
 
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false } as const;
 const ADDS_ONLY = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
@@ -138,7 +138,7 @@ export function createHouseholdServer(db: Firestore): McpServer {
     },
     async ({ itemId: id, state }) => {
       try {
-        await setItemState(db, id, state);
+        await setLiveItemState(db, id, state);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         return { isError: true, content: [{ type: "text", text: message }] };

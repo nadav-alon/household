@@ -1,5 +1,5 @@
 import { doc, getDoc, type Firestore } from "firebase/firestore";
-import { setItemState as writeItemState } from "../client/item-state.ts";
+import { setItemState } from "../client/item-state.ts";
 import { ITEMS_COLLECTION, itemSchema, type ItemId } from "../core/item.ts";
 import type { State } from "../core/state.ts";
 import { isLive } from "../core/deleted-at.ts";
@@ -16,7 +16,7 @@ export class SetItemStateError extends Error {}
  * check the write as the signed-in Member, so a non-Member's write rejects with Firestore's
  * `permission-denied`.
  */
-export async function setItemState(db: Firestore, id: ItemId, state: State): Promise<void> {
+export async function setLiveItemState(db: Firestore, id: ItemId, state: State): Promise<void> {
   const snapshot = await getDoc(doc(db, ITEMS_COLLECTION, id));
   const data = snapshot.data();
   if (data === undefined || !isLive(data)) {
@@ -28,5 +28,5 @@ export async function setItemState(db: Firestore, id: ItemId, state: State): Pro
       `Item ${JSON.stringify(id)} would be invalid: ${updated.error.message}`,
     );
   }
-  await writeItemState(db, id, state);
+  await setItemState(db, id, state);
 }
