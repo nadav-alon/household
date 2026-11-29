@@ -38,3 +38,16 @@ describe('ConfirmDialog', () => {
     expect(dialog).not.toHaveClass('ui-dialog--full-screen')
   })
 })
+
+describe('ConfirmDialog destructive variant', () => {
+  it('paints confirm in the error colour, and only confirm', () => {
+    renderConfirm({ destructive: true })
+    expect(screen.getByRole('button', { name: 'Delete' })).toHaveClass('ui-button--destructive')
+    expect(screen.getByRole('button', { name: 'Keep' })).not.toHaveClass('ui-button--destructive')
+  })
+
+  it('leaves confirm in the primary colour by default', () => {
+    renderConfirm()
+    expect(screen.getByRole('button', { name: 'Delete' })).not.toHaveClass('ui-button--destructive')
+  })
+})
