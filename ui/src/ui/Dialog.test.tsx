@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/preact'
+import { fireEvent, render, screen, waitFor } from '@testing-library/preact'
 import { Dialog } from './Dialog.tsx'
 import { declaration, mediaBlock, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 import { DialogActions } from './DialogActions.tsx'
@@ -379,6 +379,14 @@ describe('Dialog', () => {
           <input defaultValue="typed" aria-label="Name" />
         </Dialog>,
       )
+    /** The next `popstate`, which the dismissed prompt's own pop produces. */
+    const nextPop = () => new Promise<void>((resolve) => window.addEventListener('popstate', () => resolve(), { once: true }))
+    const keepEditingAndSettle = async () => {
+      const landed = nextPop()
+      fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+      await landed
+      await Promise.resolve()
+    }
     const closers: Record<string, () => void> = {
       Escape: () => fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true })),
       'a backdrop tap': () => {
@@ -390,25 +398,29 @@ describe('Dialog', () => {
     }
 
     for (const [name, close] of Object.entries(closers)) {
-      it(`opens the discard prompt on ${name} instead of closing, and Keep editing returns to the untouched edits`, () => {
+      it(`opens the discard prompt on ${name} instead of closing, and Keep editing returns to the untouched edits and focus`, async () => {
         const onClose = vi.fn()
         renderDirty(onClose)
+        screen.getByRole('textbox', { name: 'Name' }).focus()
         close()
         const prompt = screen.getByRole('dialog', { name: 'Discard changes?' })
         expect(prompt).toHaveAttribute('open')
         expect(onClose).not.toHaveBeenCalled()
-        fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+        await keepEditingAndSettle()
         expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument()
         expect(onClose).not.toHaveBeenCalled()
         expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('typed')
+        expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus()
       })
 
-      it(`closes on ${name} once Discard is chosen`, () => {
+      it(`closes on ${name} once Discard is chosen, leaving no history entry behind`, async () => {
         const onClose = vi.fn()
-        renderDirty(onClose)
+        const { rerender } = renderDirty(onClose)
         close()
         fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
         expect(onClose).toHaveBeenCalledOnce()
+        rerender(<Dialog open={false} hasUnsavedEdits title="New item" onClose={onClose}>x</Dialog>)
+        await waitFor(() => expect(history.state?.['ui-dialog']).toBeUndefined())
       })
 
       it(`closes at once on ${name} when not holding unsaved edits`, () => {
@@ -445,6 +457,17 @@ describe('Dialog', () => {
       expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('typed')
     })
 
+    it('returns focus to the field being typed in when Keep editing follows a forced browser close', async () => {
+      renderDirty(vi.fn())
+      const field = screen.getByRole('textbox', { name: 'Name' })
+      field.focus()
+      screen.getByRole<HTMLDialogElement>('dialog', { name: 'New item' }).close()
+      await screen.findByRole('dialog', { name: 'Discard changes?' })
+      await waitFor(() => expect(history.state?.['ui-dialog']).toBeDefined())
+      await keepEditingAndSettle()
+      expect(field).toHaveFocus()
+    })
+
     it('closes when the browser closes it uncancelably and Discard is chosen', async () => {
       const onClose = vi.fn()
       renderDirty(onClose)
@@ -466,7 +489,9 @@ describe('Dialog', () => {
       expect(await screen.findByRole('dialog', { name: 'Discard changes?' })).toBeInTheDocument()
       expect(onClose).not.toHaveBeenCalled()
       expect(history.state).toMatchObject({ 'ui-dialog': expect.any(String) })
-      fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+      screen.getByRole('textbox', { name: 'Name' }).focus()
+      await keepEditingAndSettle()
+      expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument()
       expect(onClose).not.toHaveBeenCalled()
       expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('typed')
     })
@@ -484,10 +509,9 @@ describe('Dialog', () => {
       renderDirty(onClose)
       fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
       await screen.findByRole('dialog', { name: 'Discard changes?' })
-      await new Promise((resolve) => setTimeout(resolve, 20))
+      await waitFor(() => expect(history.state?.['ui-dialog']).toBeDefined())
       await back()
-      await new Promise((resolve) => setTimeout(resolve, 20))
-      expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument()
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument())
       expect(onClose).not.toHaveBeenCalled()
       expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('typed')
     })

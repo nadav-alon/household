@@ -67,11 +67,30 @@ export function Dialog({ open, title, onClose, class: className, variant = 'basi
   }, [open])
   const pressedBackdropRef = useRef(false)
 
-  /** Asks to close; with unsaved edits, opens the discard prompt instead of closing. */
-  const requestClose = () => {
-    if (unsavedRef.current) setConfirmingDiscard(true)
-    else onCloseRef.current()
+  /** The control that last held focus inside the dialog, and the one to give focus back to when the prompt is dismissed. */
+  const lastFocusRef = useRef<Element | null>(null)
+  const restoreFocusRef = useRef<Element | null>(null)
+
+  /** The one place that decides how a dialog closes: with unsaved edits it opens the discard prompt (after `beforePrompt`), otherwise it calls `onClose` (after `beforeClose`). */
+  const closeOrPrompt = (beforePrompt?: () => void, beforeClose?: () => void) => {
+    if (unsavedRef.current) {
+      restoreFocusRef.current = lastFocusRef.current
+      beforePrompt?.()
+      setConfirmingDiscard(true)
+    } else {
+      beforeClose?.()
+      onCloseRef.current()
+    }
   }
+  const requestClose = () => closeOrPrompt()
+
+  // Dismissing the prompt hands focus back to the control the user was typing in.
+  const wasConfirmingRef = useRef(false)
+  useEffect(() => {
+    const target = restoreFocusRef.current
+    if (wasConfirmingRef.current && !confirmingDiscard && open && target instanceof HTMLElement && ref.current?.contains(target)) target.focus()
+    wasConfirmingRef.current = confirmingDiscard
+  }, [confirmingDiscard, open])
 
   // A layout effect, so closing issues the pop in the same commit as the render that closed it, not after paint: a navigation
   // that follows the close at once (a resolved lookup) must already find the pop pending.
@@ -89,14 +108,18 @@ export function Dialog({ open, title, onClose, class: className, variant = 'basi
       // The prompt's own back lands here too, and only dismisses the prompt.
       if (confirmingRef.current) return
       const droppedEntry = !ownsEntry()
-      if (unsavedRef.current) {
+      // With edits unsaved, a pop that leaves this dialog's entry current is the prompt's own pop landing (Keep editing),
+      // not a back out of this dialog.
+      if (!droppedEntry && unsavedRef.current) return
+      closeOrPrompt(
         // Back already left the entry; put it back so the next back reaches the dialog again, not the screen behind it.
-        if (droppedEntry) pushEntry()
-        setConfirmingDiscard(true)
-        return
-      }
-      if (droppedEntry) poppedByBack = true
-      onCloseRef.current()
+        () => {
+          if (droppedEntry) pushEntry()
+        },
+        () => {
+          if (droppedEntry) poppedByBack = true
+        },
+      )
     }
     const push = () => {
       if (cancelled) return
@@ -110,7 +133,17 @@ export function Dialog({ open, title, onClose, class: className, variant = 'basi
       shownRef.current = false
       window.removeEventListener('popstate', onPopState)
       if (dialog.open) dialog.close()
-      if (pushed && !poppedByBack && ownsEntry()) popEntry()
+      if (!pushed || poppedByBack) return
+      if (ownsEntry()) popEntry()
+      else if (history.state?.[historyMarker]) {
+        // Closed together with a dialog stacked on it (the discard prompt, on Discard): that dialog pops its own entry in this
+        // commit, and this one's is then the current entry and still to pop.
+        queueMicrotask(() =>
+          afterPendingPop(() => {
+            if (ownsEntry()) popEntry()
+          }),
+        )
+      }
     }
   }, [open, entryId])
 
@@ -136,15 +169,16 @@ export function Dialog({ open, title, onClose, class: className, variant = 'basi
           pressedBackdropRef.current = false
           if (pressedBackdrop && isBackdropPoint(event)) requestClose()
         }}
+        onFocusIn={(event) => {
+          lastFocusRef.current = event.target as Element
+        }}
         onClose={(event) => {
           if (!openRef.current || !shownRef.current) return
           // The browser has already closed it (a second Escape or the Android back gesture cannot be cancelled), so unsaved edits reopen it under the prompt.
-          if (!unsavedRef.current) {
-            onCloseRef.current()
-            return
-          }
-          if (!event.currentTarget.open) event.currentTarget.showModal()
-          setConfirmingDiscard(true)
+          const dialog = event.currentTarget
+          closeOrPrompt(() => {
+            if (!dialog.open) dialog.showModal()
+          })
         }}
       >
         <div class="ui-dialog__header">
