@@ -87,3 +87,9 @@
   font-weight: var(--md-sys-typescale-body-large-weight);
   letter-spacing: var(--md-sys-typescale-body-large-tracking);
 }
+
+/* The ring is drawn on the track, as the input itself is transparent; a mouse press does not show it. */
+.ui-switch__input:focus-visible ~ .ui-switch__track {
+  outline: 2px solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+}

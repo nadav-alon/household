@@ -86,3 +86,23 @@ describe('Switch disabled', () => {
     expect(declaration(stylesheet, '.ui-switch--labelled:has(.ui-switch__input:disabled)', 'cursor')).toBe('default')
   })
 })
+
+describe('Switch keyboard', () => {
+  it('is a native checkbox that takes focus, so Space toggles it with no handler of its own', () => {
+    render(<Switch aria-label="Sync" />)
+    const control = screen.getByRole('switch')
+
+    control.focus()
+
+    expect(control).toHaveFocus()
+    expect(control).toHaveProperty('tabIndex', 0)
+    expect(control.tagName).toBe('INPUT')
+    expect(control).toHaveAttribute('type', 'checkbox')
+  })
+
+  it('shows a focus ring on the track while the input has keyboard focus', () => {
+    const ring = '.ui-switch__input:focus-visible ~ .ui-switch__track'
+    expect(declaration(stylesheet, ring, 'outline')).toBe('2px solid var(--md-sys-color-secondary)')
+    expect(declaration(stylesheet, ring, 'outline-offset')).toBe('2px')
+  })
+})

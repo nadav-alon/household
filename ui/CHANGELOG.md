@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.0
+
+- New `ui/Switch`: a native `<input type="checkbox" role="switch">` with an optional `label`; `checked`, `disabled`, `onChange` and the other input props pass through. The track is 52×32dp, the handle 16dp off and 24dp on, in a 48dp target. Disabled is drawn at 38% and takes no input. Space toggles it and a focus ring shows on the track.
+
 ## 0.18.0
 
 - A `ListRow` whose control is disabled shows the default cursor over the whole row, sets its headline and supporting text in on-surface at 38%, and shows no hover state layer. It uses `:has(:disabled)` on `.ui-list-row__label`; rows with an enabled control are unchanged.
