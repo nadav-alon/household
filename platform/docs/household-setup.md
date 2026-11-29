@@ -64,4 +64,5 @@ argument or a repo variable, never writing it into the repo itself.
      required either way — the deploy script checks that key's roles before `firestore.rules`
      deploys, whichever credential (the key or `FIREBASE_TOKEN`) actually runs that deploy.
 6. **Open the upstream app's setup screen, and paste the config snippet from step 1 into it.** The
-   first person to sign in there claims the Household as its Owner.
+   first person to sign in there claims the Household as its Owner. Anyone holding the web config
+   who signs in first becomes Owner, so sign in yourself before sharing the config with anyone else.
