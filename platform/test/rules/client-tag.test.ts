@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getAuth } from "firebase/auth";
 import { doc, getDoc, type Firestore } from "firebase/firestore";
+import { ZodError } from "zod";
 import { createTag, renameTag, restoreTag, softDeleteTag } from "../../src/client/index.ts";
 import { TAG_NAMES_COLLECTION, TAGS_COLLECTION, tagId, tagNameKey } from "../../src/catalogue/tag.ts";
 import { email } from "../../src/core/email.ts";
@@ -36,14 +37,14 @@ test("createTag writes the Tag and the reservation on its name", async () => {
 
 test("createTag of a name a live Tag holds, ignoring case and spaces, is refused by the rules", async () => {
   await asMember(async (db) => {
-    await seedTag(rulesTestEnv.env, tagId("vegan"), "Vegan");
+    await createTag(db, "Vegan");
     await assert.rejects(createTag(db, "  vEGAN "), { code: "permission-denied" });
   });
 });
 
 test("createTag refuses a blank name before sending anything", async () => {
   await asMember(async (db) => {
-    await assert.rejects(createTag(db, "   "));
+    await assert.rejects(createTag(db, "   "), ZodError);
   });
 });
 

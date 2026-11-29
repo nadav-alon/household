@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getAuth } from "firebase/auth";
 import { doc, getDoc, type Firestore } from "firebase/firestore";
+import { ZodError } from "zod";
 import { createAisle, renameAisle, restoreAisle, softDeleteAisle } from "../../src/client/index.ts";
 import { AISLE_NAMES_COLLECTION, AISLES_COLLECTION, aisleId, aisleNameKey } from "../../src/catalogue/aisle.ts";
 import { email } from "../../src/core/email.ts";
@@ -36,14 +37,14 @@ test("createAisle writes the Aisle and the reservation on its name", async () =>
 
 test("createAisle of a name a live Aisle holds, ignoring case and spaces, is refused by the rules", async () => {
   await asMember(async (db) => {
-    await seedAisle(rulesTestEnv.env, aisleId("dairy"), "Dairy");
+    await createAisle(db, "Dairy");
     await assert.rejects(createAisle(db, "  dAIRY "), { code: "permission-denied" });
   });
 });
 
 test("createAisle refuses a blank name before sending anything", async () => {
   await asMember(async (db) => {
-    await assert.rejects(createAisle(db, "   "));
+    await assert.rejects(createAisle(db, "   "), ZodError);
   });
 });
 
@@ -103,7 +104,7 @@ test("restoreAisle clears deletedAt and takes the reservation again", async () =
   });
 });
 
-test("restoreAisle of a Aisle whose name a live Aisle took meanwhile is refused by the rules", async () => {
+test("restoreAisle of an Aisle whose name a live Aisle took meanwhile is refused by the rules", async () => {
   await asMember(async (db) => {
     await seedAisle(rulesTestEnv.env, aisleId("dairy"), "Dairy", { deleted: true });
     await seedAisle(rulesTestEnv.env, aisleId("dairy2"), "dairy");

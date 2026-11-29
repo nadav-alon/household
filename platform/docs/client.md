@@ -139,12 +139,12 @@ await restoreTag(db, id);
 ```
 
 Aisles take the same four calls. A live Tag or Aisle holds a reservation on its name, `tagNames/{key}` or
-`aisleNames/{key}`, where the key is the name trimmed and lowercased; each write sets or deletes the
+`aisleNames/{key}`, where the key is the name trimmed and lowercased, with `/` and `%` escaped (`tagNameKey`, `aisleNameKey`); each write sets or deletes the
 reservation in the same batch, which is how the rules keep two live ones from sharing a name. Creating,
-renaming or restoring to a name a live one holds is refused with `permission-denied`, and a blank name
+renaming or restoring to a name a live one holds is refused with `permission-denied`, and a name with no storable key (blank, or one Firestore refuses as a doc id)
 throws a `ZodError` before anything is sent. Renaming to a name that differs only in case or spaces keeps
 the reservation. Soft-deleting releases the name for a new Tag or Aisle, and CatalogueItems that still
-carry the id keep it. `createTag` reads nothing, so it queues offline like `addCatalogueItem` without a
+carry the id keep it. `createTag` and `createAisle` read nothing, so they queue offline like `addCatalogueItem` without a
 barcode; rename, soft-delete and restore read the document first (the cache when offline) and throw when it
 is missing or in the wrong state.
 
