@@ -179,7 +179,7 @@ describe('ListRow', () => {
   it('applies no hover highlight outside the hover-capable media query, nor to a plain row', () => {
     expect(outsideHoverBlock()).not.toMatch(/:hover/)
     const hovered = [...hoverBlock().matchAll(/([^{}]+){/g)].flatMap((m) => m[1].split(',').map((selector) => selector.trim()))
-    expect(hovered.toSorted()).toEqual(['.ui-list-row__activate:hover', '.ui-list-row__label:hover:not(:has(:disabled))', '.ui-list-row__link:hover'])
+    expect(hovered.toSorted()).toEqual(['.ui-list-row__activate:hover', `.ui-list-row__label:hover:not(${disabledControl})`, '.ui-list-row__link:hover'])
   })
 
   it('is styled only from defined tokens', () => {
@@ -221,8 +221,10 @@ describe('ListRow supporting type', () => {
   })
 })
 
+const disabledControl = ':has(.ui-list-row__control :disabled:not(option):not(optgroup))'
+
 describe('ListRow with a disabled control', () => {
-  const disabledLabel = '.ui-list-row__label:has(:disabled)'
+  const disabledLabel = `.ui-list-row__label${disabledControl}`
 
   it('shows the default cursor over the whole row, where an enabled row keeps the pointer', () => {
     expect(declaration(stylesheet, '.ui-list-row__label', 'cursor')).toBe('pointer')
@@ -231,12 +233,35 @@ describe('ListRow with a disabled control', () => {
 
   it('sets the headline and supporting text in on-surface at 38%', () => {
     const onSurface38 = 'color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent)'
-    expect(declaration(stylesheet, `${disabledLabel} .ui-list-row__headline`, 'color')).toBe(onSurface38)
-    expect(declaration(stylesheet, `${disabledLabel} .ui-list-row__supporting`, 'color')).toBe(onSurface38)
+    const selector = `${disabledLabel} .ui-list-row__headline,\n${disabledLabel} .ui-list-row__supporting`
+    expect(declaration(stylesheet, selector, 'color')).toBe(onSurface38)
   })
 
   it('shows no hover state layer', () => {
-    expect(hoverBlock()).toContain('.ui-list-row__label:hover:not(:has(:disabled)),')
+    expect(hoverBlock()).toContain(`.ui-list-row__label:hover:not(${disabledControl}),`)
     expect(hoverBlock()).not.toMatch(/\.ui-list-row__label:hover\s*[,{]/)
+  })
+
+  it('scopes the treatment to the control slot, so a disabled trailing element or option leaves an enabled control alone', () => {
+    render(
+      <ul>
+        <ListRow headline="Milk" control={<input type="checkbox" />} trailing={<button disabled>Edit</button>} />
+        <ListRow
+          headline="Eggs"
+          control={
+            <select>
+              <option disabled>Pick</option>
+              <option>One</option>
+            </select>
+          }
+        />
+        <ListRow headline="Bread" control={<input type="checkbox" disabled />} />
+      </ul>,
+    )
+    const [milk, eggs, bread] = screen.getAllByRole('listitem')
+    const disabled = (row: HTMLElement) => row.querySelector('.ui-list-row__label')!.matches(disabledControl)
+    expect(disabled(milk!)).toBe(false)
+    expect(disabled(eggs!)).toBe(false)
+    expect(disabled(bread!)).toBe(true)
   })
 })
