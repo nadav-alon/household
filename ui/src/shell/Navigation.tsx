@@ -2,19 +2,19 @@ import type { JSX } from 'preact'
 import { Icon, type IconSymbol } from '../ui/Icon.tsx'
 import './Navigation.css'
 
-export interface NavigationDestination {
+export interface NavigationDestination<K extends string = string> {
   /** Identifies the destination in `active` and `onSelect`. */
-  key: string
+  key: K
   label: string
   icon: IconSymbol
   href: string
 }
 
-export interface NavigationProps {
-  destinations: NavigationDestination[]
+export interface NavigationProps<K extends string = string> {
+  destinations: NavigationDestination<K>[]
   /** The `key` of the destination being shown. */
-  active: string
-  onSelect: (key: string) => void
+  active: K
+  onSelect: (key: K) => void
 }
 
 /** A plain primary click: the browser's own open-in-new-tab and download gestures are not it. */
@@ -26,7 +26,7 @@ const isPlainClick = (event: JSX.TargetedMouseEvent<HTMLAnchorElement>) =>
  * router stays the app's: a plain click calls `onSelect` and cancels the navigation, any other click is left to the browser.
  * While it is mounted the kit's `--shell-bar-height` and `--shell-rail-width` are non-zero, so `Fab` and `Snackbar` clear it.
  */
-export function Navigation({ destinations, active, onSelect }: NavigationProps) {
+export function Navigation<K extends string>({ destinations, active, onSelect }: NavigationProps<K>) {
   return (
     <nav class="shell-navigation" aria-label="Main">
       {destinations.map(({ key, label, icon, href }) => (

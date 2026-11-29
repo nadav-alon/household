@@ -24,6 +24,13 @@ describe('Navigation', () => {
     expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current')
   })
 
+  it('only accepts the keys of its destinations as the active one', () => {
+    const keyed = [{ key: 'home', label: 'Home', icon: HomeIcon, href: '/' }] as const
+    // @ts-expect-error a label is not a key
+    render(<Navigation destinations={keyed} active="Home" onSelect={() => {}} />)
+    expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current')
+  })
+
   it('keeps the icons decorative', () => {
     const { container } = render(<Navigation destinations={destinations} active="home" onSelect={() => {}} />)
     for (const svg of container.querySelectorAll('svg')) expect(svg).toHaveAttribute('aria-hidden', 'true')
