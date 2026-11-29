@@ -20,6 +20,11 @@ export function exportFileName(collectionPath: string): string {
   return `${encodeURIComponent(collectionPath)}.json`;
 }
 
+/** The collection path an export file holds: the inverse of {@link exportFileName}. */
+export function collectionPathOf(fileName: string): string {
+  return decodeURIComponent(fileName.slice(0, -".json".length));
+}
+
 /**
  * Writes every collection of the Household, subcollections included, to `outDir`: one
  * `<collection path>.json` file per collection, an array of {@link ExportedDoc}. A document that
