@@ -70,8 +70,11 @@ await setIngredientBought(db, recipeId, "Flour", true); // the Ingredient named 
 await setRecipeWanted(db, recipeId, false); // also clears every Bought
 ```
 
-`setRecipeWanted` is a transaction: it sets or clears a live Recipe's `wanted`, and not Wanted clears
-`boughtIngredients` in the same write. It throws for an unknown or soft-deleted Recipe.
+`setRecipeWanted` sets or clears a live Recipe's `wanted`, and not Wanted clears `boughtIngredients`
+in the same write. It reads the Recipe (the cache when offline), then makes one field write, so it
+works offline: the local cache changes at once and the write reaches the server when the connection
+returns. It throws for an unknown or soft-deleted Recipe, and rejects with `unavailable` when offline
+and the Recipe is not cached.
 
 `setIngredientBought` sets or clears one Ingredient's Bought, keyed by the Ingredient's name in the
 Recipe's `boughtIngredients` map, so a reorder of the Recipe's Ingredients cannot move it. It is one
