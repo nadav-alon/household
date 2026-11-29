@@ -27,4 +27,26 @@ describe('Navigation', () => {
     const { container } = render(<Navigation destinations={destinations} active="home" onSelect={() => {}} />)
     for (const svg of container.querySelectorAll('svg')) expect(svg).toHaveAttribute('aria-hidden', 'true')
   })
+
+  it('calls onSelect with the key on a plain click and cancels the navigation', () => {
+    const onSelect = vi.fn()
+    render(<Navigation destinations={destinations} active="home" onSelect={onSelect} />)
+    const notPrevented = fireEvent.click(screen.getByRole('link', { name: 'Settings' }))
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith('settings')
+    expect(notPrevented).toBe(false)
+  })
+
+  it.each([
+    ['Ctrl', { ctrlKey: true }],
+    ['Cmd', { metaKey: true }],
+    ['Shift', { shiftKey: true }],
+    ['Alt', { altKey: true }],
+    ['middle', { button: 1 }],
+  ])('leaves a %s click to the browser', (_name, init) => {
+    const onSelect = vi.fn()
+    render(<Navigation destinations={destinations} active="home" onSelect={onSelect} />)
+    const notPrevented = fireEvent.click(screen.getByRole('link', { name: 'Settings' }), init)
+    expect(onSelect).not.toHaveBeenCalled()
+    expect(notPrevented).toBe(true)
+  })
 })
