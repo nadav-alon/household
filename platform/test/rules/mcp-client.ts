@@ -1,6 +1,6 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { deleteApp, initializeApp, type FirebaseApp, type FirebaseOptions } from "firebase/app";
+import { deleteApp, FirebaseError, initializeApp, type FirebaseApp, type FirebaseOptions } from "firebase/app";
 import {
   connectAuthEmulator,
   getAuth,
@@ -56,15 +56,50 @@ export function emulatorApp(webConfig: FirebaseOptions): FirebaseApp {
   return app;
 }
 
-/** A Firestore client of the test project, signed in with a fake Google id token for `email`. */
+/** How many times `signedInClient` signs in before giving up on the emulator reporting the account gone. */
+const SIGN_IN_ATTEMPTS = 3;
+
+/** The uids the scenarios seed for `email`: the Member docs that belong to it. */
+function seededUids(email: string): string[] {
+  return Object.values(SCENARIOS).flatMap(({ users }) =>
+    users.filter((user) => user.email === email).map((user) => user.uid),
+  );
+}
+
+/**
+ * A Firestore client of the test project, signed in with a fake Google id token for `email`.
+ * The Auth emulator is suspected of now and then answering the lookup right after a sign-in
+ * with USER_NOT_FOUND, which the Auth SDK surfaces as `auth/user-token-expired`; the sign-in is
+ * then repeated on a fresh app. A repeated sign-in that lands on a uid no scenario seeds for
+ * `email` is thrown, since no `members/{uid}` doc belongs to it. Any other failure is thrown as is.
+ *
+ * TODO[#525]: find the cause of the missing account; this retry only masks it.
+ */
 export async function signedInClient(
   email: string,
-  signIn: (app: FirebaseApp, idToken: string) => Promise<unknown> = (app, idToken) =>
-    signInWithCredential(getAuth(app), GoogleAuthProvider.credential(idToken)),
+  signIn: (app: FirebaseApp, idToken: string) => Promise<{ user: { uid: string } }> = (
+    app,
+    idToken,
+  ) => signInWithCredential(getAuth(app), GoogleAuthProvider.credential(idToken)),
 ): Promise<{ db: Firestore; close: () => Promise<void> }> {
-  const app = emulatorApp({ projectId, apiKey: "fake" });
-  await signIn(app, fakeGoogleIdToken(email));
-  return { db: getFirestore(app), close: () => deleteApp(app) };
+  for (let attempt = 1; ; attempt++) {
+    const app = emulatorApp({ projectId, apiKey: "fake" });
+    try {
+      const { user } = await signIn(app, fakeGoogleIdToken(email));
+      if (attempt > 1 && !seededUids(email).includes(user.uid)) {
+        throw new Error(
+          `signing in as ${email} again minted uid ${user.uid}, which no scenario seeds: the seeded account was lost`,
+        );
+      }
+    } catch (error) {
+      await deleteApp(app);
+      const accountGone = error instanceof FirebaseError && error.code === "auth/user-token-expired";
+      if (!accountGone || attempt >= SIGN_IN_ATTEMPTS) throw error;
+      console.warn(`signedInClient: ${email} sign-in attempt ${attempt} hit auth/user-token-expired; retrying`);
+      continue;
+    }
+    return { db: getFirestore(app), close: () => deleteApp(app) };
+  }
 }
 
 /** An MCP client connected over a linked in-memory pair to a household server over `db`; `close` tears both down. */
