@@ -44,8 +44,8 @@ describe('Button', () => {
       </Button>,
     )
     expect(screen.getByRole('button')).toHaveClass('ui-button--text', 'ui-button--destructive')
+    expect(screen.getByRole('button')).toHaveClass('ui-state-layer')
     expect(declaration('src/ui/Button.css', TEXT_DESTRUCTIVE, 'color')).toBe('var(--md-sys-color-error)')
-    expect(read('src/ui/stateLayer.css')).toMatch(/currentColor 8%/)
   })
 
   it('applies the destructive tone only to the text variant, never to filled or tonal', () => {
@@ -72,23 +72,31 @@ describe('Button', () => {
 
   it('shows the hover layer at 8% of the content colour on an enabled element only, and only where hover exists', () => {
     expect(mediaBlock('src/ui/stateLayer.css', '(hover: hover)')).toMatch(
-      /\.ui-state-layer:hover:not\(:disabled\)\s*{[^}]*linear-gradient\(color-mix\(in srgb, currentColor 8%, transparent\)/,
+      /\.ui-state-layer:hover:not\(:disabled, \[aria-disabled="true"\]\)\s*{[^}]*--ui-state-layer-opacity:\s*8%/,
     )
     expect(outsideMediaBlock('src/ui/stateLayer.css', '(hover: hover)')).not.toMatch(/:hover/)
   })
 
-  it('shows the pressed layer at 10% of the content colour on an enabled element, after hover so it wins, and with or without hover', () => {
+  it('shows the pressed layer at 10% on an enabled element, after hover so it wins, and with or without hover', () => {
     expect(outsideMediaBlock('src/ui/stateLayer.css', '(hover: hover)')).toMatch(
-      /\.ui-state-layer:active:not\(:disabled\)\s*{[^}]*linear-gradient\(color-mix\(in srgb, currentColor 10%, transparent\)/,
+      /\.ui-state-layer:active:not\(:disabled, \[aria-disabled="true"\]\)\s*{[^}]*--ui-state-layer-opacity:\s*10%/,
     )
     const css = read('src/ui/stateLayer.css')
     expect(css.indexOf(':active')).toBeGreaterThan(css.indexOf(':hover'))
   })
 
-  it('draws no state layer on a disabled Button, for any variant', () => {
-    expect(read('src/ui/stateLayer.css').match(/\.ui-state-layer:(hover|active)[^{]*/g)).toEqual([
-      '.ui-state-layer:hover:not(:disabled) ',
-      '.ui-state-layer:active:not(:disabled) ',
+  it('paints the layer from one currentColor recipe driven by the opacity property', () => {
+    const css = read('src/ui/stateLayer.css')
+    expect(css.match(/background-image:/g)).toHaveLength(1)
+    expect(css).toMatch(/color-mix\(in srgb, currentColor var\(--ui-state-layer-opacity, 0%\), transparent\)/)
+  })
+
+  it('draws no state layer on a disabled or aria-disabled element, for any variant', () => {
+    const css = read('src/ui/stateLayer.css')
+    expect(css.match(/^\s*\.ui-state-layer[^{]*/gm)!.map((selector) => selector.trim())).toEqual([
+      '.ui-state-layer:not(:disabled, [aria-disabled="true"])',
+      '.ui-state-layer:hover:not(:disabled, [aria-disabled="true"])',
+      '.ui-state-layer:active:not(:disabled, [aria-disabled="true"])',
     ])
   })
 
