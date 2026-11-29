@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.17.0
+
+- `TextField`, `TextArea` and `Select` are outlined fields: the control is at least 3.5rem tall with a transparent background and 4dp corners, so it no longer reads as a hole in a dialog. The label sits inside in body-large and floats into a notch in the top outline, in body-small, when the control is focused or holds a value (a `Select` is always floated). The outline is outline-coloured at rest, primary when focused and error when invalid.
+- Markup: each field is now `.ui-field__container` holding the control, its `<label>`, a decorative `.ui-field__outline` and the error beneath; the control's own border is transparent and the outline draws it. `TextField` and `TextArea` default `placeholder` to a space, which the floating label relies on.
+- The error message under a field is inset 16dp from each side, in line with M3's supporting text.
+- `Select` hides the native arrow and shows a trailing 24dp arrow-drop-down icon in on-surface-variant that ignores pointer events.
+
 ## 0.16.0
 
 - A disabled `Checkbox` is drawn in on-surface at 38%: the border when unselected, the fill (with a surface check) when selected, and its label. It shows no state layer on hover, focus or press, and its input and label use the default cursor instead of a pointer.
