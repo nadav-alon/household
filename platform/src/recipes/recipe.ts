@@ -66,6 +66,11 @@ export function isUnlinked(ingredient: Ingredient): boolean {
   return ingredient.itemId === undefined && ingredient.assumed !== true;
 }
 
+/** Whether the Recipe is Wanted: `wanted` is `true`; absent means not Wanted. */
+export function isWanted(recipe: Pick<Recipe, "wanted">): boolean {
+  return recipe.wanted === true;
+}
+
 export const recipeObjectSchema = z.looseObject({
   title: z.string().min(1),
   ingredients: z.array(ingredientSchema),

@@ -6,6 +6,7 @@ import {
   RECIPES_COLLECTION,
   isRecipeId,
   isUnlinked,
+  isWanted,
   recipeId,
   recipeIdSchema,
   recipeSchema,
@@ -173,4 +174,12 @@ test("isUnlinked is false for an Ingredient naming an Item", () => {
 
 test("isUnlinked is false for an assumed Ingredient", () => {
   assert.equal(isUnlinked({ name: "Salt", assumed: true }), false);
+});
+
+test("isWanted is true for a Wanted Recipe", () => {
+  assert.equal(isWanted({ wanted: true }), true);
+});
+
+test("isWanted is false when wanted is absent", () => {
+  assert.equal(isWanted({}), false);
 });
