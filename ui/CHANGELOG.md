@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.26.0
+
+- New `ui/updates` and `ui/UpdateNotice`: the update watch and its notice, moved into the kit. Call `startUpdateWatch(registerSW)` once at app start with the app's own `registerSW` (the kit does not depend on the PWA plugin) and mount `<UpdateNotice />` once, app-wide. When a newer build takes over — `registerSW`'s `onNeedRefresh`, or the page's service worker controller changing — the notice shows "A new version is available." with Reload (reloads the page) and Dismiss (hides that announcement, not a later one). It is an advisory `AlertBanner`, so it uses the kit's colour and type roles in light and dark.
+
 ## 0.25.0
 
 - `Fab` and `Snackbar` clear the bottom safe area (`env(safe-area-inset-bottom)`) as well as the bar: new token `--shell-bottom-clearance` in `ui/tokens.css` is the larger of `--shell-bar-height` and the inset under 600px (the bar height already includes the inset while a `Navigation` is mounted, so they are not summed) and the inset alone from 600px. With no inset they sit where they did.
