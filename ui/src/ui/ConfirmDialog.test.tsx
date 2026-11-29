@@ -1,15 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/preact'
+import { fireEvent, render, screen } from '@testing-library/preact'
 import { ConfirmDialog } from './ConfirmDialog.tsx'
-import { stubModalDialog } from '../testing/dialog.ts'
+import { stubModalDialog, teardownDialogs } from '../testing/dialog.ts'
 
 beforeEach(stubModalDialog)
 
-afterEach(async () => {
-  cleanup()
-  await new Promise((resolve) => setTimeout(resolve, 20))
-  history.replaceState(null, '')
-})
+afterEach(teardownDialogs)
 
 function renderConfirm(props: Partial<Parameters<typeof ConfirmDialog>[0]> = {}) {
   const onConfirm = vi.fn()
