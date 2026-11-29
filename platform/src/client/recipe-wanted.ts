@@ -6,7 +6,8 @@ import {
   updateDoc,
   type Firestore,
 } from "firebase/firestore";
-import { BOUGHT_FIELD, RECIPES_COLLECTION, liveRecipeData, recipeSchema, type RecipeId } from "../recipes/recipe.ts";
+import { BOUGHT_FIELD, RECIPES_COLLECTION, type RecipeId } from "../recipes/recipe.ts";
+import { readLiveRecipe } from "./read-live-recipe.ts";
 
 /** The Firestore calls the Wanted functions make, injectable so a test can observe them. */
 export type RecipeWantedDeps = {
@@ -43,8 +44,7 @@ export async function setRecipeWantedWith(
   id: RecipeId,
   wanted: boolean,
 ): Promise<void> {
-  const ref = deps.doc(db, RECIPES_COLLECTION, id);
-  recipeSchema.parse(liveRecipeData(await deps.getDoc(ref), id));
+  const { ref } = await readLiveRecipe(deps, db, id);
   await deps.updateDoc(
     ref,
     wanted ? { wanted: true } : { wanted: deps.deleteField(), [BOUGHT_FIELD]: deps.deleteField() },
