@@ -56,15 +56,32 @@ export function emulatorApp(webConfig: FirebaseOptions): FirebaseApp {
   return app;
 }
 
-/** A Firestore client of the test project, signed in with a fake Google id token for `email`. */
+/** How many times `signedInClient` signs in before giving up on the emulator reporting the account gone. */
+const SIGN_IN_ATTEMPTS = 3;
+
+/**
+ * A Firestore client of the test project, signed in with a fake Google id token for `email`.
+ * The Auth emulator now and then answers the lookup right after a sign-in with USER_NOT_FOUND,
+ * which the Auth SDK surfaces as `auth/user-token-expired`; the sign-in is then repeated on a
+ * fresh app. Any other failure is thrown as is.
+ */
 export async function signedInClient(
   email: string,
   signIn: (app: FirebaseApp, idToken: string) => Promise<unknown> = (app, idToken) =>
     signInWithCredential(getAuth(app), GoogleAuthProvider.credential(idToken)),
 ): Promise<{ db: Firestore; close: () => Promise<void> }> {
-  const app = emulatorApp({ projectId, apiKey: "fake" });
-  await signIn(app, fakeGoogleIdToken(email));
-  return { db: getFirestore(app), close: () => deleteApp(app) };
+  for (let attempt = 1; ; attempt++) {
+    const app = emulatorApp({ projectId, apiKey: "fake" });
+    try {
+      await signIn(app, fakeGoogleIdToken(email));
+    } catch (error) {
+      await deleteApp(app);
+      const expired = (error as { code?: unknown }).code === "auth/user-token-expired";
+      if (!expired || attempt >= SIGN_IN_ATTEMPTS) throw error;
+      continue;
+    }
+    return { db: getFirestore(app), close: () => deleteApp(app) };
+  }
 }
 
 /** An MCP client connected over a linked in-memory pair to a household server over `db`; `close` tears both down. */
