@@ -44,3 +44,8 @@
 .shell-top-bar__navigation:empty {
   display: none;
 }
+
+/* The arrow points toward the start edge, so it flips under rtl. A data attribute, since IconButton takes no class. */
+.shell-top-bar__navigation [data-top-bar-back]:dir(rtl) svg {
+  transform: scaleX(-1);
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { render, screen, within } from '@testing-library/preact'
-import { TopAppBar, TopAppBarActions, TopAppBarNavigation } from './TopAppBar.tsx'
+import { fireEvent, render, screen, within } from '@testing-library/preact'
+import { TopAppBar, TopAppBarActions, TopAppBarBack, TopAppBarNavigation } from './TopAppBar.tsx'
 import { declaration, read, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
 describe('TopAppBar', () => {
@@ -91,5 +91,44 @@ describe('TopAppBar padding', () => {
 describe('TopAppBar title type', () => {
   it('is set in title-large', () => {
     expect(typeDeclarations('src/shell/TopAppBar.css', '.shell-top-bar__title')).toEqual(typeRoleDeclarations('title-large'))
+  })
+})
+
+describe('TopAppBarBack', () => {
+  it('puts a button named "Back" in the leading slot, before the title', () => {
+    render(
+      <TopAppBar title="Items">
+        <TopAppBarBack onBack={() => {}} />
+      </TopAppBar>,
+    )
+    const banner = screen.getByRole('banner')
+    const back = within(banner).getByRole('button', { name: 'Back' })
+    expect(banner.querySelector('.shell-top-bar__navigation')).toContainElement(back)
+    expect(back.querySelector('svg')).not.toBeNull()
+    expect(back).toHaveAttribute('data-top-bar-back')
+  })
+
+  it('takes its name from `label`', () => {
+    render(
+      <TopAppBar title="Items">
+        <TopAppBarBack onBack={() => {}} label="Up" />
+      </TopAppBar>,
+    )
+    expect(screen.getByRole('button', { name: 'Up' })).toBeInTheDocument()
+  })
+
+  it('calls the handler once when pressed, with no arguments', () => {
+    const calls: unknown[][] = []
+    render(
+      <TopAppBar title="Items">
+        <TopAppBarBack onBack={(...args: unknown[]) => void calls.push(args)} />
+      </TopAppBar>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(calls).toEqual([[]])
+  })
+
+  it('mirrors the arrow under rtl', () => {
+    expect(declaration('src/shell/TopAppBar.css', '.shell-top-bar__navigation [data-top-bar-back]:dir(rtl) svg', 'transform')).toBe('scaleX(-1)')
   })
 })
