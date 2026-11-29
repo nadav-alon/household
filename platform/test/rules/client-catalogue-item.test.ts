@@ -4,7 +4,7 @@ import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { ZodError } from "zod";
 import { categoryId } from "../../src/catalogue/category.ts";
 import { shopId } from "../../src/catalogue/shop.ts";
-import { addCatalogueItem } from "../../src/mcp/catalogue-writer.ts";
+import { addCatalogueItem } from "../../src/client/index.ts";
 import { seedLocalHousehold, signedInClient } from "./mcp-client.ts";
 
 test("addCatalogueItem writes the Item and its CatalogueItem and counts the Category", async () => {

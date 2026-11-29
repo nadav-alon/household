@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { Firestore } from "firebase/firestore";
 import { catalogueItemSchema } from "../catalogue/catalogue-item.ts";
 import { itemIdSchema, itemSchema } from "../core/item.ts";
-import { addCatalogueItem } from "./catalogue-writer.ts";
+import { addCatalogueItem } from "../client/catalogue-item.ts";
 import { setIngredientLink, setIngredientLinkSchema } from "./ingredient-writer.ts";
 import { readCategories, readFoods, readItems, readRecipes } from "./household-reader.ts";
 import { addFood, newFoodSchema, setFoodNutrition, setFoodNutritionSchema } from "./food-writer.ts";

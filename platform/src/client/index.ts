@@ -32,3 +32,5 @@ export {
 export { linkIngredientToItem, linkIngredientsToItem } from "./recipe-ingredient-link.ts";
 export type { SeenIngredient } from "./recipe-ingredient-link.ts";
 export { setItemState } from "./item-state.ts";
+export { addCatalogueItem } from "./catalogue-item.ts";
+export type { NewCatalogueItem } from "./catalogue-item.ts";
