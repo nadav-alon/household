@@ -1,6 +1,6 @@
 # household-ui
 
-Shared Preact UI components and Material 3 theme for the Household apps (home-catalogue, recipes).
+Shared Preact UI components and Material 3 theme for the Household apps (home-catalogue, recipes, nutrition).
 
 Instructions for agents working in this repo. The files below are the conventions this repo is written to; read the one that covers what you are about to do.
 
@@ -22,7 +22,7 @@ The five canonical triage roles, used verbatim as label strings. See `docs/agent
 
 ## Domain docs
 
-Single-context: `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Single-context: `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
 ## Apply review
 

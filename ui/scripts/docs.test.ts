@@ -11,3 +11,15 @@ describe('README', () => {
     expect(read('README.md')).toContain(`npm i github:nadav-alon/household-ui#v${version}`)
   })
 })
+
+const consumers = ['home-catalogue', 'recipes', 'nutrition']
+
+describe('AGENTS.md', () => {
+  it('names the three consumer apps', () => {
+    for (const app of consumers) expect(read('AGENTS.md')).toContain(app)
+  })
+
+  it('does not point at a CONTEXT.md, which the repo does not have', () => {
+    expect(read('AGENTS.md')).not.toContain('CONTEXT.md')
+  })
+})
