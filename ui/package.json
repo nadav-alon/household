@@ -12,14 +12,15 @@
     "!src/**/*.test.*",
     "!scripts/**/*.test.*",
     "!src/test",
-    "!src/testing"
+    "!src/testing/css.ts"
   ],
   "exports": {
     "./ui/*.tsx": "./src/ui/*.tsx",
     "./ui/*.ts": "./src/ui/*.ts",
     "./ui/*.css": "./src/ui/*.css",
     "./shell/*.tsx": "./src/shell/*.tsx",
-    "./shell/*.css": "./src/shell/*.css"
+    "./shell/*.css": "./src/shell/*.css",
+    "./testing/*.ts": "./src/testing/*.ts"
   },
   "bin": {
     "household-theme": "./scripts/household-theme.js"
@@ -33,9 +34,11 @@
   },
   "peerDependencies": {
     "@iconify-json/material-symbols": "^1.2.93",
+    "@testing-library/preact": "^3.2.4",
     "preact": "^10.29.8",
     "unplugin-icons": "^24.0.0",
-    "vite": "^8.3.1"
+    "vite": "^8.3.1",
+    "vitest": "^5.0.2"
   },
   "devDependencies": {
     "@iconify-json/material-symbols": "^1.2.93",

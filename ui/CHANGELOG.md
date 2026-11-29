@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.30.0
+
+- **Breaking:** `resetSnackbar` is no longer exported by `ui/Snackbar`, nor `resetPendingPop` by `ui/pendingPop`. Import them from the new test helpers: `household-ui/testing/snackbar.ts` and `household-ui/testing/pendingPop.ts`.
+- New `household-ui/testing/dialog.ts` ships the dialog test helpers (`stubModalDialog`, `stubViewport`, `actionLabels`, `teardownDialogs`), so an app no longer re-stubs `showModal` itself. `vitest` and `@testing-library/preact` are now peer dependencies.
+
 ## 0.29.0
 
 - A dirty `Dialog` (`hasUnsavedEdits`) no longer calls the browser's `confirm()`. Closing it with Close, Escape, a backdrop tap, browser back or a browser-forced close opens a themed `ConfirmDialog`, "Discard changes?", with "Keep editing" and "Discard". Keep editing returns to the dialog with its edits; Discard calls `onClose`. A clean dialog still closes at once.
