@@ -1,10 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Timestamp, type Firestore } from "firebase-admin/firestore";
+import { Timestamp, type CollectionReference, type Firestore } from "firebase-admin/firestore";
 import { exportHousehold } from "../../scripts/export/export-household.ts";
+import { restoreInDir } from "../../scripts/restore/restore-in-dir.ts";
 import { RestoreTargetNotEmptyError, restoreHousehold } from "../../scripts/restore/restore-household.ts";
 import { setupRulesTestEnv, withAdminDb } from "./test-env.ts";
 
@@ -20,14 +21,17 @@ async function seed(db: Firestore): Promise<void> {
   await db.doc("ghost/parent/kids/k1").set({ n: 1 });
 }
 
-/** Every document under the target, by path, as the Admin SDK returns it. */
+/** Every document under the target, by path, as the Admin SDK returns it, found by walking every collection. */
 async function snapshotAll(db: Firestore): Promise<Record<string, unknown>> {
   const out: Record<string, unknown> = {};
-  for (const doc of (await db.collectionGroup("history").get()).docs) out[doc.ref.path] = doc.data();
-  for (const name of ["shops", "members", "categories", "ghost"]) {
-    for (const doc of (await db.collection(name).get()).docs) out[doc.ref.path] = doc.data();
+  async function walk(collection: CollectionReference): Promise<void> {
+    for (const ref of await collection.listDocuments()) {
+      const snapshot = await ref.get();
+      if (snapshot.exists) out[ref.path] = snapshot.data();
+      for (const sub of await ref.listCollections()) await walk(sub);
+    }
   }
-  for (const doc of (await db.collectionGroup("kids").get()).docs) out[doc.ref.path] = doc.data();
+  for (const collection of await db.listCollections()) await walk(collection);
   return out;
 }
 
@@ -50,8 +54,16 @@ test("export, wipe, restore leaves every document equal to the original", async 
       await ref.env.clearFirestore();
       assert.deepEqual(await db.listCollections(), []);
 
-      await restoreHousehold(db, dir, { overwrite: false });
+      await restoreHousehold(db, restoreInDir(dir), { overwrite: false });
       assert.deepEqual(await snapshotAll(db), before);
+
+      await inTempDir(async (after) => {
+        await exportHousehold(db, after);
+        assert.deepEqual(await readdir(after), await readdir(dir));
+        for (const name of await readdir(dir)) {
+          assert.equal(await readFile(join(after, name), "utf8"), await readFile(join(dir, name), "utf8"));
+        }
+      });
     });
   });
 });
@@ -64,10 +76,10 @@ test("restore refuses a non-empty target, writing nothing, unless told to overwr
       await db.doc("shops/pharmacy").update({ name: "Changed" });
       await db.doc("shops/extra").set({ name: "Extra" });
 
-      await assert.rejects(restoreHousehold(db, dir, { overwrite: false }), RestoreTargetNotEmptyError);
+      await assert.rejects(restoreHousehold(db, restoreInDir(dir), { overwrite: false }), RestoreTargetNotEmptyError);
       assert.equal((await db.doc("shops/pharmacy").get()).get("name"), "Changed");
 
-      await restoreHousehold(db, dir, { overwrite: true });
+      await restoreHousehold(db, restoreInDir(dir), { overwrite: true });
       assert.equal((await db.doc("shops/pharmacy").get()).get("name"), "Pharmacy");
       assert.ok((await db.doc("shops/extra").get()).exists);
     });

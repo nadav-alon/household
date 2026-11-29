@@ -27,7 +27,7 @@ a `demo-` one.
 4. **Export.** `npm run export -- --project demo-drill --out /tmp/drill-dump`. It prints how many
    collections it wrote; `ls /tmp/drill-dump` shows one `<collection path>.json` each.
 5. **Wipe.** Clear the emulator's data:
-   `curl -X DELETE http://127.0.0.1:8090/emulator/v1/projects/demo-drill/databases/(default)/documents`.
+   `curl -X DELETE 'http://127.0.0.1:8090/emulator/v1/projects/demo-drill/databases/(default)/documents'`.
 6. **Restore.** `npm run restore -- --project demo-drill --in /tmp/drill-dump`. It prints how many
    documents it wrote.
 7. **Check the refusal.** Run step 6 again. It fails naming the collections already there; that is the
@@ -35,7 +35,9 @@ a `demo-` one.
 8. **Compare.** Export again to `/tmp/drill-after` and `diff -r /tmp/drill-dump /tmp/drill-after`.
    No output means every document equals the original.
 
-`test/rules/restore.test.ts` runs steps 4 to 8 on every `npm run test:rules`.
+`test/rules/restore.test.ts` runs steps 4, 5, 6 and 8 on every `npm run test:rules`, comparing the
+documents through the Admin SDK and the two exports' files byte for byte. It checks the refusal of
+step 7 on a target edited by hand, not on a repeated clean restore.
 
 ## Against a real project
 
