@@ -36,6 +36,7 @@
   border: 2px solid var(--md-sys-color-outline);
   border-radius: var(--md-sys-shape-corner-full);
   background: var(--md-sys-color-surface-container-highest);
+  transition: padding 100ms;
 }
 
 .ui-switch__handle {
@@ -43,7 +44,9 @@
   height: 1rem;
   border-radius: var(--md-sys-shape-corner-full);
   background: var(--md-sys-color-outline);
-  transition: width 100ms, height 100ms;
+  transition: width 100ms, height 100ms, margin 100ms, box-shadow 100ms;
+  /* The 40dp state layer is a ring of this spread around the handle, so it sits behind the handle and is centred on it. */
+  box-shadow: 0 0 0 var(--ui-switch-layer-spread, 0.75rem) var(--ui-switch-layer, transparent);
 }
 
 .ui-switch__input:checked ~ .ui-switch__track {
@@ -57,6 +60,7 @@
   width: 1.5rem;
   height: 1.5rem;
   background: var(--md-sys-color-on-primary);
+  --ui-switch-layer-spread: 0.5rem;
 }
 
 /* Disabled is the whole switch at 38%; the input is disabled, so it takes no clicks, and the default cursor shows. */
@@ -92,4 +96,43 @@
 .ui-switch__input:focus-visible ~ .ui-switch__track {
   outline: 2px solid var(--md-sys-color-primary);
   outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .ui-switch__input:hover:not(:disabled) ~ .ui-switch__track .ui-switch__handle {
+    --ui-switch-layer: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+  }
+
+  .ui-switch__input:checked:hover:not(:disabled) ~ .ui-switch__track .ui-switch__handle {
+    --ui-switch-layer: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent);
+  }
+}
+
+.ui-switch__input:focus-visible:not(:disabled) ~ .ui-switch__track .ui-switch__handle {
+  --ui-switch-layer: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
+}
+
+.ui-switch__input:checked:focus-visible:not(:disabled) ~ .ui-switch__track .ui-switch__handle {
+  --ui-switch-layer: color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent);
+}
+
+/* Pressed grows the handle in place: the growth is taken back out of the padding (off) or the margin (on) on the side the handle sits against. */
+.ui-switch__input:not(:checked):active:not(:disabled) ~ .ui-switch__track {
+  padding-inline-start: 0;
+}
+
+.ui-switch__input:checked:active:not(:disabled) ~ .ui-switch__track .ui-switch__handle {
+  margin-inline-end: -0.125rem;
+}
+
+/* Pressed grows the handle to 28dp, so the ring narrows to keep the layer 40dp. */
+.ui-switch__input:active:not(:disabled) ~ .ui-switch__track .ui-switch__handle {
+  --ui-switch-layer: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
+  --ui-switch-layer-spread: 0.375rem;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.ui-switch__input:checked:active:not(:disabled) ~ .ui-switch__track .ui-switch__handle {
+  --ui-switch-layer: color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent);
 }

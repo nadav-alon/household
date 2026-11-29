@@ -41,6 +41,10 @@ export function declaration(stylesheet: string, selector: string, property: stri
   return values.at(-1)
 }
 
+/** Every selector of every rule in a stylesheet, comments stripped, each rule's comma list split. */
+export const selectors = (stylesheet: string) =>
+  [...read(stylesheet).replace(/\/\*.*?\*\//gs, '').matchAll(/([^{}]+){/g)].flatMap(([, list]) => list!.split(',').map((selector) => selector.trim()))
+
 export const typeFamilies = ['display', 'headline', 'title', 'body', 'label'] as const
 export const typeSizes = ['large', 'medium', 'small'] as const
 /** The 15 M3 type-scale styles, e.g. `label-large`. */

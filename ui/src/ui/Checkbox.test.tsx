@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/preact'
 import { Checkbox } from './Checkbox.tsx'
-import { declaration, mediaBlock, outsideMediaBlock, read, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
+import { declaration, mediaBlock, outsideMediaBlock, selectors, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
 describe('Checkbox', () => {
   it('is a native checkbox named by its label', () => {
@@ -101,7 +101,7 @@ describe('Checkbox state layer and hit area', () => {
   })
 
   it('shows no state layer on a disabled input: every rule that paints one excludes :disabled', () => {
-    const rules = [...read(stylesheet).replace(/\/\*.*?\*\//gs, '').matchAll(/([^{}]+){/g)].flatMap(([, list]) => list!.split(',').map((selector) => selector.trim()))
+    const rules = selectors(stylesheet)
     const painted = rules.filter((selector) => /~ \.ui-checkbox__layer$/.test(selector) && /:(hover|focus|active)/.test(selector))
     expect(painted).toHaveLength(6)
     for (const selector of painted) expect(selector).toContain(':not(:disabled)')
