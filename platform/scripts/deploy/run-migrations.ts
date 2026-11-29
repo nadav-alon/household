@@ -1,19 +1,20 @@
+import type { MigrationId } from "../../src/core/migration-id.ts";
+
 /**
- * One data migration. `id` is a zero-padded number and a name (`001-reference-count-backfill`), so
- * ids sort in the order the steps must run. `run` must be idempotent: a step that finished but
+ * One data migration. `id` sorts in the order the steps must run. `run` must be idempotent: a step that finished but
  * whose record failed to write runs again on the next deploy.
  */
 export type Migration<Context> = {
-  readonly id: string;
+  readonly id: MigrationId;
   readonly run: (context: Context) => Promise<void> | void;
 };
 
 export type MigrationRun<Context> = {
   readonly context: Context;
-  /** Ids already recorded in `meta/platform`. */
-  readonly applied: ReadonlySet<string>;
-  /** Persists one id as applied, leaving every other `meta/platform` field alone. */
-  readonly record: (id: string) => Promise<void> | void;
+  /** Ids already recorded as applied. */
+  readonly applied: ReadonlySet<MigrationId>;
+  /** Persists one id as applied. */
+  readonly record: (id: MigrationId) => Promise<void> | void;
 };
 
 /**
@@ -24,9 +25,9 @@ export type MigrationRun<Context> = {
 export async function runMigrations<Context>(
   migrations: readonly Migration<Context>[],
   { context, applied, record }: MigrationRun<Context>,
-): Promise<string[]> {
+): Promise<MigrationId[]> {
   assertOrdered(migrations);
-  const ran: string[] = [];
+  const ran: MigrationId[] = [];
   for (const migration of migrations) {
     if (applied.has(migration.id)) continue;
     await migration.run(context);
@@ -36,7 +37,7 @@ export async function runMigrations<Context>(
   return ran;
 }
 
-function assertOrdered(migrations: readonly { readonly id: string }[]): void {
+function assertOrdered(migrations: readonly { readonly id: MigrationId }[]): void {
   for (let i = 1; i < migrations.length; i++) {
     if (migrations[i - 1]!.id >= migrations[i]!.id) {
       throw new Error(

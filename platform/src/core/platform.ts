@@ -1,5 +1,6 @@
 import { z } from "zod";
 import packageJson from "../../package.json" with { type: "json" };
+import { migrationIdSchema } from "./migration-id.ts";
 import { semver, semverBelow, semverMajor, semverMinor, semverSchema, type Semver } from "./semver.ts";
 
 /** Written by each household deploy; apps check it with `checkPlatform` against the platform version they were built against. */
@@ -10,7 +11,7 @@ export const platformMetaSchema = z.object({
   /** The oldest platform version an app may be built against; absent means no floor. */
   minRequiredPlatform: semverSchema.optional(),
   /** Ids of the data migrations deploy has run; absent means none. */
-  appliedMigrations: z.array(z.string()).optional(),
+  appliedMigrations: z.array(migrationIdSchema).optional(),
 });
 
 export type PlatformMeta = z.infer<typeof platformMetaSchema>;

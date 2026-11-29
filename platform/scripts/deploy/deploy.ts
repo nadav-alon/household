@@ -1,10 +1,11 @@
 import { execFileSync } from "node:child_process";
 import { initializeApp, applicationDefault } from "firebase-admin/app";
-import { FieldValue, getFirestore } from "firebase-admin/firestore";
-import { MIN_REQUIRED_PLATFORM, PLATFORM_DOC_PATH, PLATFORM_VERSION, platformMetaSchema, type PlatformMeta } from "../../src/core/platform.ts";
+import { getFirestore } from "firebase-admin/firestore";
+import { MIN_REQUIRED_PLATFORM, PLATFORM_DOC_PATH, PLATFORM_VERSION, type PlatformMeta } from "../../src/core/platform.ts";
 import { parseProjectId } from "./parse-args.ts";
 import { runDeploy } from "./deploy-order.ts";
 import { MIGRATIONS } from "./migrations/index.ts";
+import { platformMetaWrite, readAppliedMigrations, recordMigrationWrite } from "./platform-doc.ts";
 import { runMigrations } from "./run-migrations.ts";
 
 const projectId = parseProjectId(process.argv.slice(2));
@@ -46,13 +47,13 @@ async function checkRulesCredential(): Promise<void> {
  * a merge so the rest of the doc is left alone.
  */
 async function applyMigrations(): Promise<void> {
-  const parsed = platformMetaSchema.safeParse((await platformDoc.get()).data());
-  const applied = new Set(parsed.success ? (parsed.data.appliedMigrations ?? []) : []);
+  const applied = readAppliedMigrations((await platformDoc.get()).data());
   const ran = await runMigrations(MIGRATIONS, {
     context: db,
     applied,
     record: async (id) => {
-      await platformDoc.set({ appliedMigrations: FieldValue.arrayUnion(id) }, { merge: true });
+      const { data, options } = recordMigrationWrite(id);
+      await platformDoc.set(data, options);
     },
   });
   console.log(ran.length === 0 ? "migrations: none to run" : `migrations: ran ${ran.join(", ")}`);
@@ -67,6 +68,7 @@ await runDeploy({
     });
   },
   writePlatformMeta: async () => {
-    await platformDoc.set(platformMeta, { merge: true });
+    const { data, options } = platformMetaWrite(platformMeta);
+    await platformDoc.set(data, options);
   },
 });

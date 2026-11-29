@@ -1,4 +1,4 @@
-import type { Firestore, QueryDocumentSnapshot } from "firebase-admin/firestore";
+import type { Firestore, QuerySnapshot, QueryDocumentSnapshot } from "firebase-admin/firestore";
 import {
   CATALOGUE_ITEMS_COLLECTION,
   CATEGORIES_COLLECTION,
@@ -7,6 +7,7 @@ import {
   parseExistingCatalogue,
   type FirestoreDoc,
 } from "../../../src/catalogue/index.ts";
+import { migrationId } from "../../../src/core/migration-id.ts";
 import type { Migration } from "../run-migrations.ts";
 
 /** Firestore refuses a batch of more than 500 writes. */
@@ -45,7 +46,7 @@ async function writeReferenceCounts<Id extends string>(
  * backfill.
  */
 export const referenceCountBackfill: Migration<Firestore> = {
-  id: "001-reference-count-backfill",
+  id: migrationId("001-reference-count-backfill"),
   async run(db) {
     const [shopsSnapshot, categoriesSnapshot, catalogueItemsSnapshot] = await Promise.all([
       db.collection(SHOPS_COLLECTION).get(),
@@ -64,16 +65,11 @@ export const referenceCountBackfill: Migration<Firestore> = {
 
     const { shops, categories } = computeReferenceCounts(existing);
 
-    const shopsAlreadyCounted = new Set(
-      shopsSnapshot.docs.filter((doc) => doc.data().referenceCount !== undefined).map((doc) => doc.id),
-    );
-    const categoriesAlreadyCounted = new Set(
-      categoriesSnapshot.docs
-        .filter((doc) => doc.data().referenceCount !== undefined)
-        .map((doc) => doc.id),
-    );
-
-    await writeReferenceCounts(db, SHOPS_COLLECTION, shops, shopsAlreadyCounted);
-    await writeReferenceCounts(db, CATEGORIES_COLLECTION, categories, categoriesAlreadyCounted);
+    await writeReferenceCounts(db, SHOPS_COLLECTION, shops, idsWithReferenceCount(shopsSnapshot));
+    await writeReferenceCounts(db, CATEGORIES_COLLECTION, categories, idsWithReferenceCount(categoriesSnapshot));
   },
 };
+
+function idsWithReferenceCount(snapshot: QuerySnapshot): Set<string> {
+  return new Set(snapshot.docs.filter((doc) => doc.data().referenceCount !== undefined).map((doc) => doc.id));
+}
