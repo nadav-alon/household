@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/preact'
 import HomeIcon from '~icons/material-symbols/home-outline'
 import { IconButton } from './IconButton.tsx'
-import { tokenUsage } from '../testing/css.ts'
+import { read, tokenUsage } from '../testing/css.ts'
 
 describe('IconButton', () => {
   it('renders a native button named by its label, with a decorative icon', () => {
@@ -34,6 +34,12 @@ describe('IconButton', () => {
     expect(onClick).toHaveBeenCalledOnce()
     rerender(<IconButton symbol={HomeIcon} label="Home" disabled />)
     expect(screen.getByRole('button')).toBeDisabled()
+  })
+
+  it('shows the shared state layer', () => {
+    render(<IconButton symbol={HomeIcon} label="Home" />)
+    expect(screen.getByRole('button')).toHaveClass('ui-state-layer')
+    expect(read('src/ui/IconButton.css')).not.toMatch(/:hover|:active|background-image/)
   })
 
   it('is styled only from defined tokens', () => {
