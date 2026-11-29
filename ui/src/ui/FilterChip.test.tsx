@@ -50,7 +50,7 @@ describe('FilterChip size', () => {
     expect(declaration(stylesheet, hitArea, 'content')).toBe("''")
     expect(declaration(stylesheet, hitArea, 'position')).toBe('absolute')
     expect(declaration(stylesheet, hitArea, 'top')).toBe('50%')
-    expect(declaration(stylesheet, hitArea, 'left')).toBe('0')
+    expect(declaration(stylesheet, hitArea, 'inset-inline-start')).toBe('0')
     expect(declaration(stylesheet, hitArea, 'width')).toBe('100%')
     expect(declaration(stylesheet, hitArea, 'height')).toBe('max(100%, 3rem)')
     expect(declaration(stylesheet, hitArea, 'transform')).toBe('translateY(-50%)')
