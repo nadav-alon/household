@@ -53,9 +53,27 @@ describe('Navigation', () => {
   ])('leaves a %s click to the browser', (_name, init) => {
     const onSelect = vi.fn()
     render(<Navigation destinations={destinations} active="home" onSelect={onSelect} />)
-    const notPrevented = fireEvent.click(screen.getByRole('link', { name: 'Settings' }), init)
+    // Record whether the component prevented the click, then prevent it here so jsdom does not try to navigate.
+    let preventedByNavigation: boolean | undefined
+    const record = (event: Event) => {
+      preventedByNavigation = event.defaultPrevented
+      event.preventDefault()
+    }
+    document.addEventListener('click', record)
+    try {
+      fireEvent.click(screen.getByRole('link', { name: 'Settings' }), init)
+    } finally {
+      document.removeEventListener('click', record)
+    }
     expect(onSelect).not.toHaveBeenCalled()
-    expect(notPrevented).toBe(true)
+    expect(preventedByNavigation).toBe(false)
+  })
+
+  it('does not select on a middle click, which browsers send as auxclick', () => {
+    const onSelect = vi.fn()
+    render(<Navigation destinations={destinations} active="home" onSelect={onSelect} />)
+    fireEvent(screen.getByRole('link', { name: 'Settings' }), new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }))
+    expect(onSelect).not.toHaveBeenCalled()
   })
 
   it('is styled only from defined tokens, with its labels in label-medium', () => {
