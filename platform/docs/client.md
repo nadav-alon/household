@@ -83,6 +83,21 @@ Wanted or an Ingredient that is Linked or Assumed: the rules do, and the write r
 Linked or Assumed, so a caller should tick Unlinked Ingredients only. Clearing the last Bought leaves
 an empty `boughtIngredients`, which reads as none. The rules refuse a non-Member.
 
+## Setting an Item's State
+
+```ts
+import { setItemState } from "data-platform/client";
+
+await setItemState(db, itemId, "out");
+```
+
+`setItemState` sets an Item's `state` and appends one State history entry, stamped by the server, in
+one batch. It reads nothing, so it works offline: the local cache changes at once and the batch
+reaches the server when the connection returns. Do not wait on the promise to update the screen; it
+settles only once the server answers. Because nothing is read, the client does not refuse an unknown
+or soft-deleted Item: an unknown one rejects once online, and a caller that must refuse a soft-deleted
+one reads it first. The rules refuse a non-Member with `permission-denied`.
+
 ## Linking an Ingredient to an Item
 
 ```ts

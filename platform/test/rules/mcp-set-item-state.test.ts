@@ -50,3 +50,25 @@ test("set_item_state refuses a State the schema rejects with an error result, an
     await close();
   }
 });
+
+for (const [label, id] of [
+  ["a missing Item", "no-such-item"],
+  ["a soft-deleted Item", "cinnamon"],
+] as const) {
+  test(`set_item_state refuses ${label} with an error result, and writes neither the Item nor a State history entry`, async () => {
+    await seedLocalHousehold("owner-with-recipes");
+    const { db, close } = await signedInClient("owner@example.com");
+    try {
+      const before = (await getDoc(doc(db, ITEMS_COLLECTION, id))).data();
+
+      const result = await callSetItemState(db, { itemId: id, state: "enough" });
+
+      assert.equal(result.isError, true);
+      assert.deepEqual((await getDoc(doc(db, ITEMS_COLLECTION, id))).data(), before);
+      const entries = await getDocs(collection(db, stateHistoryCollectionPath(itemId(id))));
+      assert.equal(entries.size, 0);
+    } finally {
+      await close();
+    }
+  });
+}
