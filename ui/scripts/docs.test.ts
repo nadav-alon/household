@@ -24,13 +24,10 @@ describe('AGENTS.md', () => {
   })
 })
 
-describe('ADRs', () => {
-  it.each(['0001-own-repo-not-a-data-platform-subpath', '0002-ship-as-source'])('%s counts three consumers', (name) => {
-    const text = read(`docs/adr/${name}.md`)
-    expect(text).not.toMatch(/\b(two|both) consumers?\b|\bboth apps\b/i)
-  })
+const adrs = ['0001-own-repo-not-a-data-platform-subpath', '0002-ship-as-source']
 
-  it('ADR 0001 names the three consumer apps', () => {
-    for (const app of consumers) expect(read('docs/adr/0001-own-repo-not-a-data-platform-subpath.md')).toContain(app)
+describe('ADRs', () => {
+  it.each(adrs)('%s names the three consumer apps', (name) => {
+    for (const app of consumers) expect(read(`docs/adr/${name}.md`)).toContain(app)
   })
 })

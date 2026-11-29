@@ -6,7 +6,7 @@ Accepted.
 
 ## Context
 
-All three consumers are Vite apps that already compile TSX, resolve CSS imports and resolve
+All three consumers (home-catalogue, recipes, nutrition) are Vite apps that already compile TSX, resolve CSS imports and resolve
 `~icons/...` imports through `unplugin-icons`. A built package would have to bundle or
 externalise all three, and would fix one JSX runtime and one icon pipeline for every app.
 
