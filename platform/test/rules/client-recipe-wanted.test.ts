@@ -165,3 +165,48 @@ test("offline, linking two same-named Ingredients applies to the local cache at 
     assert.equal(server.data()?.ingredients[1].itemId, undefined);
   });
 });
+
+test("offline, marking a cached Recipe Wanted and un-Wanted applies to the local cache at once and reaches the server when the connection returns", async () => {
+  await seedHousehold(rulesTestEnv.env, uid("alice"));
+  await seedRecipe(rulesTestEnv.env, "pancakes");
+  await asUser("member@example.com", async (db, me) => {
+    await seedMember(rulesTestEnv.env, uid(me));
+    await getDoc(doc(db, RECIPES_COLLECTION, pancakes));
+
+    await disableNetwork(db);
+    const wanted = setRecipeWanted(db, pancakes, true);
+    // The write follows a read of the Recipe, so it reaches the cache a moment after the call.
+    let cached = await getDoc(doc(db, RECIPES_COLLECTION, pancakes));
+    for (let attempt = 0; attempt < 50 && !cached.metadata.hasPendingWrites; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      cached = await getDoc(doc(db, RECIPES_COLLECTION, pancakes));
+    }
+    assert.equal(cached.metadata.hasPendingWrites, true);
+    assert.equal(cached.data()?.wanted, true);
+
+    await enableNetwork(db);
+    await wanted;
+    let server = await getDocFromServer(doc(db, RECIPES_COLLECTION, pancakes));
+    assert.equal(server.metadata.hasPendingWrites, false);
+    assert.equal(server.data()?.wanted, true);
+
+    await setIngredientBought(db, pancakes, "Flour", true);
+    await disableNetwork(db);
+    const unwanted = setRecipeWanted(db, pancakes, false);
+    cached = await getDoc(doc(db, RECIPES_COLLECTION, pancakes));
+    for (let attempt = 0; attempt < 50 && !cached.metadata.hasPendingWrites; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      cached = await getDoc(doc(db, RECIPES_COLLECTION, pancakes));
+    }
+    assert.equal(cached.metadata.hasPendingWrites, true);
+    assert.equal("wanted" in (cached.data() ?? {}), false);
+    assert.equal("boughtIngredients" in (cached.data() ?? {}), false);
+
+    await enableNetwork(db);
+    await unwanted;
+    server = await getDocFromServer(doc(db, RECIPES_COLLECTION, pancakes));
+    assert.equal(server.metadata.hasPendingWrites, false);
+    assert.equal("wanted" in (server.data() ?? {}), false);
+    assert.equal("boughtIngredients" in (server.data() ?? {}), false);
+  });
+});
