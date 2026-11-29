@@ -8,6 +8,9 @@ Redeploy to write `minRequiredPlatform` to `meta/platform`; until then `checkPla
   `checkPlatform(meta, required)` takes the parsed `meta/platform` doc (or `undefined`) instead of its version, and returns the new verdict `appOutdated` when the app's
   `required` version is below it, so an exhaustive switch over `PlatformCheck` needs a new case. See
   `RELEASING.md` for when to raise it.
+- **Client**: `setItemState(db, id, state)` is exported from `data-platform/client`. It sets an Item's State and
+  appends one State history entry in one batch, with no read, so it queues offline. The MCP `set_item_state`
+  tool sends its write through it, still refusing a missing or soft-deleted Item.
 
 ## v0.31.0
 
