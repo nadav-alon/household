@@ -1,7 +1,26 @@
 import { describe, expect, it } from 'vitest'
-import { type ColourRoleName, type HexColour, colourRoleHex, colourRoleNames, colourRoleProperty, colourRolesCss, seedColour } from './colourRoles.ts'
+import { Hct, argbFromHex } from '@material/material-color-utilities'
+import { type ColourRoleName, type HexColour, hexColour, colourRoleHex, colourRoleNames, colourRoleProperty, colourRolesCss, seedColour } from './colourRoles.ts'
 
 const seed = seedColour('#e8590c')
+
+function luminance(hex: HexColour): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+function contrast(a: HexColour, b: HexColour): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+function hueDistance(a: number, b: number): number {
+  const d = Math.abs(a - b) % 360
+  return Math.min(d, 360 - d)
+}
 
 function block(css: string, opener: string): string {
   const start = css.indexOf(opener)
@@ -56,14 +75,6 @@ describe('warning roles', () => {
   function channels(hex: HexColour): number[] {
     return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
   }
-  function luminance(hex: HexColour): number {
-    const [r, g, b] = channels(hex).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b
-  }
-  function contrast(a: HexColour, b: HexColour): number {
-    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
-    return (hi + 0.05) / (lo + 0.05)
-  }
   function hue(hex: HexColour): number {
     const [r, g, b] = channels(hex)
     const max = Math.max(r, g, b)
@@ -71,11 +82,6 @@ describe('warning roles', () => {
     const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
     return (h * 60 + 360) % 360
   }
-  function hueDistance(a: HexColour, b: HexColour): number {
-    const d = Math.abs(hue(a) - hue(b))
-    return Math.min(d, 360 - d)
-  }
-
   it('declares the four warning roles in the light and dark blocks', () => {
     const css = colourRolesCss(seeds[0])
     for (const opener of [':root {', '@media (prefers-color-scheme: dark)']) {
@@ -94,7 +100,7 @@ describe('warning roles', () => {
           expect(hue(amber), `${seed} ${mode} ${role}`).toBeGreaterThanOrEqual(33)
           expect(hue(amber), `${seed} ${mode} ${role}`).toBeLessThanOrEqual(55)
           const error = colourRoleHex(seed, role === 'warning' ? 'error' : 'errorContainer', mode)
-          expect(hueDistance(amber, error), `${seed} ${mode} ${role}`).toBeGreaterThan(20)
+          expect(hueDistance(hue(amber), hue(error)), `${seed} ${mode} ${role}`).toBeGreaterThan(20)
         }
       }
     }
@@ -109,5 +115,83 @@ describe('warning roles', () => {
         }
       }
     }
+  })
+})
+
+describe('on-container contrast', () => {
+  const seeds = ['#2f9e44', '#e8590c'].map(seedColour)
+  const modes = ['light', 'dark'] as const
+
+  it('gives on-secondary-container at least 7:1 on secondary-container', () => {
+    for (const seed of seeds) {
+      for (const mode of modes) {
+        expect(contrast(colourRoleHex(seed, 'secondaryContainer', mode), colourRoleHex(seed, 'onSecondaryContainer', mode)), `${seed} ${mode}`)
+          .toBeGreaterThanOrEqual(7)
+      }
+    }
+  })
+
+  it('keeps primary and the containers seed-faithful', () => {
+    const pinned = {
+      '#2f9e44': {
+        light: ['#006b23', '#098730', '#beebba', '#c44971'],
+        dark: ['#71dd7a', '#37a54a', '#2b512d', '#e7648d'],
+      },
+      '#e8590c': {
+        light: ['#a23a00', '#cb4a00', '#fd9a72', '#0076d2'],
+        dark: ['#ffb598', '#f56218', '#7a3414', '#2192fd'],
+      },
+    } as const
+    const roles = ['primary', 'primaryContainer', 'secondaryContainer', 'tertiaryContainer'] as const
+    for (const [seed, modes] of Object.entries(pinned)) {
+      for (const [mode, expected] of Object.entries(modes)) {
+        expect(roles.map((role) => colourRoleHex(seedColour(seed), role, mode as 'light' | 'dark')), `${seed} ${mode}`).toEqual(expected)
+      }
+    }
+  })
+})
+
+describe('on-primary-container and on-tertiary-container', () => {
+  const seeds = ['#2f9e44', '#e8590c'].map(seedColour)
+
+  it('is white or black, whichever contrasts more, and reaches 4.5:1', () => {
+    for (const seed of seeds) {
+      for (const mode of ['light', 'dark'] as const) {
+        for (const [container, on] of [['primaryContainer', 'onPrimaryContainer'], ['tertiaryContainer', 'onTertiaryContainer']] as const) {
+          const surface = colourRoleHex(seed, container, mode)
+          const best = contrast(surface, hexColour('#ffffff')) >= contrast(surface, hexColour('#000000')) ? '#ffffff' : '#000000'
+          const text = colourRoleHex(seed, on, mode)
+          expect(text, `${seed} ${mode} ${on}`).toBe(best)
+          expect(contrast(surface, text), `${seed} ${mode} ${on}`).toBeGreaterThanOrEqual(4.5)
+        }
+      }
+    }
+  })
+})
+
+describe('error against primary', () => {
+  const hctHue = (hex: HexColour) => Hct.fromInt(argbFromHex(hex)).hue
+  it('sits at least 30° of HCT hue from primary when the seed puts primary near error', () => {
+    const near = seedColour('#e8590c')
+    for (const mode of ['light', 'dark'] as const) {
+      expect(hueDistance(hctHue(colourRoleHex(near, 'primary', mode)), hctHue(colourRoleHex(near, 'error', mode))), mode)
+        .toBeGreaterThanOrEqual(30)
+    }
+  })
+
+  it('keeps the error family text pairs at 4.5:1 when the seed puts primary near error', () => {
+    const near = seedColour('#e8590c')
+    for (const mode of ['light', 'dark'] as const) {
+      for (const [surface, on] of [['error', 'onError'], ['errorContainer', 'onErrorContainer']] as const) {
+        expect(contrast(colourRoleHex(near, surface, mode), colourRoleHex(near, on, mode)), `${mode} ${on}`).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
+
+  it('leaves error as M3 standard for a seed whose primary is far from it', () => {
+    const far = seedColour('#2f9e44')
+    const roles = ['error', 'onError', 'errorContainer', 'onErrorContainer'] as const
+    expect(roles.map((role) => colourRoleHex(far, role, 'light'))).toEqual(['#ba1a1a', '#ffffff', '#ffdad6', '#93000a'])
+    expect(roles.map((role) => colourRoleHex(far, role, 'dark'))).toEqual(['#ffb4ab', '#690005', '#93000a', '#ffdad6'])
   })
 })

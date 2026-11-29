@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.0
+
+- Generated on-container roles: on-secondary-container reaches at least 7:1 on secondary-container in light and dark; on-primary-container and on-tertiary-container are white or black, whichever contrasts more with their container (the containers are unchanged, and 7:1 is out of reach on them). When primary's HCT hue is within 30° of error's, the error roles are built from a hue moved 30° away from primary's, so destructive text stays distinct from primary. Regenerate each app's `theme.css` with `household-theme` to pick this up.
+
 ## 0.19.0
 
 - New `ui/Switch`: a native `<input type="checkbox" role="switch">` with an optional `label`; `checked`, `disabled`, `onChange` and the other input props pass through. The track is 52×32dp, the handle 16dp off and 24dp on, in a 48dp target. Disabled is drawn at 38% and takes no input. Space toggles it and a focus ring shows on the track.

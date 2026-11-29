@@ -93,7 +93,95 @@ function isWarningRole(role: ColourRoleName): role is keyof typeof warningTones 
   return role in warningTones
 }
 
+/** WCAG relative luminance of an sRGB `0xAARRGGBB` colour. */
+function luminance(argb: number): number {
+  const [r, g, b] = [16, 8, 0].map((shift) => {
+    const c = ((argb >> shift) & 0xff) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+function contrastRatio(a: number, b: number): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+/** The contrast generated secondary on-container text reaches on its container (WCAG AAA). */
+const onContainerContrast = 7
+
+/** The tone of `palette` nearest `container` that reaches `onContainerContrast` on it: darker in light, lighter in dark. */
+function onContainerArgb(palette: TonalPalette, container: number, mode: ColourMode): number {
+  const step = mode === 'light' ? -1 : 1
+  for (let tone = Math.round(Hct.fromInt(container).tone); tone >= 0 && tone <= 100; tone += step) {
+    const argb = palette.tone(tone)
+    if (contrastRatio(argb, container) >= onContainerContrast) return argb
+  }
+  return palette.tone(mode === 'light' ? 0 : 100)
+}
+
+/** Roles whose container is mid-tone, so 7:1 is out of reach: their text is the white or black that contrasts more. */
+const bestOfWhiteOrBlack = {
+  onPrimaryContainer: 'primaryContainer',
+  onTertiaryContainer: 'tertiaryContainer',
+} as const
+
+function isBestOfWhiteOrBlackRole(role: ColourRoleName): role is keyof typeof bestOfWhiteOrBlack {
+  return role in bestOfWhiteOrBlack
+}
+
+/** M3's fixed hue for error. */
+const errorHue = 25
+/** How far, in HCT hue, error keeps from primary so destructive text does not read as primary text. */
+const minimumErrorHueGap = 30
+
+const errorRoles = ['error', 'onError', 'errorContainer', 'onErrorContainer'] as const
+
+function isErrorRole(role: ColourRoleName): role is (typeof errorRoles)[number] {
+  return (errorRoles as readonly string[]).includes(role)
+}
+
+function hueDistance(a: number, b: number): number {
+  const d = Math.abs(a - b) % 360
+  return Math.min(d, 360 - d)
+}
+
+function signedHueDifference(from: number, to: number): number {
+  return ((to - from + 540) % 360) - 180
+}
+
+/**
+ * A palette for error whose hue is moved away from primary's until the error role itself, once the sRGB gamut has clipped it,
+ * is `minimumErrorHueGap` from primary; undefined when M3's own error palette is already that far.
+ */
+function shiftedErrorPalette(derived: SchemeFidelity): TonalPalette | undefined {
+  const primaryHue = Hct.fromInt(MaterialDynamicColors.primary.getArgb(derived)).hue
+  if (hueDistance(primaryHue, errorHue) >= minimumErrorHueGap) return undefined
+  const direction = signedHueDifference(primaryHue, errorHue) >= 0 ? 1 : -1
+  const errorTone = MaterialDynamicColors.error.tone(derived)
+  for (let gap = minimumErrorHueGap; gap < 180; gap++) {
+    const palette = TonalPalette.fromHueAndChroma((primaryHue + direction * gap + 360) % 360, derived.errorPalette.chroma)
+    if (hueDistance(Hct.fromInt(palette.tone(errorTone)).hue, primaryHue) >= minimumErrorHueGap) return palette
+  }
+  return undefined
+}
+
 function roleHex(derived: SchemeFidelity, role: ColourRoleName, mode: ColourMode): HexColour {
+  if (isErrorRole(role)) {
+    const palette = shiftedErrorPalette(derived)
+    const argb = palette ? palette.tone(MaterialDynamicColors[role].tone(derived)) : MaterialDynamicColors[role].getArgb(derived)
+    return hexColour(hexFromArgb(argb))
+  }
+  if (isBestOfWhiteOrBlackRole(role)) {
+    const container = MaterialDynamicColors[bestOfWhiteOrBlack[role]].getArgb(derived)
+    const white = 0xffffffff
+    const black = 0xff000000
+    return hexColour(hexFromArgb(contrastRatio(white, container) >= contrastRatio(black, container) ? white : black))
+  }
+  if (role === 'onSecondaryContainer') {
+    const container = MaterialDynamicColors.secondaryContainer.getArgb(derived)
+    return hexColour(hexFromArgb(onContainerArgb(derived.secondaryPalette, container, mode)))
+  }
   if (isWarningRole(role)) {
     return hexColour(hexFromArgb(warningPalette.tone(warningTones[role][mode])))
   }
