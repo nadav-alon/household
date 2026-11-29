@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -19,8 +19,12 @@ describe('AGENTS.md', () => {
     for (const app of consumers) expect(read('AGENTS.md')).toContain(app)
   })
 
-  it('does not point at a CONTEXT.md, which the repo does not have', () => {
-    expect(read('AGENTS.md')).not.toContain('CONTEXT.md')
+  it('points only at repo paths that exist', () => {
+    const paths = [...read('AGENTS.md').matchAll(/`([^`\s]+)`/g)]
+      .map((match) => match[1])
+      .filter((token) => !token.startsWith('/') && (token.includes('/') || token.endsWith('.md')))
+    expect(paths).not.toHaveLength(0)
+    for (const path of paths) expect(existsSync(join(root, path)), path).toBe(true)
   })
 })
 
