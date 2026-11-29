@@ -105,6 +105,7 @@ describe('TopAppBarBack', () => {
     const back = within(banner).getByRole('button', { name: 'Back' })
     expect(banner.querySelector('.shell-top-bar__navigation')).toContainElement(back)
     expect(back.querySelector('svg')).not.toBeNull()
+    expect(back).toHaveAttribute('data-top-bar-back')
   })
 
   it('takes its name from `label`', () => {
@@ -128,6 +129,6 @@ describe('TopAppBarBack', () => {
   })
 
   it('mirrors the arrow under rtl', () => {
-    expect(read('src/shell/TopAppBar.css')).toMatch(/\[data-top-bar-back\]:dir\(rtl\) svg\s*\{\s*transform:\s*scaleX\(-1\)/)
+    expect(declaration('src/shell/TopAppBar.css', '.shell-top-bar__navigation [data-top-bar-back]:dir(rtl) svg', 'transform')).toBe('scaleX(-1)')
   })
 })
