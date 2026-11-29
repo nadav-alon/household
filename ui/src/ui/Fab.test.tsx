@@ -48,13 +48,10 @@ describe('Fab', () => {
     )
   })
 
-  it('clears the bottom safe area, without counting it twice under the bottom bar', () => {
-    const css = 'src/ui/Fab.css'
-    expect(outsideMediaBlock(css, '(min-width: 600px)')).toContain(
-      'bottom: calc(max(var(--shell-bar-height), env(safe-area-inset-bottom, 0px)) + var(--md-sys-spacing-4));',
+  it('sits its bottom offset on the shared bottom clearance', () => {
+    expect(outsideMediaBlock('src/ui/Fab.css', '(min-width: 600px)')).toContain(
+      'bottom: calc(var(--shell-bottom-clearance) + var(--md-sys-spacing-4));',
     )
-    expect(mediaBlock(css, '(min-width: 600px)')).toContain(
-      'bottom: calc(env(safe-area-inset-bottom, 0px) + var(--md-sys-spacing-4));',
-    )
+    expect(mediaBlock('src/ui/Fab.css', '(min-width: 600px)')).not.toContain('bottom:')
   })
 })

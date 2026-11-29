@@ -78,6 +78,8 @@
   --shell-bar-height: 0px;
   --shell-rail-width: 0px;
   --shell-content-width: 45rem;
+  /* How far the bottom edge is kept clear for the FAB and Snackbar: the larger of the bar and the safe area, not their sum, because the bar height already includes the inset while a Navigation is mounted (shell/Navigation.css). With no bar and no inset it is 0. */
+  --shell-bottom-clearance: max(var(--shell-bar-height), env(safe-area-inset-bottom, 0px));
 
   --md-sys-shape-corner-extra-small: 4px;
   --md-sys-shape-corner-small: 8px;
@@ -93,4 +95,11 @@
     0 2px 6px 2px color-mix(in srgb, var(--md-sys-color-shadow) 15%, transparent);
   --md-sys-elevation-level3: 0 1px 3px color-mix(in srgb, var(--md-sys-color-shadow) 30%, transparent),
     0 4px 8px 3px color-mix(in srgb, var(--md-sys-color-shadow) 15%, transparent);
+}
+
+/* From 600px the bar is a rail, so only the safe area is left to clear. */
+@media (min-width: 600px) {
+  :root {
+    --shell-bottom-clearance: env(safe-area-inset-bottom, 0px);
+  }
 }

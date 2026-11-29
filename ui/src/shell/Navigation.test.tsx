@@ -96,6 +96,11 @@ describe('Navigation', () => {
     expect(rail).toContain('flex-direction: column;')
   })
 
+  it('folds the safe-area inset into the bar height, which Fab and Snackbar rely on to take the larger of the two rather than their sum (--shell-bottom-clearance)', () => {
+    const bar = outsideMediaBlock('src/shell/Navigation.css', '(min-width: 600px)')
+    expect(bar).toMatch(/--shell-bar-height:[^;]*env\(safe-area-inset-bottom/)
+  })
+
   it('sets only the offset of the navigation on screen while mounted: the bar under 600px, the rail from 600px', () => {
     const file = 'src/shell/Navigation.css'
     const offset = (css: string, property: string) =>

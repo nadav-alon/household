@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.0
+
+- `Fab` and `Snackbar` clear the bottom safe area (`env(safe-area-inset-bottom)`) as well as the bar: new token `--shell-bottom-clearance` in `ui/tokens.css` is the larger of `--shell-bar-height` and the inset under 600px (the bar height already includes the inset while a `Navigation` is mounted, so they are not summed) and the inset alone from 600px. With no inset they sit where they did.
+
 ## 0.24.0
 
 - `Fab`, `IconButton`, `FilterChip`, `SegmentedButton` options and `ListRow` (its link, its label and its activate button) show the shared 8% hover and 10% pressed state layer through `ui-state-layer`; `Fab` and `IconButton` show none when disabled, and a `ListRow` whose control is disabled shows none. `ListRow`'s own hover rule is gone, so its hover layer now follows the row's `currentColor`.

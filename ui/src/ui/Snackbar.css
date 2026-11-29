@@ -4,8 +4,8 @@
   z-index: 2;
   inset-inline-start: var(--md-sys-spacing-4);
   inset-inline-end: var(--md-sys-spacing-4);
-  /* Clear of the bottom bar and safe area (the bar height already includes the inset when mounted, so the larger of the two is used, not their sum) and of the FAB (3.5rem) floating above. */
-  bottom: calc(max(var(--shell-bar-height), env(safe-area-inset-bottom, 0px)) + var(--md-sys-spacing-4) + 3.5rem + var(--md-sys-spacing-4));
+  /* Clear of the bottom bar and safe area (see --shell-bottom-clearance) and of the FAB (3.5rem) floating above. */
+  bottom: calc(var(--shell-bottom-clearance) + var(--md-sys-spacing-4) + 3.5rem + var(--md-sys-spacing-4));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -34,12 +34,11 @@
   color: var(--md-sys-color-inverse-primary);
 }
 
-/* Clear of the bottom bar, which becomes a side rail from 600px. */
+/* From 600px the bottom bar becomes a side rail, so the snackbar starts clear of it. */
 @media (min-width: 600px) {
   .ui-snackbar {
     inset-inline-start: calc(var(--shell-rail-width) + var(--md-sys-spacing-4));
     inset-inline-end: auto;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--md-sys-spacing-4) + 3.5rem + var(--md-sys-spacing-4));
     min-width: 20rem;
     max-width: 36rem;
   }
