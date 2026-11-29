@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/preact'
+import { cleanup, fireEvent, render, screen } from '@testing-library/preact'
 import { ConfirmDialog } from './ConfirmDialog.tsx'
 import { stubModalDialog } from '../testing/dialog.ts'
 
@@ -49,5 +49,39 @@ describe('ConfirmDialog destructive variant', () => {
   it('leaves confirm in the primary colour by default', () => {
     renderConfirm()
     expect(screen.getByRole('button', { name: 'Delete' })).not.toHaveClass('ui-button--destructive')
+  })
+})
+
+describe('ConfirmDialog cancelling', () => {
+  it('cancels from the cancel button', () => {
+    const { onConfirm, onCancel } = renderConfirm()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    expect(onCancel).toHaveBeenCalledOnce()
+    expect(onConfirm).not.toHaveBeenCalled()
+  })
+
+  it('cancels on Escape', () => {
+    const { onConfirm, onCancel } = renderConfirm()
+    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
+    expect(onCancel).toHaveBeenCalledOnce()
+    expect(onConfirm).not.toHaveBeenCalled()
+  })
+
+  it('cancels on a tap of the scrim', () => {
+    const { onConfirm, onCancel } = renderConfirm()
+    const dialog = screen.getByRole('dialog')
+    dialog.getBoundingClientRect = () => ({ left: 100, top: 100, right: 300, bottom: 300, x: 100, y: 100, width: 200, height: 200, toJSON: () => ({}) })
+    fireEvent.mouseDown(dialog, { clientX: 50, clientY: 200 })
+    fireEvent.click(dialog, { clientX: 50, clientY: 200 })
+    expect(onCancel).toHaveBeenCalledOnce()
+    expect(onConfirm).not.toHaveBeenCalled()
+  })
+
+  it('cancels on browser back, which drops the entry opening pushed', () => {
+    const { onConfirm, onCancel } = renderConfirm()
+    expect(history.state).toMatchObject({ 'ui-dialog': expect.any(String) })
+    fireEvent(window, new PopStateEvent('popstate', { state: null }))
+    expect(onCancel).toHaveBeenCalledOnce()
+    expect(onConfirm).not.toHaveBeenCalled()
   })
 })
