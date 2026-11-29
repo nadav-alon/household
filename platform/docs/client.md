@@ -101,6 +101,29 @@ settles only once the server answers. Because nothing is read, the client does n
 or soft-deleted Item: an unknown one rejects once online, and a caller that must refuse a soft-deleted
 one reads it first. The rules refuse a non-Member with `permission-denied`.
 
+## Adding a catalogue Item
+
+```ts
+import { addCatalogueItem } from "data-platform/client";
+
+const id = await addCatalogueItem(db, {
+  name: "Rice",
+  categoryId,
+  necessity: "important",
+  shopId, // optional override of the Category's default Shop
+  barcode, // optional GTIN
+});
+```
+
+`addCatalogueItem` writes the Item and its CatalogueItem, and raises the `referenceCount` of the
+Category and of the Shop override, in one batch; the schemas refuse bad input with a `ZodError`
+before anything is sent. A `barcode` is put on the new Item and removed from every Item that held
+it, in the same batch. The holder is found by a query, so offline only holders in the local cache are
+found. Offline the batch applies to the local cache at once and reaches the server when the
+connection returns; the promise, which yields the new Item's id, settles only once the server
+answers. The rules refuse a non-Member, and a missing or soft-deleted Category or Shop, with
+`permission-denied`.
+
 ## Linking an Ingredient to an Item
 
 ```ts

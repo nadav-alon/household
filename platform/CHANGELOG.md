@@ -6,6 +6,10 @@
   included, to one JSON file each (named by its URI-encoded path). Timestamps, references, GeoPoints, Bytes, Vectors
   and non-finite numbers are tagged objects (`__firestore`) that `decodeValue` in `scripts/export/encode.ts` turns
   back; a document that only parents a subcollection is listed with `data: null`.
+- **Client**: `addCatalogueItem(db, input)` is exported from `data-platform/client`, moved from the MCP
+  writer. It writes the Item and its CatalogueItem and adjusts the Category and Shop `referenceCount` in one
+  batch, queued offline, and takes an optional `barcode`, moving it off any Item holding it in the same batch.
+  The MCP `add_catalogue_item` tool creates Items through it.
 - **Client (breaking)**: `setRecipeWanted` is no longer a transaction: it reads the Recipe, then makes one
   field write, so it applies to the local cache at once and queues offline. Offline and uncached, it rejects
   with `unavailable`; a Recipe changed between the read and the write is no longer detected. Its injectable
