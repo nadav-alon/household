@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.0
+
+- `Fab`, `IconButton`, `FilterChip`, `SegmentedButton` options and `ListRow` (its link, its label and its activate button) show the shared 8% hover and 10% pressed state layer through `ui-state-layer`; `Fab` and `IconButton` show none when disabled, and a `ListRow` whose control is disabled shows none. `ListRow`'s own hover rule is gone, so its hover layer now follows the row's `currentColor`.
+
 ## 0.23.0
 
 - New `shell/Navigation`: a bottom navigation bar below 600px and a rail from 600px. Generic over the destination keys: props `destinations` (`{ key, label, icon, href }[]`), `active` (one of those keys) and `onSelect(key)`; router-agnostic. Each destination is a real `<a href>`: a plain primary click calls `onSelect` and prevents navigation, Ctrl, Cmd, Shift, Alt and middle clicks are left to the browser. The active one shows a secondary-container indicator and `aria-current="page"`; labels are label-medium; the bar pads `env(safe-area-inset-bottom)`.

@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact'
 import { useUniqueId } from './useUniqueId.ts'
+import './stateLayer.css'
 import './ListRow.css'
 
 interface ListRowBaseProps {
@@ -54,7 +55,7 @@ export function ListRow({ headline, supporting, trailing, control, muted = false
       {onActivate ? (
         <button
           type="button"
-          class="ui-list-row__text ui-list-row__activate"
+          class="ui-list-row__text ui-list-row__activate ui-state-layer"
           // The spans are inline, so their text would otherwise run together in the button's name.
           aria-labelledby={supporting ? `${headlineId} ${supportingId}` : undefined}
           onClick={onActivate}
@@ -73,7 +74,7 @@ export function ListRow({ headline, supporting, trailing, control, muted = false
     <li class={classes.filter(Boolean).join(' ')}>
       {href !== undefined ? (
         <a
-          class="ui-list-row__link"
+          class="ui-list-row__link ui-state-layer"
           href={href}
           onClick={(event) => {
             // Leave modified and non-primary clicks to the browser, so a row can open in a new tab or window.
@@ -85,7 +86,7 @@ export function ListRow({ headline, supporting, trailing, control, muted = false
           {content}
         </a>
       ) : control ? (
-        <label class="ui-list-row__label">{content}</label>
+        <label class="ui-list-row__label ui-state-layer">{content}</label>
       ) : (
         content
       )}

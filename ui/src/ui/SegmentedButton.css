@@ -37,7 +37,7 @@
 }
 
 .ui-segmented__option[aria-pressed='true'] {
-  background: var(--md-sys-color-secondary-container);
+  background-color: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
 }
 

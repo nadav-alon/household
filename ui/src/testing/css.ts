@@ -62,3 +62,16 @@ export const typeRoleDeclarations = (role: TypeRole) =>
 /** The type-role longhands a stylesheet's `selector { … }` rule declares; compare with `typeRoleDeclarations`. */
 export const typeDeclarations = (stylesheet: string, selector: string) =>
   Object.fromEntries(typeProperties.map(([property]) => [property, declaration(stylesheet, selector, property)]))
+
+/**
+ * Whether a component stylesheet leaves the state layer to `ui/stateLayer.css`: it declares no `:hover` or `:active` rule,
+ * no `background-image`, and no `background` shorthand in an `[aria-pressed]` rule, which would reset the layer's
+ * `background-image` on a selected control.
+ */
+export function ownsNoStateLayer(stylesheet: string): boolean {
+  const css = read(stylesheet)
+  const selectedShorthand = [...css.matchAll(/([^{}]*\[aria-pressed[^{}]*){([^}]*)}/g)].some(([, , body]) =>
+    /(?:^|[;\s])background\s*:/.test(body!),
+  )
+  return !/:hover|:active|background-image/.test(css) && !selectedShorthand
+}

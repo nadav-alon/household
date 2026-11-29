@@ -1,5 +1,6 @@
 import CheckIcon from '~icons/material-symbols/check'
 import { Icon } from './Icon.tsx'
+import './stateLayer.css'
 import './SegmentedButton.css'
 
 export interface SegmentedOption<Value extends string> {
@@ -25,7 +26,7 @@ export function SegmentedButton<Value extends string>({ label, options, value, o
           <button
             key={option.value}
             type="button"
-            class="ui-segmented__option"
+            class="ui-segmented__option ui-state-layer"
             aria-pressed={selected}
             onClick={() => onChange(option.value)}
           >

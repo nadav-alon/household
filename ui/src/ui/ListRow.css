@@ -112,10 +112,7 @@
   }
 }
 
-@media (hover: hover) {
-  .ui-list-row__activate:hover,
-  .ui-list-row__label:hover:not(:has(.ui-list-row__control :disabled:not(option):not(optgroup))),
-  .ui-list-row__link:hover {
-    background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
-  }
+/* A row whose control is disabled is not interactive, so its label draws no state layer. */
+.ui-list-row__label:has(.ui-list-row__control :disabled:not(option):not(optgroup)) {
+  background-image: none;
 }

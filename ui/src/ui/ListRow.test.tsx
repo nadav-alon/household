@@ -7,9 +7,6 @@ import { declaration, mediaBlock, outsideMediaBlock, read, tokenUsage, typeDecla
 const stylesheet = 'src/ui/ListRow.css'
 const narrowBlock = () => mediaBlock(stylesheet, '(max-width: 599.98px)')
 const outsideNarrowBlock = () => outsideMediaBlock(stylesheet, '(max-width: 599.98px)')
-const hoverBlock = () => mediaBlock(stylesheet, '(hover: hover)')
-const outsideHoverBlock = () => outsideMediaBlock(stylesheet, '(hover: hover)')
-const hoverStateLayerDeclaration = 'background: color-mix\\(in srgb, var\\(--md-sys-color-on-surface\\) 8%, transparent\\)'
 
 describe('ListRow', () => {
   it('renders a native list item with headline and supporting text', () => {
@@ -102,16 +99,37 @@ describe('ListRow', () => {
     expect(read('src/ui/ListRow.css')).not.toMatch(/ui-segmented__option/)
   })
 
-  it('highlights a Settings row link on hover with an 8% on-surface state layer', () => {
-    expect(hoverBlock()).toMatch(new RegExp(`\\.ui-list-row__link:hover[^{]*{[^}]*${hoverStateLayerDeclaration}`))
+  it('gives a Settings row link the shared state layer', () => {
+    render(
+      <ul>
+        <ListRow headline="Settings" href="/settings" onFollow={() => {}} />
+      </ul>,
+    )
+    expect(screen.getByRole('link')).toHaveClass('ui-state-layer')
   })
 
-  it('highlights the label of a row with a control on hover', () => {
-    expect(hoverBlock()).toMatch(new RegExp(`\\.ui-list-row__label:hover[^{]*{[^}]*${hoverStateLayerDeclaration}`))
+  it('gives the label of a row with a control the shared state layer', () => {
+    const { container } = render(
+      <ul>
+        <ListRow headline="Milk" control={<input type="checkbox" />} />
+      </ul>,
+    )
+    expect(container.querySelector('.ui-list-row__label')).toHaveClass('ui-state-layer')
   })
 
-  it('highlights only the clickable text area of an activatable row on hover', () => {
-    expect(hoverBlock()).toMatch(new RegExp(`\\.ui-list-row__activate:hover[^{]*{[^}]*${hoverStateLayerDeclaration}`))
+  it('gives only the clickable text area of an activatable row the shared state layer', () => {
+    const { container } = render(
+      <ul>
+        <ListRow headline="Milk" onActivate={() => {}} />
+        <ListRow headline="Eggs" />
+      </ul>,
+    )
+    expect(screen.getByRole('button')).toHaveClass('ui-state-layer')
+    expect(container.querySelectorAll('.ui-state-layer')).toHaveLength(1)
+  })
+
+  it('keeps the recipe in stateLayer.css: ListRow.css has no hover or pressed rule', () => {
+    expect(read(stylesheet)).not.toMatch(/:hover|:active/)
   })
 
   it('stretches the activatable text over the row\'s full height', () => {
@@ -174,12 +192,6 @@ describe('ListRow', () => {
   it('centres the trailing slot vertically in every kind of row', () => {
     expect(declaration(stylesheet, '.ui-list-row', 'align-items')).toBe('center')
     expect(declaration(stylesheet, '.ui-list-row__link', 'align-items')).toBe('center')
-  })
-
-  it('applies no hover highlight outside the hover-capable media query, nor to a plain row', () => {
-    expect(outsideHoverBlock()).not.toMatch(/:hover/)
-    const hovered = [...hoverBlock().matchAll(/([^{}]+){/g)].flatMap((m) => m[1].split(',').map((selector) => selector.trim()))
-    expect(hovered.toSorted()).toEqual(['.ui-list-row__activate:hover', `.ui-list-row__label:hover:not(${disabledControl})`, '.ui-list-row__link:hover'])
   })
 
   it('is styled only from defined tokens', () => {
@@ -284,9 +296,8 @@ describe('ListRow with a disabled control', () => {
     expect(declaration(stylesheet, selector, 'color')).toBe(onSurface38)
   })
 
-  it('shows no hover state layer', () => {
-    expect(hoverBlock()).toContain(`.ui-list-row__label:hover:not(${disabledControl}),`)
-    expect(hoverBlock()).not.toMatch(/\.ui-list-row__label:hover\s*[,{]/)
+  it('shows no state layer', () => {
+    expect(declaration(stylesheet, disabledLabel, 'background-image')).toBe('none')
   })
 
   it('scopes the treatment to the control slot, so a disabled trailing element or option leaves an enabled control alone', () => {
