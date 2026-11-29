@@ -1,5 +1,8 @@
 import { after, before, beforeEach } from "node:test";
 import { readFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { deleteApp, initializeApp } from "firebase-admin/app";
+import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import { initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
 
 /** Where a suite reads the emulator it booted in `setupRulesTestEnv()`. */
@@ -40,4 +43,14 @@ export function setupRulesTestEnv(): RulesTestEnvRef {
   });
 
   return ref;
+}
+
+/** Runs `use` against an Admin SDK Firestore on the rules emulator, on its own app that is deleted after. */
+export async function withAdminDb<T>(use: (db: Firestore) => Promise<T>): Promise<T> {
+  const app = initializeApp({ projectId: process.env.GCLOUD_PROJECT }, `admin-${randomUUID()}`);
+  try {
+    return await use(getFirestore(app));
+  } finally {
+    await deleteApp(app);
+  }
 }
