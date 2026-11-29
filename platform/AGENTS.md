@@ -30,4 +30,4 @@ Commenting `/apply-review` on a draft pull request opens a ticket asking an agen
 
 ## Rebase
 
-Commenting `/rebase` on a draft pull request opens a ticket asking an agent to rebase it, and labels the pull request `needs-rebase`. See `.github/workflows/rebase.yml`.
+Commenting `/rebase` on any open pull request that closes a ticket, draft or ready, opens a rebase ticket asking an agent to rebase it, and labels the pull request `needs-rebase`, leaving its draft state as it was. On a Dependabot pull request it instead replies `@dependabot rebase`, opening no ticket and adding no label. See `.github/workflows/rebase.yml` and `.github/workflows/scripts/rebase.sh`.
