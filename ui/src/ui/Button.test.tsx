@@ -77,6 +77,21 @@ describe('Button', () => {
     expect(outsideMediaBlock('src/ui/stateLayer.css', '(hover: hover)')).not.toMatch(/:hover/)
   })
 
+  it('shows the pressed layer at 10% of the content colour on an enabled element, after hover so it wins, and with or without hover', () => {
+    expect(outsideMediaBlock('src/ui/stateLayer.css', '(hover: hover)')).toMatch(
+      /\.ui-state-layer:active:not\(:disabled\)\s*{[^}]*linear-gradient\(color-mix\(in srgb, currentColor 10%, transparent\)/,
+    )
+    const css = read('src/ui/stateLayer.css')
+    expect(css.indexOf(':active')).toBeGreaterThan(css.indexOf(':hover'))
+  })
+
+  it('draws no state layer on a disabled Button, for any variant', () => {
+    expect(read('src/ui/stateLayer.css').match(/\.ui-state-layer:(hover|active)[^{]*/g)).toEqual([
+      '.ui-state-layer:hover:not(:disabled) ',
+      '.ui-state-layer:active:not(:disabled) ',
+    ])
+  })
+
   it('keeps the recipe in stateLayer.css: Button.css has no hover rule and sets no background-image', () => {
     expect(read('src/ui/Button.css')).not.toMatch(/:hover|background-image/)
   })
