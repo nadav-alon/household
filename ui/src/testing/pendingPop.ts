@@ -1,7 +1,6 @@
-import { runReset } from '../internal/resets.ts'
-import '../ui/pendingPop.ts'
+import { pendingBack } from '../internal/pendingBack.ts'
 
 /** Test-only: forgets a history pop that never landed. For `afterEach`. */
 export function resetPendingPop(): void {
-  runReset('pendingPop')
+  pendingBack.current = null
 }

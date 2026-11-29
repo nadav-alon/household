@@ -1,10 +1,15 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as snackbarModule from '../ui/Snackbar.tsx'
 import * as pendingPopModule from '../ui/pendingPop.ts'
 import { resetPendingPop } from './pendingPop.ts'
 import { resetSnackbar } from './snackbar.ts'
 
 describe('the test resets', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    resetPendingPop()
+  })
+
   it('are not exported by the component entry points', () => {
     expect(snackbarModule).not.toHaveProperty('resetSnackbar')
     expect(pendingPopModule).not.toHaveProperty('resetPendingPop')
@@ -26,6 +31,5 @@ describe('the test resets', () => {
     resetPendingPop()
     pendingPopModule.afterPendingPop(run)
     expect(run).toHaveBeenCalledOnce()
-    vi.restoreAllMocks()
   })
 })
