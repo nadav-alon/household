@@ -17,7 +17,7 @@ export interface DialogProps {
   onClose: () => void
   /** Extra class for the `<dialog>`, for a dialog that departs from the shared layout. */
   class?: string
-  /** Content holds edits that closing would lose: every way of closing first asks to confirm discarding them, and only calls `onClose` when confirmed. */
+  /** Content holds edits that closing would lose: every way of closing first opens a "Discard changes?" prompt, and only calls `onClose` when the user chooses Discard. */
   hasUnsavedEdits?: boolean
   /**
    * `basic` (the default) is a centred 280–560dp dialog at every width; the caller's actions dismiss it, so it has no Close icon.

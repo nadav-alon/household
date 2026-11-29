@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.29.0
+
+- A dirty `Dialog` (`hasUnsavedEdits`) no longer calls the browser's `confirm()`. Closing it with Close, Escape, a backdrop tap, browser back or a browser-forced close opens a themed `ConfirmDialog`, "Discard changes?", with "Keep editing" and "Discard". Keep editing returns to the dialog with its edits; Discard calls `onClose`. A clean dialog still closes at once.
+
 ## 0.28.0
 
 - New `ui/ConfirmDialog`: a basic dialog asking one question in place of the browser's `confirm()`. Props `open`, `title`, `supportingText`, `confirmLabel`, `cancelLabel`, `onConfirm`, `onCancel` and `destructive` (confirm in the error colour). Cancel, Escape, a backdrop tap and browser back all call `onCancel` through `Dialog`; it is declarative, so the caller sets `open`.
