@@ -1,4 +1,14 @@
-import { collection, doc, increment, writeBatch, type Firestore } from "firebase/firestore";
+import {
+  arrayRemove,
+  collection,
+  doc,
+  getDocs,
+  increment,
+  query,
+  where,
+  writeBatch,
+  type Firestore,
+} from "firebase/firestore";
 import {
   catalogueItemSchema,
   CATALOGUE_ITEMS_COLLECTION,
@@ -6,23 +16,45 @@ import {
 } from "../catalogue/catalogue-item.ts";
 import { CATEGORIES_COLLECTION } from "../catalogue/category.ts";
 import { SHOPS_COLLECTION } from "../catalogue/shop.ts";
-import { ITEMS_COLLECTION, itemId, itemSchema, type Item, type ItemId } from "../core/item.ts";
+import type { Barcode } from "../core/barcode.ts";
+import {
+  ITEMS_COLLECTION,
+  itemId,
+  itemSchema,
+  type Item,
+  type ItemId,
+} from "../core/item.ts";
 
 /** What a conversation supplies to add a CatalogueItem: the Item's own fields and its catalogue data. */
 export type NewCatalogueItem = Pick<Item, "name"> &
   Partial<Pick<Item, "state">> &
   Pick<CatalogueItem, "categoryId" | "necessity"> &
-  Partial<Pick<CatalogueItem, "shopId" | "aisleId" | "tagIds">>;
+  Partial<Pick<CatalogueItem, "shopId" | "aisleId" | "tagIds">> & {
+    /** Scanned or entered for the new Item; an Item already holding it loses it in the same batch. */
+    readonly barcode?: Barcode;
+  };
 
 /**
  * Adds a new Item and its CatalogueItem in one batch, and bumps the `referenceCount` of the
  * Category (and of the Shop override, when set) the way `firestore.rules` requires. Both documents
  * are parsed with data-platform's own schemas first; a refusal throws before anything is sent.
+ * A `barcode` the Item takes is first removed from every Item holding it, found by a query that
+ * offline reads the local cache only, so a holder not cached is not found. Nothing is awaited
+ * offline: the batch applies to the local cache at once and the returned promise settles once the
+ * server has answered.
  * Rejects with Firestore's `permission-denied` when the signed-in user is not a Member, or when the
  * Category or Shop is missing or soft-deleted. Returns the new Item's id.
  */
-export async function addCatalogueItem(db: Firestore, input: NewCatalogueItem): Promise<ItemId> {
-  const item = itemSchema.parse({ name: input.name, state: input.state ?? "enough" });
+export async function addCatalogueItem(
+  db: Firestore,
+  input: NewCatalogueItem,
+): Promise<ItemId> {
+  const item = itemSchema.parse({
+    name: input.name,
+    state: input.state ?? "enough",
+    // Optional key only when set: Firestore rejects an explicit `undefined` field.
+    ...(input.barcode !== undefined && { barcodes: [input.barcode] }),
+  });
   const catalogueItem = catalogueItemSchema.parse({
     categoryId: input.categoryId,
     necessity: input.necessity,
@@ -34,14 +66,30 @@ export async function addCatalogueItem(db: Firestore, input: NewCatalogueItem): 
   const itemRef = doc(collection(db, ITEMS_COLLECTION));
   const id = itemId(itemRef.id);
 
+  const holders =
+    input.barcode === undefined
+      ? []
+      : (
+          await getDocs(
+            query(
+              collection(db, ITEMS_COLLECTION),
+              where("barcodes", "array-contains", input.barcode),
+            ),
+          )
+        ).docs;
+
   const batch = writeBatch(db);
+  for (const holder of holders)
+    batch.update(holder.ref, { barcodes: arrayRemove(input.barcode) });
   batch.set(itemRef, item);
   batch.set(doc(db, CATALOGUE_ITEMS_COLLECTION, id), catalogueItem);
   batch.update(doc(db, CATEGORIES_COLLECTION, catalogueItem.categoryId), {
     referenceCount: increment(1),
   });
   if (catalogueItem.shopId !== undefined) {
-    batch.update(doc(db, SHOPS_COLLECTION, catalogueItem.shopId), { referenceCount: increment(1) });
+    batch.update(doc(db, SHOPS_COLLECTION, catalogueItem.shopId), {
+      referenceCount: increment(1),
+    });
   }
   await batch.commit();
   return id;

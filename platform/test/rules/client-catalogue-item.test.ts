@@ -8,8 +8,10 @@ import {
   getDoc,
   getDocFromServer,
   getDocs,
+  setDoc,
 } from "firebase/firestore";
 import { ZodError } from "zod";
+import { barcode } from "../../src/core/barcode.ts";
 import { categoryId } from "../../src/catalogue/category.ts";
 import { shopId } from "../../src/catalogue/shop.ts";
 import { addCatalogueItem } from "../../src/client/index.ts";
@@ -114,6 +116,29 @@ test("offline, addCatalogueItem queues the Item, its CatalogueItem and both coun
       (await getDocFromServer(doc(db, "shops", "grocery"))).data()?.referenceCount,
       before.shop + 1,
     );
+  } finally {
+    await close();
+  }
+});
+
+test("addCatalogueItem with a barcode held by another Item moves it in the same batch", async () => {
+  await seedLocalHousehold("owner-with-recipes");
+  const { db, close } = await signedInClient("owner@example.com");
+  try {
+    const gtin = barcode("012345678905");
+    const keep = barcode("099887766554");
+    const holder = doc(collection(db, "items"));
+    await setDoc(holder, { name: "Old rice", state: "enough", barcodes: [gtin, keep] });
+
+    const id = await addCatalogueItem(db, {
+      name: "Rice",
+      categoryId: categoryId("pantry"),
+      necessity: "important",
+      barcode: gtin,
+    });
+
+    assert.deepEqual((await getDoc(doc(db, "items", id))).data()?.barcodes, [gtin]);
+    assert.deepEqual((await getDoc(holder)).data()?.barcodes, [keep]);
   } finally {
     await close();
   }
