@@ -58,3 +58,32 @@
   height: 1.5rem;
   background: var(--md-sys-color-on-primary);
 }
+
+/* Disabled is the whole switch at 38%; the input is disabled, so it takes no clicks, and the default cursor shows. */
+.ui-switch__input:disabled {
+  cursor: default;
+}
+
+.ui-switch__input:disabled ~ .ui-switch__track {
+  opacity: 0.38;
+}
+
+.ui-switch--labelled {
+  gap: var(--md-sys-spacing-2);
+  cursor: pointer;
+}
+
+.ui-switch--labelled:has(.ui-switch__input:disabled) {
+  cursor: default;
+}
+
+.ui-switch--labelled:has(.ui-switch__input:disabled) .ui-switch__label {
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+}
+
+.ui-switch__label {
+  font-size: var(--md-sys-typescale-body-large-size);
+  line-height: var(--md-sys-typescale-body-large-line-height);
+  font-weight: var(--md-sys-typescale-body-large-weight);
+  letter-spacing: var(--md-sys-typescale-body-large-tracking);
+}

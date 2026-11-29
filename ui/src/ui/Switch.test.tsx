@@ -65,3 +65,24 @@ describe('Switch geometry', () => {
     expect(undefinedTokens).toEqual([])
   })
 })
+
+describe('Switch disabled', () => {
+  it('is inert: a click neither toggles it nor calls onChange', () => {
+    const onChange = vi.fn()
+    render(<Switch label="Sync" disabled onChange={onChange} />)
+
+    fireEvent.click(screen.getByText('Sync'))
+
+    expect(screen.getByRole('switch')).not.toBeChecked()
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('draws the track at 38% and the label in on-surface at 38%, with the default cursor', () => {
+    expect(declaration(stylesheet, '.ui-switch__input:disabled ~ .ui-switch__track', 'opacity')).toBe('0.38')
+    expect(declaration(stylesheet, '.ui-switch--labelled:has(.ui-switch__input:disabled) .ui-switch__label', 'color')).toBe(
+      'color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent)',
+    )
+    expect(declaration(stylesheet, '.ui-switch__input:disabled', 'cursor')).toBe('default')
+    expect(declaration(stylesheet, '.ui-switch--labelled:has(.ui-switch__input:disabled)', 'cursor')).toBe('default')
+  })
+})
