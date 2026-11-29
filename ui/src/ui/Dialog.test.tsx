@@ -316,29 +316,24 @@ describe('Dialog', () => {
       )
     })
 
-    it('asks to close from Close the way Escape does, confirming a discard first', () => {
+    it('asks to close from Close the way Escape does: the discard prompt opens, and Discard closes', () => {
       stubViewport(412)
-      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
       const onClose = vi.fn()
       renderFullScreen(onClose, true)
       fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-      expect(confirmSpy).toHaveBeenCalledOnce()
+      expect(screen.getByRole('dialog', { name: 'Discard changes?' })).toBeInTheDocument()
       expect(onClose).not.toHaveBeenCalled()
-      confirmSpy.mockReturnValue(true)
-      fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
       expect(onClose).toHaveBeenCalledOnce()
-      confirmSpy.mockRestore()
     })
 
-    it('closes at once from Close when not holding unsaved edits, without confirming', () => {
+    it('closes at once from Close when not holding unsaved edits, without a prompt', () => {
       stubViewport(412)
-      const confirmSpy = vi.spyOn(window, 'confirm')
       const onClose = vi.fn()
       renderFullScreen(onClose)
       fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-      expect(confirmSpy).not.toHaveBeenCalled()
+      expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument()
       expect(onClose).toHaveBeenCalledOnce()
-      confirmSpy.mockRestore()
     })
 
     it('hides the main part of a DialogActions row below 600px and keeps the destructive action', () => {
@@ -395,26 +390,28 @@ describe('Dialog', () => {
     }
 
     for (const [name, close] of Object.entries(closers)) {
-      it(`asks to confirm before ${name} closes it, and stays open untouched when declined`, () => {
-        const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+      it(`opens the discard prompt on ${name} instead of closing, and Keep editing returns to the untouched edits`, () => {
         const onClose = vi.fn()
         renderDirty(onClose)
         close()
-        expect(confirmSpy).toHaveBeenCalledOnce()
+        const prompt = screen.getByRole('dialog', { name: 'Discard changes?' })
+        expect(prompt).toHaveAttribute('open')
+        expect(onClose).not.toHaveBeenCalled()
+        fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+        expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument()
         expect(onClose).not.toHaveBeenCalled()
         expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('typed')
       })
 
-      it(`closes on ${name} once the discard is confirmed`, () => {
-        vi.spyOn(window, 'confirm').mockReturnValue(true)
+      it(`closes on ${name} once Discard is chosen`, () => {
         const onClose = vi.fn()
         renderDirty(onClose)
         close()
+        fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
         expect(onClose).toHaveBeenCalledOnce()
       })
 
       it(`closes at once on ${name} when not holding unsaved edits`, () => {
-        const confirmSpy = vi.spyOn(window, 'confirm')
         const onClose = vi.fn()
         render(
           <Dialog open title="New item" onClose={onClose}>
@@ -422,7 +419,7 @@ describe('Dialog', () => {
           </Dialog>,
         )
         close()
-        expect(confirmSpy).not.toHaveBeenCalled()
+        expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument()
         expect(onClose).toHaveBeenCalledOnce()
       })
     }
