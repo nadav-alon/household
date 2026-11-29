@@ -66,6 +66,59 @@ describe('UpdateNotice', () => {
     expect(screen.getByText('A new version is available.')).toBeInTheDocument()
   })
 
+  it('announces an update that follows the first claim of an uncontrolled page', () => {
+    const container = new EventTarget() as EventTarget & { controller: unknown }
+    container.controller = null
+    vi.stubGlobal('navigator', { serviceWorker: container })
+    render(<UpdateNotice />)
+    startWatch()
+    act(() => {
+      container.dispatchEvent(new Event('controllerchange'))
+    })
+    expect(screen.queryByText('A new version is available.')).toBeNull()
+    act(() => {
+      container.dispatchEvent(new Event('controllerchange'))
+    })
+    expect(screen.getByText('A new version is available.')).toBeInTheDocument()
+  })
+
+  it('announces one build once, even when it is both waiting and taking over', () => {
+    const container = new EventTarget() as EventTarget & { controller: unknown }
+    container.controller = {}
+    vi.stubGlobal('navigator', { serviceWorker: container })
+    render(<UpdateNotice />)
+    const newerBuild = startWatch()
+    newerBuild()
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+    act(() => {
+      container.dispatchEvent(new Event('controllerchange'))
+    })
+    expect(screen.queryByText('A new version is available.')).toBeNull()
+  })
+
+  it("activates the waiting build through the app's updater on Reload", () => {
+    const reload = vi.fn()
+    vi.stubGlobal('location', { ...window.location, reload })
+    const updateSW = vi.fn()
+    let onNeedRefresh = () => {}
+    startUpdateWatch((options) => {
+      onNeedRefresh = options.onNeedRefresh ?? onNeedRefresh
+      return updateSW
+    })
+    render(<UpdateNotice />)
+    act(() => onNeedRefresh())
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
+    expect(updateSW).toHaveBeenCalledWith(true)
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('registers the worker once however often the watch is started', () => {
+    const registerSW = vi.fn()
+    startUpdateWatch(registerSW)
+    startUpdateWatch(registerSW)
+    expect(registerSW).toHaveBeenCalledOnce()
+  })
+
   it('does not announce the first worker taking control of an uncontrolled page', () => {
     const container = new EventTarget() as EventTarget & { controller: unknown }
     container.controller = null

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 import { AlertBanner } from './AlertBanner.tsx'
-import { watchUpdates } from './updates.ts'
+import { reloadToUpdate, watchUpdates } from './updates.ts'
 
 /**
  * Tells the Member a newer build has taken over, with Reload and Dismiss. Mount it once, app-wide, and call
@@ -17,7 +17,7 @@ export function UpdateNotice() {
     <AlertBanner
       tone="advisory"
       message="A new version is available."
-      action={{ label: 'Reload', onAction: () => window.location.reload() }}
+      action={{ label: 'Reload', onAction: reloadToUpdate }}
       onDismiss={() => setDismissed(announcement)}
     />
   )
