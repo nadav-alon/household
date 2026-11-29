@@ -26,6 +26,12 @@ export type PlatformCheck = "ok" | "outdated" | "appOutdated" | "missing";
 export const PLATFORM_VERSION = semver(packageJson.version);
 
 /**
+ * The oldest platform version an app may be built against, written to `meta/platform` by deploy.
+ * Raised by hand when a release breaks apps built against an older one (`RELEASING.md`).
+ */
+export const MIN_APP_VERSION = semver("0.31.0");
+
+/**
  * Compares a deployed `meta/platform` version against the version an app requires, and `required`
  * against the deploy's `minAppVersion` when it has one.
  */

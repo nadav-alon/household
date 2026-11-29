@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import packageJson from "../../package.json" with { type: "json" };
-import { PLATFORM_VERSION, PLATFORM_DOC_PATH, checkPlatform, platformMetaSchema } from "./platform.ts";
+import { MIN_APP_VERSION, PLATFORM_VERSION, PLATFORM_DOC_PATH, checkPlatform, platformMetaSchema } from "./platform.ts";
 import { semver, semverMajor, semverMinor } from "./semver.ts";
 
 test("doc path", () => {
@@ -108,4 +108,8 @@ test("checkPlatform: a platform too old for the app reads outdated before appOut
 
 test("checkPlatform: missing wins over minAppVersion", () => {
   assert.equal(checkPlatform(undefined, semver("0.1.0"), semver("0.4.0")), "missing");
+});
+
+test("MIN_APP_VERSION: never above this build's own PLATFORM_VERSION, so the build passes its own gate", () => {
+  assert.equal(checkPlatform(PLATFORM_VERSION, PLATFORM_VERSION, MIN_APP_VERSION), "ok");
 });
