@@ -28,9 +28,9 @@ describe('Fab', () => {
 
   it('keeps the phone offset and, from 600px, insets from the content column rather than the viewport edge', () => {
     const css = read('src/ui/Fab.css').replace(/\s+/g, ' ')
-    expect(css).toContain('z-index: 1; right: var(--md-sys-spacing-4);')
+    expect(css).toContain('z-index: 1; inset-inline-end: var(--md-sys-spacing-4);')
     expect(css).toContain(
-      'right: max( var(--md-sys-spacing-4), calc((100% - var(--shell-rail-width) - var(--shell-content-width)) / 2 + var(--md-sys-spacing-4)) );',
+      'inset-inline-end: max( var(--md-sys-spacing-4), calc((100% - var(--shell-rail-width) - var(--shell-content-width)) / 2 + var(--md-sys-spacing-4)) );',
     )
   })
 })
