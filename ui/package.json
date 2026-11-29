@@ -20,7 +20,9 @@
     "./ui/*.css": "./src/ui/*.css",
     "./shell/*.tsx": "./src/shell/*.tsx",
     "./shell/*.css": "./src/shell/*.css",
-    "./testing/*.ts": "./src/testing/*.ts"
+    "./testing/dialog.ts": "./src/testing/dialog.ts",
+    "./testing/snackbar.ts": "./src/testing/snackbar.ts",
+    "./testing/pendingPop.ts": "./src/testing/pendingPop.ts"
   },
   "bin": {
     "household-theme": "./scripts/household-theme.js"
@@ -39,6 +41,14 @@
     "unplugin-icons": "^24.0.0",
     "vite": "^8.3.1",
     "vitest": "^5.0.2"
+  },
+  "peerDependenciesMeta": {
+    "@testing-library/preact": {
+      "optional": true
+    },
+    "vitest": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@iconify-json/material-symbols": "^1.2.93",
