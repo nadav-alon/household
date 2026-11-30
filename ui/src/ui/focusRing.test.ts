@@ -1,12 +1,12 @@
 import { readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { declaration, read } from '../testing/css.ts'
+import { declaration, escape, read } from '../testing/css.ts'
 
 const primitiveStylesheets = readdirSync('src/ui').filter((name) => /^[A-Z]\w*\.css$/.test(name))
 
 const exemptions = [
-  { name: 'SearchBar.css', selector: '.ui-search-bar__input:focus-visible', rule: /\.ui-search-bar__input:focus-visible\s*{[^}]*}/ },
-  { name: 'Field.css', selector: '.ui-field__control:focus-visible', rule: /\.ui-field__control:focus-visible\s*{[^}]*}/ },
+  { name: 'SearchBar.css', selector: '.ui-search-bar__input:focus-visible' },
+  { name: 'Field.css', selector: '.ui-field__control:focus-visible' },
 ]
 
 /**
@@ -16,7 +16,7 @@ const exemptions = [
 const withoutExemptions = (name: string, css: string) =>
   exemptions
     .filter((exemption) => exemption.name === name && declaration(`src/ui/${name}`, exemption.selector, 'outline') === 'none')
-    .reduce((rest, exemption) => rest.replace(exemption.rule, ''), css)
+    .reduce((rest, exemption) => rest.replace(new RegExp(`${escape(exemption.selector)}\s*{[^}]*}`), ''), css)
 
 describe('focus ring', () => {
   it('is drawn by one global :focus-visible rule that covers every native control', () => {
