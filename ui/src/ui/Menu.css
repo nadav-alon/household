@@ -3,9 +3,46 @@
   display: inline-block;
 }
 
+/* Drawn over the content: out of flow, so opening it moves nothing else. */
 .ui-menu {
   position: absolute;
   inset-block-start: 100%;
   inset-inline-start: 0;
   z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-width: 7rem;
+  max-width: 17.5rem;
+  padding-block: var(--md-sys-spacing-2);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  background-color: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+  box-shadow: var(--md-sys-elevation-level2);
+}
+
+.ui-menu__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-spacing-3);
+  box-sizing: border-box;
+  height: 3rem;
+  padding-inline: var(--md-sys-spacing-3);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line-height);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+}
+
+/* An unselected choice keeps the room a selected one's check takes, so labels line up. */
+.ui-menu__item[role='menuitemradio'][aria-checked='false'] {
+  padding-inline-start: calc(var(--md-sys-spacing-3) + 1.125rem + var(--md-sys-spacing-3));
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/preact'
 import { Menu, type MenuItem } from './Menu.tsx'
+import { declaration, ownsNoStateLayer, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
 const noop = () => {}
 const recipes = [
@@ -127,5 +128,39 @@ describe('Menu', () => {
 
     expect(screen.getByRole('menuitemradio', { name: 'Tomato jam', checked: true })).toBeInTheDocument()
     expect(screen.getByRole('menuitemradio', { name: 'Pesto', checked: false })).toBeInTheDocument()
+  })
+})
+
+const stylesheet = 'src/ui/Menu.css'
+
+describe('Menu surface', () => {
+  it('floats over the content, anchored to its trigger, out of the page flow', () => {
+    expect(declaration(stylesheet, '.ui-menu-anchor', 'position')).toBe('relative')
+    expect(declaration(stylesheet, '.ui-menu', 'position')).toBe('absolute')
+    expect(declaration(stylesheet, '.ui-menu', 'inset-block-start')).toBe('100%')
+  })
+
+  it('is surface-container with level 2 elevation and 4dp corners', () => {
+    expect(declaration(stylesheet, '.ui-menu', 'background-color')).toBe('var(--md-sys-color-surface-container)')
+    expect(declaration(stylesheet, '.ui-menu', 'box-shadow')).toBe('var(--md-sys-elevation-level2)')
+    expect(declaration(stylesheet, '.ui-menu', 'border-radius')).toBe('var(--md-sys-shape-corner-extra-small)')
+  })
+
+  it('has items 48dp tall, set in label-large', () => {
+    expect(declaration(stylesheet, '.ui-menu__item', 'height')).toBe('3rem')
+    expect(typeDeclarations(stylesheet, '.ui-menu__item')).toEqual(typeRoleDeclarations('label-large'))
+  })
+
+  it('shows the shared state layer on its items', () => {
+    renderMenu()
+    fireEvent.click(screen.getByRole('button', { name: 'Recipe' }))
+    for (const item of screen.getAllByRole('menuitem')) expect(item).toHaveClass('ui-state-layer')
+    expect(ownsNoStateLayer(stylesheet)).toBe(true)
+  })
+
+  it('is styled only from defined tokens', () => {
+    const { used, undefinedTokens } = tokenUsage(stylesheet)
+    expect(used.length).toBeGreaterThan(0)
+    expect(undefinedTokens).toEqual([])
   })
 })
