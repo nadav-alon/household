@@ -13,6 +13,8 @@ let hadController = false
 /** Whether a newer build is waiting, announced by `onNeedRefresh` and not yet taken over. */
 let waiting = false
 let updateSW: unknown
+/** Whether the Member has pressed Reload, so the plugin's reload request is one they asked for. */
+let reloadRequested = false
 let container: ServiceWorkerContainer | undefined
 
 function announce(): void {
@@ -23,6 +25,11 @@ function announce(): void {
 function onNeedRefresh(): void {
   waiting = true
   announce()
+}
+
+/** The plugin asks for a reload when a build takes over: only honoured once the Member has pressed Reload. */
+function onNeedReload(): void {
+  if (reloadRequested) window.location.reload()
 }
 
 function onControllerChange(): void {
@@ -47,15 +54,17 @@ export function startUpdateWatch(registerSW: RegisterSW): void {
   container = navigator.serviceWorker
   hadController = !!container?.controller
   container?.addEventListener('controllerchange', onControllerChange)
-  // The plugin force-reloads the page when a newer build activates in `autoUpdate` mode unless it is given an
-  // `onNeedReload`; a no-op one leaves the reload to the Member, through the notice.
-  updateSW = registerSW({ onNeedRefresh, onNeedReload: () => {} })
+  // The plugin reloads the page when a build takes over (`autoUpdate` on its own, prompt mode after `updateSW(true)`)
+  // unless it is given an `onNeedReload`; ours stays quiet until the Member has pressed Reload, so the notice shows first.
+  updateSW = registerSW({ onNeedRefresh, onNeedReload })
 }
 
 /** Activates the waiting build and reloads, or just reloads when no build is waiting (it has already taken over). */
 export function reloadToUpdate(): void {
-  if (waiting && typeof updateSW === 'function') void updateSW(true)
-  else window.location.reload()
+  if (waiting && typeof updateSW === 'function') {
+    reloadRequested = true
+    void updateSW(true)
+  } else window.location.reload()
 }
 
 /** Notifies `listener` immediately, then on every announcement, with the running count. Returns the unsubscribe function. */
@@ -75,6 +84,7 @@ export function resetUpdateWatch(): void {
   hadController = false
   waiting = false
   updateSW = undefined
+  reloadRequested = false
   announcements = 0
   for (const listener of listeners) listener(announcements)
 }
