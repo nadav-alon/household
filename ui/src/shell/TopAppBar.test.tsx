@@ -139,7 +139,7 @@ describe('TopAppBar on scroll', () => {
 
   const original = Object.getOwnPropertyDescriptor(window, 'scrollY')
 
-  function scrollTo(y: number) {
+  function setPageScroll(y: number) {
     Object.defineProperty(window, 'scrollY', { value: y, configurable: true })
     act(() => {
       fireEvent.scroll(window)
@@ -160,14 +160,14 @@ describe('TopAppBar on scroll', () => {
     render(<TopAppBar title="Items" />)
     const banner = screen.getByRole('banner')
     expect(banner).not.toHaveAttribute('data-scrolled')
-    scrollTo(21)
+    setPageScroll(21)
     expect(banner).toHaveAttribute('data-scrolled')
-    scrollTo(0)
+    setPageScroll(0)
     expect(banner).not.toHaveAttribute('data-scrolled')
   })
 
   it('is marked scrolled on first render when the page already is', () => {
-    scrollTo(40)
+    setPageScroll(40)
     render(<TopAppBar title="Items" />)
     expect(screen.getByRole('banner')).toHaveAttribute('data-scrolled')
   })
