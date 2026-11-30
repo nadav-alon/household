@@ -10,6 +10,11 @@
   color: var(--md-sys-color-on-surface);
 }
 
+.ui-search-bar:has(.ui-search-bar__input:focus-visible) {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
 .ui-search-bar__icon {
   display: inline-flex;
   color: var(--md-sys-color-on-surface-variant);
@@ -27,6 +32,10 @@
   font-weight: var(--md-sys-typescale-body-large-weight);
   letter-spacing: var(--md-sys-typescale-body-large-tracking);
   appearance: none;
+}
+
+.ui-search-bar__input:focus-visible {
+  outline: none;
 }
 
 .ui-search-bar__input::placeholder {
