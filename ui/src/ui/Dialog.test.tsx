@@ -457,6 +457,7 @@ describe('Dialog', () => {
         close()
         const prompt = screen.getByRole('dialog', { name: 'Discard changes?' })
         expect(prompt).toHaveAttribute('open')
+        expect(prompt).toHaveAccessibleDescription('Your unsaved changes will be lost.')
         expect(onClose).not.toHaveBeenCalled()
         await keepEditingAndSettle()
         expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument()

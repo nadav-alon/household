@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `ui/ConfirmDialog` is now described by its supporting text: the `<dialog>` carries `aria-describedby` pointing at that line, so a screen reader announces it after the title. `supportingText` is now optional; without it there is no description. `ui/Dialog` takes `describedBy`, the id of an element inside it that describes it.
+
 ## 0.30.0
 
 - `Dialog`'s `children` may be a function of a guarded close, for an app's Cancel action: `<Dialog ...>{(close) => <DialogActions>...<button onClick={close}>Cancel</button></DialogActions>}</Dialog>`. It goes through the same step as Escape: with `hasUnsavedEdits` it opens "Discard changes?" (Keep editing stays, Discard calls `onClose` once), otherwise it calls `onClose` at once. A Cancel wired straight to `onClose` skips the guard.
