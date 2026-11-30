@@ -28,6 +28,7 @@
 }
 
 .ui-filter-chip[aria-pressed='true'] {
+  border-color: transparent;
   background-color: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
   gap: var(--md-sys-spacing-2);
