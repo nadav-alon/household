@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `shell/TopAppBar` takes the `surface-container` colour while the page is scrolled away from the top, and returns to `surface` at the top, with no shadow in either state. The bar carries `data-scrolled` while scrolled. Apps change nothing.
+- `shell/TopAppBar` takes the `surface-container` colour while the page is scrolled away from the top, and returns to `surface` at the top, with no shadow in either state. Apps change nothing.
 
 ## 0.32.0
 
