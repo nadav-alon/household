@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Hct, argbFromHex } from '@material/material-color-utilities'
-import { type ColourRoleName, type HexColour, hexColour, colourRoleHex, colourRoleNames, colourRoleProperty, colourRolesCss, seedColour } from './colourRoles.ts'
+import { type ColourRoleName, type HexColour, colourRoleHex, colourRoleNames, colourRoleProperty, colourRolesCss, seedColour } from './colourRoles.ts'
 
 const seed = seedColour('#e8590c')
 
@@ -57,9 +57,11 @@ describe('colourRolesCss', () => {
     }
   })
 
-  it('derives the roles with SchemeFidelity, keeping the seed hue in the containers', () => {
-    expect(light).toContain('--md-sys-color-primary-container: #cb4a00;')
-    expect(dark).toContain('--md-sys-color-primary-container: #f56218;')
+  it('makes the containers pale: tone 90 in light, tone 30 in dark', () => {
+    expect(light).toContain('--md-sys-color-primary-container: #ffdbce;')
+    expect(light).toContain('--md-sys-color-secondary-container: #ffdbce;')
+    expect(dark).toContain('--md-sys-color-primary-container: #7f2b00;')
+    expect(dark).toContain('--md-sys-color-secondary-container: #773211;')
   })
 
   it('rejects a seed that is not #rrggbb', () => {
@@ -122,24 +124,26 @@ describe('on-container contrast', () => {
   const seeds = ['#2f9e44', '#e8590c'].map(seedColour)
   const modes = ['light', 'dark'] as const
 
-  it('gives on-secondary-container at least 7:1 on secondary-container', () => {
+  it('gives each on-container colour at least 7:1 on its container', () => {
     for (const seed of seeds) {
       for (const mode of modes) {
-        expect(contrast(colourRoleHex(seed, 'secondaryContainer', mode), colourRoleHex(seed, 'onSecondaryContainer', mode)), `${seed} ${mode}`)
-          .toBeGreaterThanOrEqual(7)
+        for (const [container, on] of [['primaryContainer', 'onPrimaryContainer'], ['secondaryContainer', 'onSecondaryContainer'], ['tertiaryContainer', 'onTertiaryContainer']] as const) {
+          expect(contrast(colourRoleHex(seed, container, mode), colourRoleHex(seed, on, mode)), `${seed} ${mode} ${on}`)
+            .toBeGreaterThanOrEqual(7)
+        }
       }
     }
   })
 
-  it('keeps primary and the containers seed-faithful', () => {
+  it('keeps primary seed-faithful and the containers pale tones of their palettes', () => {
     const pinned = {
       '#2f9e44': {
-        light: ['#006b23', '#098730', '#beebba', '#c44971'],
-        dark: ['#71dd7a', '#37a54a', '#2b512d', '#e7648d'],
+        light: ['#006b23', '#8dfa94', '#c1eebd', '#ffd9e0'],
+        dark: ['#71dd7a', '#005319', '#294f2b', '#871844'],
       },
       '#e8590c': {
-        light: ['#a23a00', '#cb4a00', '#fd9a72', '#0076d2'],
-        dark: ['#ffb598', '#f56218', '#7a3414', '#2192fd'],
+        light: ['#a23a00', '#ffdbce', '#ffdbce', '#d4e3ff'],
+        dark: ['#ffb598', '#7f2b00', '#773211', '#004883'],
       },
     } as const
     const roles = ['primary', 'primaryContainer', 'secondaryContainer', 'tertiaryContainer'] as const
@@ -151,18 +155,24 @@ describe('on-container contrast', () => {
   })
 })
 
-describe('on-primary-container and on-tertiary-container', () => {
-  const seeds = ['#2f9e44', '#e8590c'].map(seedColour)
+describe('container tones', () => {
+  const tone = (hex: HexColour) => Math.round(Hct.fromInt(argbFromHex(hex)).tone)
 
-  it('is white or black, whichever contrasts more, and reaches 4.5:1', () => {
-    for (const seed of seeds) {
-      for (const mode of ['light', 'dark'] as const) {
-        for (const [container, on] of [['primaryContainer', 'onPrimaryContainer'], ['tertiaryContainer', 'onTertiaryContainer']] as const) {
-          const surface = colourRoleHex(seed, container, mode)
-          const best = contrast(surface, hexColour('#ffffff')) >= contrast(surface, hexColour('#000000')) ? '#ffffff' : '#000000'
-          const text = colourRoleHex(seed, on, mode)
-          expect(text, `${seed} ${mode} ${on}`).toBe(best)
-          expect(contrast(surface, text), `${seed} ${mode} ${on}`).toBeGreaterThanOrEqual(4.5)
+  it('puts primary, secondary and tertiary containers at tone 90 in light and tone 30 in dark', () => {
+    for (const seed of ['#2f9e44', '#e8590c'].map(seedColour)) {
+      for (const role of ['primaryContainer', 'secondaryContainer', 'tertiaryContainer'] as const) {
+        expect(tone(colourRoleHex(seed, role, 'light')), `${seed} light ${role}`).toBe(90)
+        expect(tone(colourRoleHex(seed, role, 'dark')), `${seed} dark ${role}`).toBe(30)
+      }
+    }
+  })
+
+  it('keeps error and warning containers distinct from the generated containers', () => {
+    const seed = seedColour('#e8590c')
+    for (const mode of ['light', 'dark'] as const) {
+      for (const fixed of ['errorContainer', 'warningContainer'] as const) {
+        for (const container of ['primaryContainer', 'secondaryContainer', 'tertiaryContainer'] as const) {
+          expect(colourRoleHex(seed, fixed, mode), `${mode} ${fixed} vs ${container}`).not.toBe(colourRoleHex(seed, container, mode))
         }
       }
     }

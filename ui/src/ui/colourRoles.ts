@@ -107,7 +107,7 @@ function contrastRatio(a: number, b: number): number {
   return (hi + 0.05) / (lo + 0.05)
 }
 
-/** The contrast generated secondary on-container text reaches on its container (WCAG AAA). */
+/** The contrast generated on-container text reaches on its container (WCAG AAA). */
 const onContainerContrast = 7
 
 /** The tone of `palette` nearest `container` that reaches `onContainerContrast` on it: darker in light, lighter in dark. */
@@ -120,14 +120,31 @@ function onContainerArgb(palette: TonalPalette, container: number, mode: ColourM
   return palette.tone(mode === 'light' ? 0 : 100)
 }
 
-/** Roles whose container is mid-tone, so 7:1 is out of reach: their text is the white or black that contrasts more. */
-const bestOfWhiteOrBlack = {
+/** The tone every primary, secondary and tertiary container takes: pale in light, deep in dark, so containers sit quietly beside the saturated `primary`. */
+const containerTones = { light: 90, dark: 30 } as const
+
+const containerPalettes = {
+  primaryContainer: 'primaryPalette',
+  secondaryContainer: 'secondaryPalette',
+  tertiaryContainer: 'tertiaryPalette',
+} as const
+
+const onContainerRoles = {
   onPrimaryContainer: 'primaryContainer',
+  onSecondaryContainer: 'secondaryContainer',
   onTertiaryContainer: 'tertiaryContainer',
 } as const
 
-function isBestOfWhiteOrBlackRole(role: ColourRoleName): role is keyof typeof bestOfWhiteOrBlack {
-  return role in bestOfWhiteOrBlack
+function isContainerRole(role: ColourRoleName): role is keyof typeof containerPalettes {
+  return role in containerPalettes
+}
+
+function isOnContainerRole(role: ColourRoleName): role is keyof typeof onContainerRoles {
+  return role in onContainerRoles
+}
+
+function containerArgb(derived: SchemeFidelity, role: keyof typeof containerPalettes, mode: ColourMode): number {
+  return derived[containerPalettes[role]].tone(containerTones[mode])
 }
 
 /** M3's fixed hue for error. */
@@ -172,15 +189,10 @@ function roleHex(derived: SchemeFidelity, role: ColourRoleName, mode: ColourMode
     const argb = palette ? palette.tone(MaterialDynamicColors[role].tone(derived)) : MaterialDynamicColors[role].getArgb(derived)
     return hexColour(hexFromArgb(argb))
   }
-  if (isBestOfWhiteOrBlackRole(role)) {
-    const container = MaterialDynamicColors[bestOfWhiteOrBlack[role]].getArgb(derived)
-    const white = 0xffffffff
-    const black = 0xff000000
-    return hexColour(hexFromArgb(contrastRatio(white, container) >= contrastRatio(black, container) ? white : black))
-  }
-  if (role === 'onSecondaryContainer') {
-    const container = MaterialDynamicColors.secondaryContainer.getArgb(derived)
-    return hexColour(hexFromArgb(onContainerArgb(derived.secondaryPalette, container, mode)))
+  if (isContainerRole(role)) return hexColour(hexFromArgb(containerArgb(derived, role, mode)))
+  if (isOnContainerRole(role)) {
+    const container = onContainerRoles[role]
+    return hexColour(hexFromArgb(onContainerArgb(derived[containerPalettes[container]], containerArgb(derived, container, mode), mode)))
   }
   if (isWarningRole(role)) {
     return hexColour(hexFromArgb(warningPalette.tone(warningTones[role][mode])))
