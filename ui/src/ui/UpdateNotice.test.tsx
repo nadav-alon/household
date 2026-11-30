@@ -96,6 +96,29 @@ describe('UpdateNotice', () => {
     expect(screen.queryByText('A new version is available.')).toBeNull()
   })
 
+  it('shows the notice without reloading when an auto-update takes over, and reloads on Reload', () => {
+    const reload = vi.fn()
+    vi.stubGlobal('location', { ...window.location, reload })
+    const container = new EventTarget() as EventTarget & { controller: unknown }
+    container.controller = {}
+    vi.stubGlobal('navigator', { serviceWorker: container })
+    // Like vite-plugin-pwa in autoUpdate mode: a newer build activating reloads unless `onNeedReload` is passed.
+    startUpdateWatch((options) => {
+      container.addEventListener('controllerchange', () => {
+        if (options.onNeedReload) options.onNeedReload()
+        else window.location.reload()
+      })
+    })
+    render(<UpdateNotice />)
+    act(() => {
+      container.dispatchEvent(new Event('controllerchange'))
+    })
+    expect(screen.getByText('A new version is available.')).toBeInTheDocument()
+    expect(reload).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
+    expect(reload).toHaveBeenCalledOnce()
+  })
+
   it("activates the waiting build through the app's updater on Reload", () => {
     const reload = vi.fn()
     vi.stubGlobal('location', { ...window.location, reload })

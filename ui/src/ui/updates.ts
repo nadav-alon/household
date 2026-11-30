@@ -1,5 +1,5 @@
 /** The slice of a PWA plugin's `registerSW` the watch needs; the app passes its own, so the kit does not depend on the PWA plugin. It may return the plugin's `updateSW`, which the watch uses to activate a waiting build. */
-export type RegisterSW = (options: { onNeedRefresh?: () => void }) => unknown
+export type RegisterSW = (options: { onNeedRefresh?: () => void; onNeedReload?: () => void }) => unknown
 
 type Listener = (announcement: number) => void
 
@@ -47,7 +47,9 @@ export function startUpdateWatch(registerSW: RegisterSW): void {
   container = navigator.serviceWorker
   hadController = !!container?.controller
   container?.addEventListener('controllerchange', onControllerChange)
-  updateSW = registerSW({ onNeedRefresh })
+  // The plugin force-reloads the page when a newer build activates in `autoUpdate` mode unless it is given an
+  // `onNeedReload`; a no-op one leaves the reload to the Member, through the notice.
+  updateSW = registerSW({ onNeedRefresh, onNeedReload: () => {} })
 }
 
 /** Activates the waiting build and reloads, or just reloads when no build is waiting (it has already taken over). */

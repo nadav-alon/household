@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `startUpdateWatch` now passes a no-op `onNeedReload` to `registerSW`, and `RegisterSW` accepts it. With vite-plugin-pwa's `autoUpdate`, a newer build taking over no longer force-reloads the page, so `UpdateNotice` shows and Reload does the reload.
 - `ui/Switch` now shows a 40dp state layer centred on the handle: 8% on hover, 10% on keyboard focus and on press, in on-surface (primary when on), and the handle grows to 28dp while pressed. A disabled switch shows none.
 - New `npm run gallery` (repo only, not shipped): builds and serves a page rendering every component in its states, light and dark. A test fails when an exported component is missing from it.
 - **Breaking:** `resetSnackbar` is no longer exported by `ui/Snackbar`, nor `resetPendingPop` by `ui/pendingPop`. Import them from the new test helpers: `household-ui/testing/snackbar.ts` and `household-ui/testing/pendingPop.ts`.
