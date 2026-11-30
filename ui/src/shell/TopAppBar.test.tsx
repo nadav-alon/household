@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/preact'
+import { afterEach, describe, expect, it } from 'vitest'
+import { act, fireEvent, render, screen, within } from '@testing-library/preact'
 import { TopAppBar, TopAppBarActions, TopAppBarBack, TopAppBarNavigation } from './TopAppBar.tsx'
 import { declaration, read, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
@@ -130,5 +130,45 @@ describe('TopAppBarBack', () => {
 
   it('mirrors the arrow under rtl', () => {
     expect(declaration('src/shell/TopAppBar.css', '.shell-top-bar__navigation [data-top-bar-back]:dir(rtl) svg', 'transform')).toBe('scaleX(-1)')
+  })
+})
+
+describe('TopAppBar on scroll', () => {
+  const css = 'src/shell/TopAppBar.css'
+  const scrolled = '.shell-top-bar[data-scrolled]'
+
+  function scrollTo(y: number) {
+    Object.defineProperty(window, 'scrollY', { value: y, configurable: true })
+    act(() => {
+      fireEvent.scroll(window)
+    })
+  }
+
+  afterEach(() => scrollTo(0))
+
+  it('is surface at the top of the page and surface-container once scrolled away from it', () => {
+    expect(declaration(css, '.shell-top-bar', 'background')).toBe('var(--md-sys-color-surface)')
+    expect(declaration(css, scrolled, 'background')).toBe('var(--md-sys-color-surface-container)')
+  })
+
+  it('marks the bar scrolled while the page is scrolled, and unmarks it back at the top', () => {
+    render(<TopAppBar title="Items" />)
+    const banner = screen.getByRole('banner')
+    expect(banner).not.toHaveAttribute('data-scrolled')
+    scrollTo(21)
+    expect(banner).toHaveAttribute('data-scrolled')
+    scrollTo(0)
+    expect(banner).not.toHaveAttribute('data-scrolled')
+  })
+
+  it('is marked scrolled on first render when the page already is', () => {
+    scrollTo(40)
+    render(<TopAppBar title="Items" />)
+    expect(screen.getByRole('banner')).toHaveAttribute('data-scrolled')
+  })
+
+  it('casts no shadow in either state', () => {
+    expect(declaration(css, '.shell-top-bar', 'box-shadow') ?? 'none').toBe('none')
+    expect(declaration(css, scrolled, 'box-shadow') ?? 'none').toBe('none')
   })
 })

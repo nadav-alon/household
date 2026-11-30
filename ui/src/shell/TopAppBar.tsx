@@ -1,6 +1,6 @@
 import { createContext, type ComponentChildren } from 'preact'
 import { createPortal } from 'preact/compat'
-import { useContext, useState } from 'preact/hooks'
+import { useContext, useEffect, useState } from 'preact/hooks'
 import ArrowBackIcon from '~icons/material-symbols/arrow-back'
 import { IconButton } from '../ui/IconButton.tsx'
 import './TopAppBar.css'
@@ -14,14 +14,27 @@ export interface TopAppBarProps {
   children?: ComponentChildren
 }
 
+/** Whether the page is scrolled away from its top, so content can be under the sticky bar. */
+function usePageScrolled(): boolean {
+  const [scrolled, setScrolled] = useState(() => window.scrollY > 0)
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 0)
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    return () => window.removeEventListener('scroll', update)
+  }, [])
+  return scrolled
+}
+
 /** The screen's title between a leading navigation slot and a trailing slot for the current screen's actions, and the screen below it. */
 export function TopAppBar({ title, children }: TopAppBarProps) {
   const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null)
   const [navigationSlot, setNavigationSlot] = useState<HTMLElement | null>(null)
+  const scrolled = usePageScrolled()
   return (
     <ActionsSlot.Provider value={actionsSlot}>
       <NavigationSlot.Provider value={navigationSlot}>
-        <header class="shell-top-bar">
+        <header class="shell-top-bar" data-scrolled={scrolled ? '' : undefined}>
           <div class="shell-top-bar__navigation" ref={setNavigationSlot} />
           <h1 class="shell-top-bar__title">{title}</h1>
           <div class="shell-top-bar__actions" ref={setActionsSlot} />
