@@ -48,6 +48,11 @@ describe('ConfirmDialog', () => {
     expect(dialog).not.toHaveClass('ui-dialog--full-screen')
   })
 
+  it('has no description when it has no supporting text', () => {
+    renderConfirm({ supportingText: undefined })
+    expect(screen.getByRole('dialog', { name: 'Delete recipe?' })).not.toHaveAttribute('aria-describedby')
+  })
+
   it('is described by its supporting text', () => {
     renderConfirm()
     expect(screen.getByRole('dialog', { name: 'Delete recipe?' })).toHaveAccessibleDescription('This cannot be undone.')

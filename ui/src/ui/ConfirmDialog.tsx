@@ -8,8 +8,8 @@ export interface ConfirmDialogProps {
   open: boolean
   /** Accessible name and visible heading. */
   title: string
-  /** The line under the title saying what confirming does. */
-  supportingText: string
+  /** The line under the title saying what confirming does; it describes the dialog, and without it the dialog has no description. */
+  supportingText?: string
   confirmLabel: string
   cancelLabel: string
   /** Paints the confirm button in the error colour, for an action that deletes or discards. */
@@ -23,8 +23,12 @@ export interface ConfirmDialogProps {
 export function ConfirmDialog({ open, title, supportingText, confirmLabel, cancelLabel, destructive, onConfirm, onCancel }: ConfirmDialogProps) {
   const supportingTextId = useUniqueId()
   return (
-    <Dialog open={open} title={title} describedBy={supportingTextId} onClose={onCancel}>
-      <p class="ui-confirm-dialog__supporting-text" id={supportingTextId}>{supportingText}</p>
+    <Dialog open={open} title={title} describedBy={supportingText ? supportingTextId : undefined} onClose={onCancel}>
+      {supportingText ? (
+        <p class="ui-confirm-dialog__supporting-text" id={supportingTextId}>
+          {supportingText}
+        </p>
+      ) : null}
       <DialogActions>
         <Button variant="text" onClick={onCancel}>
           {cancelLabel}
