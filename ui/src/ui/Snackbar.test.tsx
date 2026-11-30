@@ -349,4 +349,8 @@ describe('Snackbar long text', () => {
   it('breaks a long unbroken word inside its text so the message wraps within the container', () => {
     expect(declaration(stylesheet, '.ui-snackbar__text', 'overflow-wrap')).toBe('anywhere')
   })
+
+  it('keeps the action at its full width so the text takes all the shrinkage', () => {
+    expect(declaration(stylesheet, '.ui-snackbar .ui-button--text', 'flex-shrink')).toBe('0')
+  })
 })
