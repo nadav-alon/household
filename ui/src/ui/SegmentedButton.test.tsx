@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/preact'
 import { SegmentedButton } from './SegmentedButton.tsx'
-import { declaration, ownsNoStateLayer, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
+import { compactViewportQuery } from './breakpoints.ts'
+import { declaration, mediaBlock, outsideMediaBlock, ownsNoStateLayer, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
 const stylesheet = 'src/ui/SegmentedButton.css'
 const option = '.ui-segmented__option'
@@ -102,5 +103,38 @@ describe('SegmentedButton joined edges', () => {
     expect(declaration(stylesheet, `${option}:first-child`, 'border-end-start-radius')).toBe(full)
     expect(declaration(stylesheet, `${option}:last-child`, 'border-start-end-radius')).toBe(full)
     expect(declaration(stylesheet, `${option}:last-child`, 'border-end-end-radius')).toBe(full)
+  })
+})
+
+describe('SegmentedButton fill', () => {
+  const compact = compactViewportQuery
+
+  it('marks the group only when asked', () => {
+    const { rerender } = render(<SegmentedButton label="State" options={options} value="low" onChange={() => {}} />)
+    expect(screen.getByRole('group')).not.toHaveClass('ui-segmented--fill')
+    rerender(<SegmentedButton label="State" options={options} value="low" onChange={() => {}} fill />)
+    expect(screen.getByRole('group')).toHaveClass('ui-segmented--fill')
+  })
+
+  it('below 600px spans the container with equal-width segments', () => {
+    const block = mediaBlock(stylesheet, compact)
+    expect(block).toMatch(/\.ui-segmented--fill\s*{[^}]*display:\s*flex/)
+    expect(block).toMatch(/\.ui-segmented--fill\s*{[^}]*inline-size:\s*100%/)
+    expect(block).toMatch(/\.ui-segmented--fill \.ui-segmented__option\s*{[^}]*flex:\s*1 1 0/)
+  })
+
+  it('truncates a label longer than its segment instead of overflowing it', () => {
+    const block = mediaBlock(stylesheet, compact)
+    expect(block).toMatch(/\.ui-segmented--fill \.ui-segmented__option\s*{[^}]*min-width:\s*0/)
+    expect(block).toMatch(/\.ui-segmented--fill \.ui-segmented__label\s*{[^}]*min-width:\s*0/)
+    expect(block).toMatch(/\.ui-segmented--fill \.ui-segmented__label\s*{[^}]*overflow:\s*hidden/)
+    expect(block).toMatch(/\.ui-segmented--fill \.ui-segmented__label\s*{[^}]*text-overflow:\s*ellipsis/)
+    expect(block).toMatch(/\.ui-segmented--fill \.ui-segmented__label\s*{[^}]*white-space:\s*nowrap/)
+    render(<SegmentedButton label="State" options={options} value="low" onChange={() => {}} fill />)
+    expect(screen.getByText('Running low')).toHaveClass('ui-segmented__label')
+  })
+
+  it('leaves the hugging layout untouched outside the compact query', () => {
+    expect(outsideMediaBlock(stylesheet, compact)).not.toContain('--fill')
   })
 })

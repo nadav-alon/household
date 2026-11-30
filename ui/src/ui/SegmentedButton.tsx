@@ -14,12 +14,14 @@ export interface SegmentedButtonProps<Value extends string> {
   options: readonly SegmentedOption<Value>[]
   value: Value
   onChange: (value: Value) => void
+  /** Below 600px, spans the container's inline size with equal-width segments; from 600px up it hugs its labels as without it. */
+  fill?: boolean
 }
 
 /** A group of native toggle buttons, one per option; the selected one has `aria-pressed="true"` and a leading check. */
-export function SegmentedButton<Value extends string>({ label, options, value, onChange }: SegmentedButtonProps<Value>) {
+export function SegmentedButton<Value extends string>({ label, options, value, onChange, fill = false }: SegmentedButtonProps<Value>) {
   return (
-    <div role="group" aria-label={label} class="ui-segmented">
+    <div role="group" aria-label={label} class={fill ? 'ui-segmented ui-segmented--fill' : 'ui-segmented'}>
       {options.map((option) => {
         const selected = option.value === value
         return (
@@ -31,7 +33,7 @@ export function SegmentedButton<Value extends string>({ label, options, value, o
             onClick={() => onChange(option.value)}
           >
             {selected && <Icon symbol={CheckIcon} size="1.125rem" />}
-            {option.label}
+            <span class="ui-segmented__label">{option.label}</span>
           </button>
         )
       })}
