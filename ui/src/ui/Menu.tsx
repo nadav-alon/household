@@ -8,7 +8,7 @@ import './Menu.css'
 
 /** What a trigger must spread onto the button that opens the Menu. */
 export interface MenuTriggerProps {
-  onClick: () => void
+  onClick: (event: Event) => void
   'aria-haspopup': 'menu'
   'aria-expanded': boolean
   'aria-controls': string
@@ -30,6 +30,8 @@ export interface MenuProps {
   trigger: (props: MenuTriggerProps) => ComponentChildren
 }
 
+const focusable = 'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]'
+
 const defaultPlacement: { above: boolean; end: boolean; maxHeight: number | undefined } = { above: false, end: false, maxHeight: undefined }
 
 /** A menu drawn over the content, anchored to the control `trigger` renders; opening or closing it moves nothing else on the page. */
@@ -38,15 +40,18 @@ export function Menu({ label, items, trigger }: MenuProps) {
   const [placement, setPlacement] = useState(defaultPlacement)
   const menuId = useUniqueId()
   const anchorRef = useRef<HTMLDivElement>(null)
+  /** The control that opened the Menu: where focus goes back to. */
+  const openerRef = useRef<HTMLElement | null>(null)
 
-  /** Closes the Menu and hands focus back to the control that opened it. */
-  const close = () => {
+  /** Closes the Menu and, unless told otherwise, hands focus back to the control that opened it. */
+  const close = (restoreFocus = true) => {
     setOpen(false)
-    anchorRef.current?.querySelector<HTMLElement>('[aria-haspopup="menu"]')?.focus()
+    if (restoreFocus) openerRef.current?.focus()
   }
 
   const menuRef = useRef<HTMLDivElement>(null)
-  const itemElements = () => [...(menuRef.current?.querySelectorAll<HTMLElement>('.ui-menu__item') ?? [])]
+  const itemRefs = useRef<(HTMLElement | null)[]>([])
+  const itemElements = () => itemRefs.current.filter((element): element is HTMLElement => element !== null)
   /** Focuses the item at `index`, counted from the end when negative and wrapping past either end. */
   const focusItem = (index: number) => {
     const elements = itemElements()
@@ -91,7 +96,12 @@ export function Menu({ label, items, trigger }: MenuProps) {
   useEffect(() => {
     if (!open) return
     const onPointerDown = (event: PointerEvent) => {
-      if (!anchorRef.current?.contains(event.target as Node)) close()
+      if (anchorRef.current?.contains(event.target as Node)) return
+      // The press's own mousedown moves focus next: onto what was pressed if it takes focus, else off to the page. Only in the second
+      // case is focus given back to the trigger, once that has happened.
+      const pressedTakesFocus = (event.target as Element).closest?.(focusable) != null
+      close(false)
+      if (!pressedTakesFocus) setTimeout(() => openerRef.current?.focus())
     }
     document.addEventListener('pointerdown', onPointerDown)
     return () => document.removeEventListener('pointerdown', onPointerDown)
@@ -118,7 +128,10 @@ export function Menu({ label, items, trigger }: MenuProps) {
       }}
     >
       {trigger({
-        onClick: () => setOpen(!open),
+        onClick: (event) => {
+          openerRef.current = event.currentTarget as HTMLElement
+          setOpen(!open)
+        },
         'aria-haspopup': 'menu',
         'aria-expanded': open,
         'aria-controls': menuId,
@@ -126,13 +139,16 @@ export function Menu({ label, items, trigger }: MenuProps) {
       {open && (
         <div class={['ui-menu', placement.above && 'ui-menu--above', placement.end && 'ui-menu--end'].filter(Boolean).join(' ')}
           ref={menuRef} style={placement.maxHeight === undefined ? undefined : { maxBlockSize: `${placement.maxHeight}px` }} role="menu" id={menuId} aria-label={label}>
-          {items.map((item) => (
+          {items.map((item, index) => (
             <button
               type="button"
               role={item.selected === undefined ? 'menuitem' : 'menuitemradio'}
               aria-checked={item.selected}
               class="ui-menu__item ui-state-layer"
-              key={item.label}
+              key={index}
+              ref={(element) => {
+                itemRefs.current[index] = element
+              }}
               onClick={() => {
                 close()
                 item.onSelect()

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/preact'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact'
 import { Menu, type MenuItem } from './Menu.tsx'
 import { declaration, ownsNoStateLayer, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
@@ -9,9 +9,14 @@ const recipes = [
   { label: 'Pesto', onSelect: noop },
 ]
 
+/** Renders the Menu beside a focusable control and some plain text, for presses outside it. */
 function renderMenu(items: MenuItem[] = recipes) {
   return render(
-    <Menu label="Recipe" items={items} trigger={(props) => <button type="button" {...props}>Recipe</button>} />,
+    <>
+      <Menu label="Recipe" items={items} trigger={(props) => <button type="button" {...props}>Recipe</button>} />
+      <button type="button">Elsewhere</button>
+      <p>Plain text</p>
+    </>,
   )
 }
 
@@ -39,6 +44,19 @@ describe('Menu', () => {
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Tomato jam', 'Pesto'])
   })
 
+  it('lists items that share a label, each its own button', () => {
+    const first = vi.fn()
+    const second = vi.fn()
+    renderMenu([{ label: 'Pesto', onSelect: first }, { label: 'Pesto', onSelect: second }])
+    fireEvent.click(screen.getByRole('button', { name: 'Recipe' }))
+    const items = screen.getAllByRole('menuitem', { name: 'Pesto' })
+    expect(items).toHaveLength(2)
+
+    fireEvent.click(items[1]!)
+    expect(first).not.toHaveBeenCalled()
+    expect(second).toHaveBeenCalledOnce()
+  })
+
   it('calls the chosen item\'s handler once and closes', () => {
     const onSelect = vi.fn()
     renderMenu([{ label: 'Tomato jam', onSelect }, { label: 'Pesto', onSelect: noop }])
@@ -52,12 +70,7 @@ describe('Menu', () => {
   })
 
   it('closes on Escape and returns focus to the trigger', () => {
-    render(
-      <>
-        <Menu label="Recipe" items={recipes} trigger={(props) => <button type="button" {...props}>Recipe</button>} />
-        <button type="button">Elsewhere</button>
-      </>,
-    )
+    renderMenu()
     const trigger = screen.getByRole('button', { name: 'Recipe' })
     fireEvent.click(trigger)
 
@@ -67,21 +80,49 @@ describe('Menu', () => {
     expect(trigger).toHaveFocus()
   })
 
-  it('closes on a press outside it and returns focus to the trigger, but not on a press inside', () => {
-    render(
-      <>
-        <Menu label="Recipe" items={recipes} trigger={(props) => <button type="button" {...props}>Recipe</button>} />
-        <button type="button">Elsewhere</button>
-      </>,
-    )
-    const trigger = screen.getByRole('button', { name: 'Recipe' })
-    fireEvent.click(trigger)
+  it('closes on a press outside it, but not on a press inside', () => {
+    renderMenu()
+    fireEvent.click(screen.getByRole('button', { name: 'Recipe' }))
 
     fireEvent.pointerDown(screen.getByRole('menu'))
     expect(screen.getByRole('menu')).toBeInTheDocument()
 
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Elsewhere' }))
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  it('returns focus to the trigger after a press outside on something that takes no focus', async () => {
+    renderMenu()
+    const trigger = screen.getByRole('button', { name: 'Recipe' })
+    fireEvent.click(trigger)
+
+    fireEvent.pointerDown(screen.getByText('Plain text'))
+    // A browser's mousedown then drops focus onto the page.
+    ;(document.activeElement as HTMLElement).blur()
+
+    await waitFor(() => expect(trigger).toHaveFocus())
+  })
+
+  it('leaves focus with the control a press outside lands on', async () => {
+    renderMenu()
+    fireEvent.click(screen.getByRole('button', { name: 'Recipe' }))
+    const elsewhere = screen.getByRole('button', { name: 'Elsewhere' })
+
+    fireEvent.pointerDown(elsewhere)
+    // A browser's mousedown then focuses what was pressed.
+    elsewhere.focus()
+    await new Promise((resolve) => setTimeout(resolve, 10))
+
+    expect(elsewhere).toHaveFocus()
+  })
+
+  it('returns focus to the trigger even when it was opened without taking focus itself', () => {
+    renderMenu()
+    // Safari leaves a clicked button unfocused: the opener is the trigger that was clicked, not whatever had focus.
+    screen.getByRole('button', { name: 'Elsewhere' }).focus()
+    const trigger = screen.getByRole('button', { name: 'Recipe' })
+    fireEvent.click(trigger)
+    fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Pesto' }), { key: 'Escape' })
     expect(trigger).toHaveFocus()
   })
 
