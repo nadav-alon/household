@@ -16,7 +16,7 @@ const exemptions = [
 const withoutExemptions = (name: string, css: string) =>
   exemptions
     .filter((exemption) => exemption.name === name && declaration(`src/ui/${name}`, exemption.selector, 'outline') === 'none')
-    .reduce((rest, exemption) => rest.replace(new RegExp(`${escape(exemption.selector)}\s*{[^}]*}`), ''), css)
+    .reduce((rest, exemption) => rest.replace(new RegExp(`${escape(exemption.selector)}\\s*{[^}]*}`), ''), css)
 
 describe('focus ring', () => {
   it('is drawn by one global :focus-visible rule that covers every native control', () => {
