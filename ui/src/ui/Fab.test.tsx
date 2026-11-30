@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/preact'
 import AddIcon from '~icons/material-symbols/add'
 import { Fab } from './Fab.tsx'
-import { mediaBlock, outsideMediaBlock, ownsNoStateLayer, read, tokenUsage } from '../testing/css.ts'
+import { declaration, mediaBlock, outsideMediaBlock, ownsNoStateLayer, read, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
 describe('Fab', () => {
   it('renders a native button named by its label, with a decorative icon', () => {
@@ -25,6 +25,35 @@ describe('Fab', () => {
     expect(button).toBeDisabled()
     expect(button).toHaveClass('ui-state-layer')
     expect(read('src/ui/stateLayer.css')).toContain(':not(:disabled, [aria-disabled="true"])')
+  })
+
+  it('shows its label beside the icon when extended, named by that text', () => {
+    const { container } = render(<Fab symbol={AddIcon} label="Log" extended />)
+    const button = screen.getByRole('button', { name: 'Log' })
+    expect(button).toHaveClass('ui-fab', 'ui-fab--extended')
+    expect(button).not.toHaveAttribute('aria-label')
+    expect(button).toHaveTextContent('Log')
+    expect(button.querySelector('.ui-fab__label')).toHaveTextContent('Log')
+    expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('stays icon-only by default', () => {
+    render(<Fab symbol={AddIcon} label="Add item" />)
+    expect(screen.getByRole('button')).not.toHaveClass('ui-fab--extended')
+    expect(screen.getByRole('button')).toHaveTextContent('')
+  })
+
+  it('sizes the extended form to its content: 56dp tall, 12dp gap, 16dp padding, label-large', () => {
+    const f = 'src/ui/Fab.css'
+    expect(declaration(f, '.ui-fab', 'height')).toBe('3.5rem')
+    expect(declaration(f, '.ui-fab', 'font')).toBe('inherit')
+    expect(declaration(f, '.ui-fab--extended', 'height')).toBeUndefined()
+    expect(declaration(f, '.ui-fab--extended', 'width')).toBe('auto')
+    expect(declaration(f, '.ui-fab--extended', 'min-width')).toBe('5rem')
+    expect(declaration(f, '.ui-fab--extended', 'gap')).toBe('var(--md-sys-spacing-3)')
+    expect(declaration(f, '.ui-fab--extended', 'padding')).toBe('0 var(--md-sys-spacing-4)')
+    expect(typeDeclarations(f, '.ui-fab__label')).toEqual(typeRoleDeclarations('label-large'))
+    expect(declaration(f, '.ui-fab__label', 'white-space')).toBe('nowrap')
   })
 
   it('keeps native click behaviour', () => {

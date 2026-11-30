@@ -6,11 +6,28 @@
   height: 3.5rem;
   padding: 0;
   border: 0;
+  font: inherit;
   border-radius: var(--md-sys-shape-corner-large);
   background: var(--md-sys-color-primary-container);
   color: var(--md-sys-color-on-primary-container);
   box-shadow: var(--md-sys-elevation-level3);
   cursor: pointer;
+}
+
+/* Extended: the label sits beside the icon with a 12dp gap and 16dp padding in label-large; the height stays 56dp, the width follows the content from an 80dp minimum, and the label never wraps. */
+.ui-fab--extended {
+  width: auto;
+  min-width: 5rem;
+  gap: var(--md-sys-spacing-3);
+  padding: 0 var(--md-sys-spacing-4);
+}
+
+.ui-fab__label {
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line-height);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+  white-space: nowrap;
 }
 
 /* Floats over the screen at the bottom-end corner, clear of the bottom nav bar (which becomes a side rail from 600px) and the bottom safe area; see --shell-bottom-clearance. */
