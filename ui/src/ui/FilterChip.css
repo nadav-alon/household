@@ -34,3 +34,8 @@
   gap: var(--md-sys-spacing-2);
   padding-inline-start: var(--md-sys-spacing-2);
 }
+
+.ui-filter-chip--icon {
+  gap: var(--md-sys-spacing-2);
+  padding-inline-start: var(--md-sys-spacing-2);
+}

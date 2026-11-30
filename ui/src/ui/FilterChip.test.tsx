@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import HomeIcon from '~icons/material-symbols/home'
 import { fireEvent, render, screen } from '@testing-library/preact'
 import { FilterChip } from './FilterChip.tsx'
 import { declaration, ownsNoStateLayer, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
@@ -93,5 +94,29 @@ describe('FilterChip check icon', () => {
     expect(declaration(stylesheet, selectedChip, 'padding-inline-end')).toBeUndefined()
     expect(declaration(stylesheet, selectedChip, 'padding-inline')).toBeUndefined()
     expect(declaration(stylesheet, selectedChip, 'gap')).toBe('var(--md-sys-spacing-2)')
+  })
+})
+
+describe('FilterChip leading icon', () => {
+  it('shows the icon at 18dp before the label while unselected, hidden from assistive tech', () => {
+    render(<FilterChip label="Pantry" selected={false} onToggle={() => {}} icon={HomeIcon} />)
+    const button = screen.getByRole('button', { name: 'Pantry', pressed: false })
+    const icon = button.querySelector('svg')
+    expect(icon).toHaveAttribute('aria-hidden', 'true')
+    expect(icon).toHaveAttribute('width', '1.125rem')
+    expect(icon).toHaveAttribute('height', '1.125rem')
+    expect(button.firstElementChild).toBe(icon)
+  })
+
+  it('pads 8dp before the icon with an 8dp gap', () => {
+    expect(declaration(stylesheet, '.ui-filter-chip--icon', 'padding-inline-start')).toBe('var(--md-sys-spacing-2)')
+    expect(declaration(stylesheet, '.ui-filter-chip--icon', 'gap')).toBe('var(--md-sys-spacing-2)')
+  })
+
+  it('looks as before without an icon', () => {
+    render(<FilterChip label="Pantry" selected={false} onToggle={() => {}} />)
+    const button = screen.getByRole('button', { name: 'Pantry' })
+    expect(button.querySelector('svg')).toBeNull()
+    expect(button).not.toHaveClass('ui-filter-chip--icon')
   })
 })
