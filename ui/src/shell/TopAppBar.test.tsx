@@ -137,6 +137,8 @@ describe('TopAppBar on scroll', () => {
   const css = 'src/shell/TopAppBar.css'
   const scrolled = '.shell-top-bar[data-scrolled]'
 
+  const original = Object.getOwnPropertyDescriptor(window, 'scrollY')
+
   function scrollTo(y: number) {
     Object.defineProperty(window, 'scrollY', { value: y, configurable: true })
     act(() => {
@@ -144,7 +146,10 @@ describe('TopAppBar on scroll', () => {
     })
   }
 
-  afterEach(() => scrollTo(0))
+  afterEach(() => {
+    if (original) Object.defineProperty(window, 'scrollY', original)
+    else delete (window as { scrollY?: number }).scrollY
+  })
 
   it('is surface at the top of the page and surface-container once scrolled away from it', () => {
     expect(declaration(css, '.shell-top-bar', 'background')).toBe('var(--md-sys-color-surface)')
