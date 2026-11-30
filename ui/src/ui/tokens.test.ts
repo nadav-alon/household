@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { colourRoleProperty } from './colourRoles.ts'
@@ -70,5 +70,37 @@ describe('design tokens', () => {
 
   it('elevation shadows use a defined colour role', () => {
     expect(defined).toContain(colourRoleProperty('shadow'))
+  })
+})
+
+describe('typeface', () => {
+  const tokens = read('src/ui/tokens.css')
+
+  it('puts Roboto first in the font-family token, system fonts after it', () => {
+    const family = tokens.match(/--md-sys-typescale-font-family:\s*([^;]+);/)?.[1] ?? ''
+    expect(family.startsWith('Roboto, ')).toBe(true)
+    expect(family).toContain('system-ui')
+    expect(family).toContain('sans-serif')
+  })
+
+  it('is served by the package: 400 and 500 faces whose files exist, with no absolute or remote URL', () => {
+    expect(tokens).toContain("@import './fonts.css'")
+    const fonts = read('src/ui/fonts.css')
+    for (const weight of ['400', '500']) {
+      expect(fonts).toMatch(new RegExp(`font-weight: ${weight};`))
+    }
+    const urls = [...fonts.matchAll(/url\('([^']+)'\)/g)].map((m) => m[1])
+    expect(urls).not.toHaveLength(0)
+    for (const url of urls) {
+      expect(url, url).toMatch(/^\.\/fonts\/[\w-]+\.woff2$/)
+      expect(existsSync(join(repoRoot, 'src/ui', url)), url).toBe(true)
+    }
+    expect(fonts).not.toMatch(/https?:|\/\//)
+  })
+
+  it('ships the font files in the package', () => {
+    const { files } = JSON.parse(read('package.json')) as { files: string[] }
+    expect(files).toContain('src')
+    expect(files.filter((f) => f.startsWith('!') && f.includes('fonts'))).toEqual([])
   })
 })
