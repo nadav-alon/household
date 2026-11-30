@@ -21,7 +21,7 @@ export function tokenUsage(stylesheet: string): { used: string[]; undefinedToken
   return { used, undefinedTokens: used.filter((property) => !defined.has(property) && !local.has(property)) }
 }
 
-const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+export const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 const mediaPattern = (query: string) =>
   new RegExp(`@media ${escape(query)}\\s*{((?:[^{}]*{[^}]*})*)\\s*}`)

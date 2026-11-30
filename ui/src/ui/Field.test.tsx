@@ -19,6 +19,19 @@ describe('Field control', () => {
     expect(declaration(css, '.ui-field__control:focus ~ .ui-field__outline', 'border-color')).toBe('var(--md-sys-color-primary)')
     expect(declaration(css, ".ui-field__control[aria-invalid='true'] ~ .ui-field__outline", 'border-color')).toBe('var(--md-sys-color-error)')
   })
+
+  it('keeps the error outline colour while focused: the invalid rule has the focus rule\'s specificity and comes after it', () => {
+    const source = read(css)
+    const focus = source.indexOf('.ui-field__control:focus ~ .ui-field__outline {')
+    const invalid = source.indexOf(".ui-field__control[aria-invalid='true'] ~ .ui-field__outline {")
+    expect(focus).toBeGreaterThan(-1)
+    expect(invalid).toBeGreaterThan(focus)
+  })
+
+  it('draws no outline on the focused control, so the field outline is its only focus indicator', () => {
+    expect(declaration(css, '.ui-field__control:focus-visible', 'outline')).toBe('none')
+    expect(declaration(css, '.ui-field__control:focus ~ .ui-field__outline', 'border-width')).toBe('2px')
+  })
 })
 
 describe.each([

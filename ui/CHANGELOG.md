@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.32.0
+
+- `ui/TextField`, `ui/TextArea` and `ui/Select` draw one focus indicator: the field's own 2dp primary outline, which keeps its error colour when invalid. The control no longer also gets the kit's global `:focus-visible` ring, which crossed the floated label.
+
 ## 0.31.0
 
 - `ui/ListRow`: the hover and pressed state layer of an activatable row (`onActivate` or `href`) now spans the whole row, trailing element included, and reaches 16dp past the content on both sides. The row bleeds 16dp into its column's margin with `margin-inline` and pads its content back, so the text keeps its position. Apps change nothing, provided the list sits in a column with at least 16dp of inline padding (and no `overflow: hidden` on it); in a column without that padding the layer is clipped or overflows. With `onActivate`, the state layer is now on the row's `<li>`, not on the text button, so hovering or pressing the trailing control also shows it. A click anywhere on the row's layer, outside a trailing control, activates it. `ListRow` no longer accepts `control` together with `onActivate`. Plain and labelled-control rows are unchanged.
