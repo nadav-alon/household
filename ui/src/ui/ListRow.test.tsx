@@ -141,6 +141,23 @@ describe('ListRow', () => {
     expect(rule).toMatch(/padding: var\(--md-sys-spacing-2\) 0/)
   })
 
+  it("lets a link row's state layer reach 16dp past its content, with the text where it was", () => {
+    render(
+      <ul>
+        <ListRow headline="Bread" href="/bread" onFollow={() => {}} trailing="Estimated" />
+        <ListRow headline="Milk" />
+        <ListRow headline="Rice" control={<input type="checkbox" />} />
+      </ul>,
+    )
+    const [bread, milk, rice] = screen.getAllByRole('listitem')
+    expect(bread).toHaveClass('ui-list-row--bleed')
+    expect(bread).toContainElement(screen.getByRole('link'))
+    expect(milk).not.toHaveClass('ui-list-row--bleed')
+    expect(rice).not.toHaveClass('ui-list-row--bleed')
+    expect(declaration(stylesheet, '.ui-list-row--bleed', 'margin-inline')).toBe('calc(-1 * var(--md-sys-spacing-4))')
+    expect(declaration(stylesheet, '.ui-list-row__link', 'padding-inline')).toBe('var(--md-sys-spacing-4)')
+  })
+
   describe('height', () => {
     // The label and the link share one rule; it is matched whole, so the order of the two-line rule does not change the result.
     const sharedBoxRule = /\.ui-list-row__label,\s*\.ui-list-row__link\s*{[^}]*min-height: 3\.5rem[^}]*}/

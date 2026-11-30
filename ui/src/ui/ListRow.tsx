@@ -69,7 +69,7 @@ export function ListRow({ headline, supporting, trailing, control, muted = false
       {control ? <div class="ui-list-row__trailing ui-list-row__control">{control}</div> : null}
     </>
   )
-  const classes = ['ui-list-row', muted && 'ui-list-row--muted', (control || href !== undefined) && 'ui-list-row--labelled', stackTrailing && 'ui-list-row--stack-trailing', supporting && 'ui-list-row--two-line']
+  const classes = ['ui-list-row', muted && 'ui-list-row--muted', (control || href !== undefined) && 'ui-list-row--labelled', stackTrailing && 'ui-list-row--stack-trailing', href !== undefined && 'ui-list-row--bleed', supporting && 'ui-list-row--two-line']
   return (
     <li class={classes.filter(Boolean).join(' ')}>
       {href !== undefined ? (
