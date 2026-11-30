@@ -411,6 +411,12 @@ export const entries: Record<string, () => ComponentChildren> = {
       <State name="linear">
         <ProgressIndicator variant="linear" label="Loading items" />
       </State>
+      <State name="linear, determinate">
+        <ProgressIndicator variant="linear" label="Protein" value={40} max={100} />
+      </State>
+      <State name="linear, determinate, over target">
+        <ProgressIndicator variant="linear" label="Calories" value={120} max={100} exceeded />
+      </State>
       <State name="circular">
         <ProgressIndicator variant="circular" label="Loading items" />
       </State>

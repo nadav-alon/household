@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `ui/SearchBar` shows focus on its pill, not on the inner input: the input draws no outline of its own, and the rounded `.ui-search-bar` container gets the kit's focus ring (2dp primary, 2dp offset) while the input is focused. The clear button keeps the global `:focus-visible` ring.
+- `ui/ProgressIndicator` has a determinate linear form: `<ProgressIndicator variant="linear" label="Protein" value={40} max={100} />` fills the active indicator to `value / max` (a value above `max` fills it fully) and exposes `aria-valuenow` and `aria-valuemax`. A 4dp gap separates it from the track, which ends in a 4dp primary stop indicator; at a full value neither is drawn. `exceeded` draws the active indicator in the error colour for a value past its target. The indeterminate linear and circular forms are unchanged.
 - `ui/ConfirmDialog` is now described by its supporting text: the `<dialog>` carries `aria-describedby` pointing at that line, so a screen reader announces it after the title. `supportingText` is now optional; without it there is no description. `ui/Dialog` takes `describedBy`, the id of an element inside it that describes it.
 
 ## 0.30.0
