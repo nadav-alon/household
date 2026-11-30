@@ -32,6 +32,11 @@ const box: Box = { left: 100, top: 100, right: 300, bottom: 300 }
 const rule = (selector: string, property: string) => declaration('src/ui/Dialog.css', selector, property)
 
 describe('Dialog', () => {
+  it('sits at elevation level 3, and a full-screen dialog has no shadow', () => {
+    expect(rule('.ui-dialog', 'box-shadow')).toBe('var(--md-sys-elevation-level3)')
+    expect(rule('.ui-dialog--full-screen', 'box-shadow')).toBe('none')
+  })
+
   it('is a native dialog opened modally, named by its title', () => {
     render(
       <Dialog open title="New item" onClose={() => {}}>

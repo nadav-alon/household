@@ -11,6 +11,7 @@
   border: 0;
   background: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface);
+  box-shadow: var(--md-sys-elevation-level3);
 }
 
 .ui-dialog::backdrop {
@@ -42,6 +43,7 @@
   max-height: none;
   margin: 0;
   border-radius: 0;
+  box-shadow: none;
 }
 
 .ui-dialog--full-screen .ui-dialog__header {
