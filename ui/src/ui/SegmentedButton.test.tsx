@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/preact'
 import { SegmentedButton } from './SegmentedButton.tsx'
+import { compactViewportQuery } from './breakpoints.ts'
 import { declaration, mediaBlock, outsideMediaBlock, ownsNoStateLayer, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
 const stylesheet = 'src/ui/SegmentedButton.css'
@@ -106,7 +107,7 @@ describe('SegmentedButton joined edges', () => {
 })
 
 describe('SegmentedButton fill', () => {
-  const compact = '(max-width: 599.98px)'
+  const compact = compactViewportQuery
 
   it('marks the group only when asked', () => {
     const { rerender } = render(<SegmentedButton label="State" options={options} value="low" onChange={() => {}} />)
@@ -118,14 +119,17 @@ describe('SegmentedButton fill', () => {
   it('below 600px spans the container with equal-width segments', () => {
     const block = mediaBlock(stylesheet, compact)
     expect(block).toMatch(/\.ui-segmented--fill\s*{[^}]*display:\s*flex/)
+    expect(block).toMatch(/\.ui-segmented--fill\s*{[^}]*inline-size:\s*100%/)
     expect(block).toMatch(/\.ui-segmented--fill \.ui-segmented__option\s*{[^}]*flex:\s*1 1 0/)
   })
 
   it('truncates a label longer than its segment instead of overflowing it', () => {
     const block = mediaBlock(stylesheet, compact)
     expect(block).toMatch(/\.ui-segmented--fill \.ui-segmented__option\s*{[^}]*min-width:\s*0/)
-    const label = /\.ui-segmented--fill \.ui-segmented__label\s*{([^}]*)}/.exec(block)?.[1] ?? ''
-    for (const d of ['min-width: 0', 'overflow: hidden', 'text-overflow: ellipsis', 'white-space: nowrap']) expect(label).toContain(d)
+    expect(block).toMatch(/\.ui-segmented--fill \.ui-segmented__label\s*{[^}]*min-width:\s*0/)
+    expect(block).toMatch(/\.ui-segmented--fill \.ui-segmented__label\s*{[^}]*overflow:\s*hidden/)
+    expect(block).toMatch(/\.ui-segmented--fill \.ui-segmented__label\s*{[^}]*text-overflow:\s*ellipsis/)
+    expect(block).toMatch(/\.ui-segmented--fill \.ui-segmented__label\s*{[^}]*white-space:\s*nowrap/)
     render(<SegmentedButton label="State" options={options} value="low" onChange={() => {}} fill />)
     expect(screen.getByText('Running low')).toHaveClass('ui-segmented__label')
   })
