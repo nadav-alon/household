@@ -91,6 +91,36 @@ describe('Menu', () => {
     expect(screen.getByRole('button', { name: 'Recipe' })).toHaveFocus()
   })
 
+  it('moves focus into the menu on opening: to the selected item, else the first', () => {
+    const { unmount } = renderMenu()
+    fireEvent.click(screen.getByRole('button', { name: 'Recipe' }))
+    expect(screen.getByRole('menuitem', { name: 'Tomato jam' })).toHaveFocus()
+    unmount()
+
+    renderMenu([{ label: 'Tomato jam', onSelect: noop, selected: false }, { label: 'Pesto', onSelect: noop, selected: true }])
+    fireEvent.click(screen.getByRole('button', { name: 'Recipe' }))
+    expect(screen.getByRole('menuitemradio', { name: 'Pesto' })).toHaveFocus()
+  })
+
+  it('moves focus between items with the arrow keys, wrapping at either end, and Home and End', () => {
+    renderMenu([...recipes, { label: 'Ratatouille', onSelect: noop }])
+    fireEvent.click(screen.getByRole('button', { name: 'Recipe' }))
+    const [first, second, third] = screen.getAllByRole('menuitem')
+
+    fireEvent.keyDown(first!, { key: 'ArrowDown' })
+    expect(second).toHaveFocus()
+    fireEvent.keyDown(second!, { key: 'ArrowDown' })
+    expect(third).toHaveFocus()
+    fireEvent.keyDown(third!, { key: 'ArrowDown' })
+    expect(first).toHaveFocus()
+    fireEvent.keyDown(first!, { key: 'ArrowUp' })
+    expect(third).toHaveFocus()
+    fireEvent.keyDown(third!, { key: 'Home' })
+    expect(first).toHaveFocus()
+    fireEvent.keyDown(first!, { key: 'End' })
+    expect(third).toHaveFocus()
+  })
+
   it('announces a selected item as checked, and an unselected choice as not', () => {
     renderMenu([{ label: 'Tomato jam', onSelect: noop, selected: true }, { label: 'Pesto', onSelect: noop, selected: false }])
     fireEvent.click(screen.getByRole('button', { name: 'Recipe' }))
