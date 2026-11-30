@@ -97,7 +97,30 @@
   cursor: pointer;
 }
 
+/* An activatable row's state layer reaches the inset past its content on both sides: the row bleeds into the column's inline margin and pads its content back by the same amount, so the text stays aligned with the column's content edge. */
+.ui-list-row--bleed {
+  --ui-list-row-inset: var(--md-sys-spacing-4);
+  margin-inline: calc(-1 * var(--ui-list-row-inset));
+}
+
+/* The `<li>` carries the state layer so it spans the trailing element, a separate control beside the text button. The button's `::after` stretches over the whole `<li>`, so a click anywhere in the layer activates the row; a trailing control sits above it and keeps its own click. */
+.ui-list-row--activatable {
+  position: relative;
+  padding-inline: var(--ui-list-row-inset);
+}
+
+.ui-list-row__activate::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.ui-list-row--activatable .ui-list-row__trailing :is(a, button, input, select, textarea, [tabindex]) {
+  position: relative;
+}
+
 .ui-list-row__link {
+  padding-inline: var(--ui-list-row-inset);
   color: inherit;
   text-decoration: none;
 }

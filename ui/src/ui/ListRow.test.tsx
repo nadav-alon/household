@@ -118,15 +118,29 @@ describe('ListRow', () => {
     expect(container.querySelector('.ui-list-row__label')).toHaveClass('ui-state-layer')
   })
 
-  it('gives only the clickable text area of an activatable row the shared state layer', () => {
+  it('gives the whole of an activatable row, trailing element included, the shared state layer, 16dp past its content', () => {
     const { container } = render(
       <ul>
-        <ListRow headline="Milk" onActivate={() => {}} />
+        <ListRow headline="Milk" onActivate={() => {}} trailing={<button type="button">Out</button>} />
         <ListRow headline="Eggs" />
       </ul>,
     )
-    expect(screen.getByRole('button')).toHaveClass('ui-state-layer')
+    const [milk, eggs] = screen.getAllByRole('listitem')
+    expect(milk).toHaveClass('ui-state-layer', 'ui-list-row--activatable', 'ui-list-row--bleed')
+    expect(milk).toContainElement(container.querySelector('.ui-list-row__trailing') as HTMLElement)
+    expect(screen.getByRole('button', { name: 'Milk' })).not.toHaveClass('ui-state-layer')
+    expect(eggs).not.toHaveClass('ui-state-layer')
     expect(container.querySelectorAll('.ui-state-layer')).toHaveLength(1)
+    expect(declaration(stylesheet, '.ui-list-row--activatable', 'padding-inline')).toBe('var(--ui-list-row-inset)')
+    expect(declaration(stylesheet, '.ui-list-row--activatable', 'position')).toBe('relative')
+    expect(declaration(stylesheet, '.ui-list-row__activate::after', 'position')).toBe('absolute')
+    expect(declaration(stylesheet, '.ui-list-row__activate::after', 'inset')).toBe('0')
+  })
+
+  it('does not accept a control together with onActivate, so two state layers never stack', () => {
+    // @ts-expect-error a row is either a labelled control or an activatable one
+    const both = <ListRow headline="Milk" control={<input type="checkbox" />} onActivate={() => {}} />
+    expect(both).toBeTruthy()
   })
 
   it('keeps the recipe in stateLayer.css: ListRow.css has no hover or pressed rule', () => {
@@ -139,6 +153,24 @@ describe('ListRow', () => {
     expect(rule).toMatch(/justify-content: center/)
     expect(rule).toMatch(/margin: calc\(-1 \* var\(--md-sys-spacing-2\)\) 0/)
     expect(rule).toMatch(/padding: var\(--md-sys-spacing-2\) 0/)
+  })
+
+  it("lets a link row's state layer reach 16dp past its content, padding the text back by the same 16dp", () => {
+    render(
+      <ul>
+        <ListRow headline="Bread" href="/bread" onFollow={() => {}} trailing="Estimated" />
+        <ListRow headline="Milk" />
+        <ListRow headline="Rice" control={<input type="checkbox" />} />
+      </ul>,
+    )
+    const [bread, milk, rice] = screen.getAllByRole('listitem')
+    expect(bread).toHaveClass('ui-list-row--bleed')
+    expect(bread).toContainElement(screen.getByRole('link'))
+    expect(milk).not.toHaveClass('ui-list-row--bleed')
+    expect(rice).not.toHaveClass('ui-list-row--bleed')
+    expect(declaration(stylesheet, '.ui-list-row--bleed', '--ui-list-row-inset')).toBe('var(--md-sys-spacing-4)')
+    expect(declaration(stylesheet, '.ui-list-row--bleed', 'margin-inline')).toBe('calc(-1 * var(--ui-list-row-inset))')
+    expect(declaration(stylesheet, '.ui-list-row__link', 'padding-inline')).toBe('var(--ui-list-row-inset)')
   })
 
   describe('height', () => {
