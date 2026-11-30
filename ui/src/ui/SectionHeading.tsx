@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact'
 import './SectionHeading.css'
 
 export interface SectionHeadingProps {
@@ -7,7 +8,7 @@ export interface SectionHeadingProps {
   subhead?: boolean
   /** Lets a region name itself from this heading with `aria-labelledby`. */
   id?: string
-  children: string
+  children: ComponentChildren
 }
 
 /** A section or list heading, set in title-medium. */

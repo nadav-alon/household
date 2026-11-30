@@ -25,6 +25,18 @@ describe('SectionHeading', () => {
   })
 })
 
+describe('SectionHeading children', () => {
+  it('renders element children inside the heading', () => {
+    render(
+      <SectionHeading level={2}>
+        Lunch <span data-testid="count">3</span>
+      </SectionHeading>,
+    )
+    expect(screen.getByRole('heading', { level: 2 })).toContainElement(screen.getByTestId('count'))
+    expect(screen.getByRole('heading', { name: 'Lunch 3' })).toBeInTheDocument()
+  })
+})
+
 describe('SectionHeading stylesheet', () => {
   it('is set in title-medium', () => {
     expect(typeDeclarations(css, '.ui-section-heading')).toEqual(typeRoleDeclarations('title-medium'))
