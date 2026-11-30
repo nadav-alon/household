@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact'
-import { mediaBlock, outsideMediaBlock, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
+import { declaration, mediaBlock, outsideMediaBlock, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 import { resetSnackbar } from '../testing/snackbar.ts'
 import { SnackbarHost, showSnackbar } from './Snackbar.tsx'
+
+const stylesheet = 'src/ui/Snackbar.css'
 
 afterEach(() => {
   resetSnackbar()
@@ -306,7 +308,7 @@ describe('Snackbar', () => {
   })
 
   it('is styled only from defined tokens', () => {
-    const { used, undefinedTokens } = tokenUsage('src/ui/Snackbar.css')
+    const { used, undefinedTokens } = tokenUsage(stylesheet)
     expect(used.length).toBeGreaterThan(0)
     expect(undefinedTokens).toEqual([])
   })
@@ -314,26 +316,41 @@ describe('Snackbar', () => {
 
 describe('Snackbar text type', () => {
   it('is set in body-medium', () => {
-    expect(typeDeclarations('src/ui/Snackbar.css', '.ui-snackbar__text')).toEqual(typeRoleDeclarations('body-medium'))
+    expect(typeDeclarations(stylesheet, '.ui-snackbar__text')).toEqual(typeRoleDeclarations('body-medium'))
   })
 })
 
 describe('Snackbar placement', () => {
   it('spans the inline axis on a phone and, from 600px, starts clear of the rail', () => {
-    const css = 'src/ui/Snackbar.css'
-    const phone = outsideMediaBlock(css, '(min-width: 600px)')
+    const phone = outsideMediaBlock(stylesheet, '(min-width: 600px)')
     expect(phone).toContain('inset-inline-start: var(--md-sys-spacing-4);')
     expect(phone).toContain('inset-inline-end: var(--md-sys-spacing-4);')
-    expect(mediaBlock(css, '(min-width: 600px)')).toContain(
+    expect(mediaBlock(stylesheet, '(min-width: 600px)')).toContain(
       'inset-inline-start: calc(var(--shell-rail-width) + var(--md-sys-spacing-4));',
     )
   })
 
   it('sits its bottom offset on the shared bottom clearance, above the FAB', () => {
-    const css = 'src/ui/Snackbar.css'
-    expect(outsideMediaBlock(css, '(min-width: 600px)')).toContain(
+    expect(outsideMediaBlock(stylesheet, '(min-width: 600px)')).toContain(
       'bottom: calc(var(--shell-bottom-clearance) + var(--md-sys-spacing-4) + 3.5rem + var(--md-sys-spacing-4));',
     )
-    expect(mediaBlock(css, '(min-width: 600px)')).not.toContain('bottom:')
+    expect(mediaBlock(stylesheet, '(min-width: 600px)')).not.toContain('bottom:')
+  })
+})
+
+describe('Snackbar size', () => {
+  it('is at least 48dp tall, its content centred', () => {
+    expect(declaration(stylesheet, '.ui-snackbar', 'min-height')).toBe('3rem')
+    expect(declaration(stylesheet, '.ui-snackbar', 'align-items')).toBe('center')
+  })
+})
+
+describe('Snackbar long text', () => {
+  it('breaks a long unbroken word inside its text so the message wraps within the container', () => {
+    expect(declaration(stylesheet, '.ui-snackbar__text', 'overflow-wrap')).toBe('anywhere')
+  })
+
+  it('keeps the action at its full width so the text takes all the shrinkage', () => {
+    expect(declaration(stylesheet, '.ui-snackbar .ui-button--text', 'flex-shrink')).toBe('0')
   })
 })
