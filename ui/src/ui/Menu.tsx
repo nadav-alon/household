@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact'
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import CheckIcon from '~icons/material-symbols/check'
 import { Icon } from './Icon.tsx'
 import { useUniqueId } from './useUniqueId.ts'
@@ -30,9 +30,12 @@ export interface MenuProps {
   trigger: (props: MenuTriggerProps) => ComponentChildren
 }
 
+const defaultPlacement = { above: false, end: false }
+
 /** A menu drawn over the content, anchored to the control `trigger` renders; opening or closing it moves nothing else on the page. */
 export function Menu({ label, items, trigger }: MenuProps) {
   const [open, setOpen] = useState(false)
+  const [placement, setPlacement] = useState(defaultPlacement)
   const menuId = useUniqueId()
   const anchorRef = useRef<HTMLDivElement>(null)
 
@@ -49,6 +52,25 @@ export function Menu({ label, items, trigger }: MenuProps) {
     const elements = itemElements()
     elements[(index + elements.length) % elements.length]?.focus()
   }
+
+  // Measured before paint, from the menu's default placement below the trigger and at its start edge: it flips above the trigger,
+  // or to the trigger's end edge, only where that placement would leave part of it off screen and the other has room.
+  useLayoutEffect(() => {
+    const menu = menuRef.current
+    const anchor = anchorRef.current
+    if (!open || !menu || !anchor) return
+    const menuBox = menu.getBoundingClientRect()
+    const anchorBox = anchor.getBoundingClientRect()
+    const rtl = getComputedStyle(anchor).direction === 'rtl'
+    const overflowsStart = rtl ? menuBox.left < 0 : menuBox.right > document.documentElement.clientWidth
+    const above = menuBox.bottom > window.innerHeight && anchorBox.top - menuBox.height >= 0
+    setPlacement({ above, end: overflowsStart })
+  }, [open])
+
+  // Each opening measures the default placement afresh.
+  useEffect(() => {
+    if (!open) setPlacement(defaultPlacement)
+  }, [open])
 
   // Opening moves focus into the menu: onto the selected item, else the first.
   useEffect(() => {
@@ -91,7 +113,8 @@ export function Menu({ label, items, trigger }: MenuProps) {
         'aria-controls': menuId,
       })}
       {open && (
-        <div class="ui-menu" ref={menuRef} role="menu" id={menuId} aria-label={label}>
+        <div class={['ui-menu', placement.above && 'ui-menu--above', placement.end && 'ui-menu--end'].filter(Boolean).join(' ')}
+          ref={menuRef} role="menu" id={menuId} aria-label={label}>
           {items.map((item) => (
             <button
               type="button"

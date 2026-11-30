@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/preact'
 import { Menu, type MenuItem } from './Menu.tsx'
 import { declaration, ownsNoStateLayer, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
@@ -162,5 +162,59 @@ describe('Menu surface', () => {
     const { used, undefinedTokens } = tokenUsage(stylesheet)
     expect(used.length).toBeGreaterThan(0)
     expect(undefinedTokens).toEqual([])
+  })
+})
+
+describe('Menu placement', () => {
+  const box = (top: number, height: number, left = 0, width = 100) =>
+    ({ top, bottom: top + height, left, right: left + width, height, width }) as DOMRect
+
+  /** Lays the anchor and the menu out at fixed positions, the menu taking `.ui-menu--above` and `.ui-menu--end` as the stylesheet would. */
+  function layOut(anchorTop: number, menuHeight: number) {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains('ui-menu-anchor')) return box(anchorTop, 32)
+      if (this.classList.contains('ui-menu'))
+        return this.classList.contains('ui-menu--above') ? box(anchorTop - menuHeight, menuHeight) : box(anchorTop + 32, menuHeight)
+      return box(0, 0)
+    })
+  }
+
+  afterEach(() => vi.restoreAllMocks())
+
+  it('opens below the trigger when it fits', () => {
+    layOut(100, 96)
+    renderMenu()
+    fireEvent.click(screen.getByRole('button', { name: 'Recipe' }))
+    expect(screen.getByRole('menu')).not.toHaveClass('ui-menu--above')
+  })
+
+  it('opens above the trigger near the bottom of the viewport, and below again on the next opening when it fits', () => {
+    layOut(window.innerHeight - 40, 96)
+    renderMenu()
+    const trigger = screen.getByRole('button', { name: 'Recipe' })
+    fireEvent.click(trigger)
+    expect(screen.getByRole('menu')).toHaveClass('ui-menu--above')
+
+    fireEvent.click(trigger)
+    layOut(100, 96)
+    fireEvent.click(trigger)
+    expect(screen.getByRole('menu')).not.toHaveClass('ui-menu--above')
+  })
+
+  it('stays below when there is no more room above', () => {
+    layOut(window.innerHeight - 40, window.innerHeight)
+    renderMenu()
+    fireEvent.click(screen.getByRole('button', { name: 'Recipe' }))
+    expect(screen.getByRole('menu')).not.toHaveClass('ui-menu--above')
+  })
+
+  it('aligns to the trigger\'s end edge when it would run off the inline end of the viewport', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains('ui-menu') && !this.classList.contains('ui-menu--end')) return box(0, 96, document.documentElement.clientWidth - 20)
+      return box(0, 0)
+    })
+    renderMenu()
+    fireEvent.click(screen.getByRole('button', { name: 'Recipe' }))
+    expect(screen.getByRole('menu')).toHaveClass('ui-menu--end')
   })
 })

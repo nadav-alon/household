@@ -46,3 +46,14 @@
 .ui-menu__item[role='menuitemradio'][aria-checked='false'] {
   padding-inline-start: calc(var(--md-sys-spacing-3) + 1.125rem + var(--md-sys-spacing-3));
 }
+
+/* Placements the component picks when the default would run off screen. */
+.ui-menu--above {
+  inset-block-start: auto;
+  inset-block-end: 100%;
+}
+
+.ui-menu--end {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+}
