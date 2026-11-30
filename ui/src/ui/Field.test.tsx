@@ -19,6 +19,11 @@ describe('Field control', () => {
     expect(declaration(css, '.ui-field__control:focus ~ .ui-field__outline', 'border-color')).toBe('var(--md-sys-color-primary)')
     expect(declaration(css, ".ui-field__control[aria-invalid='true'] ~ .ui-field__outline", 'border-color')).toBe('var(--md-sys-color-error)')
   })
+
+  it('draws no outline on the focused control, so the field outline is its only focus indicator', () => {
+    expect(declaration(css, '.ui-field__control:focus-visible', 'outline')).toBe('none')
+    expect(declaration(css, '.ui-field__control:focus ~ .ui-field__outline', 'border-width')).toBe('2px')
+  })
 })
 
 describe.each([

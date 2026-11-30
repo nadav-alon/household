@@ -109,6 +109,11 @@
   max-width: 100%;
 }
 
+/* The field outline is the focus indicator; the global ring would cross the floated label. */
+.ui-field__control:focus-visible {
+  outline: none;
+}
+
 .ui-field__control:focus ~ .ui-field__outline {
   border-color: var(--md-sys-color-primary);
   border-width: 2px;
