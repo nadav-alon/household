@@ -8,13 +8,21 @@ export interface FabProps
   symbol: IconSymbol
   /** The button's accessible name; the icon itself stays decorative. */
   label: string
+  /** Shows `label` beside the icon, as an M3 extended FAB; the default is icon-only. */
+  extended?: boolean
 }
 
-/** The screen's primary action, as a native `<button>` showing only an icon. */
-export function Fab({ symbol, label, type = 'button', ...rest }: FabProps) {
+/** The screen's primary action, as a native `<button>` showing an icon, and with `extended` its label too. */
+export function Fab({ symbol, label, extended = false, type = 'button', ...rest }: FabProps) {
   return (
-    <button {...rest} type={type} aria-label={label} class="ui-fab ui-state-layer">
+    <button
+      {...rest}
+      type={type}
+      aria-label={extended ? undefined : label}
+      class={extended ? 'ui-fab ui-fab-extended ui-state-layer' : 'ui-fab ui-state-layer'}
+    >
       <Icon symbol={symbol} size="1.5rem" />
+      {extended && <span>{label}</span>}
     </button>
   )
 }

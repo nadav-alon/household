@@ -27,6 +27,28 @@ describe('Fab', () => {
     expect(read('src/ui/stateLayer.css')).toContain(':not(:disabled, [aria-disabled="true"])')
   })
 
+  it('shows its label beside the icon when extended, named by that text', () => {
+    const { container } = render(<Fab symbol={AddIcon} label="Log" extended />)
+    const button = screen.getByRole('button', { name: 'Log' })
+    expect(button).toHaveClass('ui-fab', 'ui-fab-extended')
+    expect(button).not.toHaveAttribute('aria-label')
+    expect(button).toHaveTextContent('Log')
+    expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('stays icon-only by default', () => {
+    render(<Fab symbol={AddIcon} label="Add item" />)
+    expect(screen.getByRole('button')).not.toHaveClass('ui-fab-extended')
+    expect(screen.getByRole('button')).toHaveTextContent('')
+  })
+
+  it('sizes the extended form to its content: 56dp tall, 16dp padding, label-large', () => {
+    const css = read('src/ui/Fab.css').replace(/\s+/g, ' ')
+    expect(css).toContain('.ui-fab-extended { width: auto;')
+    expect(css).toContain('padding: 0 var(--md-sys-spacing-4);')
+    expect(css).toContain('var(--md-sys-typescale-label-large-size)')
+  })
+
   it('keeps native click behaviour', () => {
     const onClick = vi.fn()
     render(<Fab symbol={AddIcon} label="Add item" onClick={onClick} />)

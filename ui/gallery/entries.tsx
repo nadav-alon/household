@@ -327,6 +327,11 @@ export const entries: Record<string, () => ComponentChildren> = {
           <Fab symbol={AddIcon} label="Add item" />
         </Contained>
       </State>
+      <State name="extended">
+        <Contained>
+          <Fab symbol={AddIcon} label="Add item" extended />
+        </Contained>
+      </State>
       <State name="disabled">
         <Contained>
           <Fab symbol={AddIcon} label="Add item" disabled />
