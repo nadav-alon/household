@@ -120,3 +120,16 @@ describe('FilterChip leading icon', () => {
     expect(button).not.toHaveClass('ui-filter-chip--icon')
   })
 })
+
+describe('FilterChip leading icon while selected', () => {
+  it('shows the check instead of the icon', () => {
+    const { rerender } = render(<FilterChip label="Pantry" selected={false} onToggle={() => {}} icon={HomeIcon} />)
+    const unselectedPath = screen.getByRole('button').querySelector('svg')?.innerHTML
+
+    rerender(<FilterChip label="Pantry" selected onToggle={() => {}} icon={HomeIcon} />)
+    const button = screen.getByRole('button', { name: 'Pantry', pressed: true })
+    expect(button.querySelectorAll('svg')).toHaveLength(1)
+    expect(button.querySelector('svg')?.innerHTML).not.toBe(unselectedPath)
+    expect(button.firstElementChild).toBe(button.querySelector('svg'))
+  })
+})

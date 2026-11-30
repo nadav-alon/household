@@ -11,12 +11,11 @@ export interface FilterChipProps {
   icon?: IconSymbol
 }
 
-/** A filter chip: a toggle button that reads as pressed while its filter applies, with a leading check when it does. */
+/** A filter chip: a toggle button that reads as pressed while its filter applies, with a leading check when it does, the check taking the place of any icon. */
 export function FilterChip({ label, selected, onToggle, icon }: FilterChipProps) {
   return (
     <button type="button" class={icon ? 'ui-filter-chip ui-filter-chip--icon ui-state-layer' : 'ui-filter-chip ui-state-layer'} aria-pressed={selected} onClick={onToggle}>
-      {icon && <Icon symbol={icon} size="1.125rem" />}
-      {selected && <Icon symbol={CheckIcon} size="1.125rem" />}
+      {selected ? <Icon symbol={CheckIcon} size="1.125rem" /> : icon && <Icon symbol={icon} size="1.125rem" />}
       {label}
     </button>
   )
