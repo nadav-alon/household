@@ -27,7 +27,12 @@ export interface DialogProps {
   variant?: 'basic' | 'full-screen'
   /** Full-screen below 600px only: the confirming text button at the end of the header row, such as a submit button with `form=`. */
   confirm?: ComponentChildren
-  children: ComponentChildren
+  /**
+   * Content, or a function of the dialog's guarded close for an app's own Cancel action: wire it as `onClick={close}`.
+   * It goes through the same step as Escape, so with `hasUnsavedEdits` it opens "Discard changes?" and otherwise calls `onClose` at once.
+   * Calling `onClose` directly from Cancel skips that step.
+   */
+  children: ComponentChildren | ((close: () => void) => ComponentChildren)
 }
 
 const historyMarker = 'ui-dialog'
@@ -188,7 +193,7 @@ export function Dialog({ open, title, onClose, class: className, variant = 'basi
           </h2>
           {fullScreen && confirmAction}
         </div>
-        {children}
+        {typeof children === 'function' ? children(requestClose) : children}
       </dialog>
       {open && confirmingDiscard && (
         <ConfirmDialog

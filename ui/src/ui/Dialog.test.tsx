@@ -369,6 +369,41 @@ describe('Dialog', () => {
     })
   })
 
+  describe('a guarded close handed to children', () => {
+    const renderWithCancel = (onClose: () => void, hasUnsavedEdits: boolean) =>
+      render(
+        <Dialog open hasUnsavedEdits={hasUnsavedEdits} title="New item" onClose={onClose}>
+          {(close) => (
+            <button type="button" onClick={close}>
+              Cancel
+            </button>
+          )}
+        </Dialog>,
+      )
+
+    it('asks "Discard changes?" when Cancel is pressed with unsaved edits; Keep editing leaves the dialog open, Discard calls onClose once', () => {
+      const onClose = vi.fn()
+      renderWithCancel(onClose, true)
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      expect(screen.getByRole('dialog', { name: 'Discard changes?' })).toHaveAttribute('open')
+      expect(onClose).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+      expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument()
+      expect(onClose).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+      expect(onClose).toHaveBeenCalledTimes(1)
+    })
+
+    it('calls onClose at once when Cancel is pressed without unsaved edits', () => {
+      const onClose = vi.fn()
+      renderWithCancel(onClose, false)
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument()
+      expect(onClose).toHaveBeenCalledTimes(1)
+    })
+  })
+
   describe('holding unsaved edits', () => {
     afterEach(() => {
       vi.restoreAllMocks()
