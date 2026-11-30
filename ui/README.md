@@ -27,6 +27,10 @@ import { Button } from 'household-ui/ui/Button.tsx'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 ```
 
+## Fonts
+
+Text is set in Roboto (400 and 500). `tokens.css` imports the `@font-face` rules and the font files ship inside the package, so nothing is fetched from an outside font host and the app works offline. An app does nothing beyond importing `tokens.css` through a bundler such as Vite, which emits the font files under the app's own origin. The system fonts stay in the `--md-sys-typescale-font-family` token as fallbacks. An app that serves `tokens.css` without a bundler must also serve `fonts.css` and `fonts/` beside it.
+
 ## Testing
 
 The test helpers ship under `household-ui/testing/*`; `vitest` and `@testing-library/preact` are optional peers, needed only if you import them:
