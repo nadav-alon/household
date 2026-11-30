@@ -77,6 +77,18 @@ describe('Fab', () => {
     )
   })
 
+  it('with the start-aligned column chosen, ends at the column that starts at the title edge, from 600px only', () => {
+    const css = mediaBlock('src/ui/Fab.css', '(min-width: 600px)').replace(/\s+/g, ' ')
+    expect(css).toContain('.shell-content-start .ui-fab')
+    expect(css).toContain(
+      'calc(100% - var(--shell-title-start) - var(--shell-content-width) + var(--md-sys-spacing-4))',
+    )
+    expect(outsideMediaBlock('src/ui/Fab.css', '(min-width: 600px)')).not.toContain('shell-content-start')
+    expect(read('src/ui/tokens.css').replace(/\s+/g, ' ')).toContain(
+      '--shell-title-start: calc(var(--shell-rail-width) + var(--md-sys-spacing-4));',
+    )
+  })
+
   it('sits its bottom offset on the shared bottom clearance', () => {
     expect(outsideMediaBlock('src/ui/Fab.css', '(min-width: 600px)')).toContain(
       'bottom: calc(var(--shell-bottom-clearance) + var(--md-sys-spacing-4));',

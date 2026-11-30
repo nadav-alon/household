@@ -46,4 +46,12 @@
       calc((100% - var(--shell-rail-width) - var(--shell-content-width)) / 2 + var(--md-sys-spacing-4))
     );
   }
+
+  /* An app that starts its content column at the top app bar's title (see --shell-title-start) puts `shell-content-start` on an ancestor of the FAB; the column then ends one content width past the title edge, and the FAB sits at that end. Below 600px nothing changes. */
+  .shell-content-start .ui-fab {
+    inset-inline-end: max(
+      var(--md-sys-spacing-4),
+      calc(100% - var(--shell-title-start) - var(--shell-content-width) + var(--md-sys-spacing-4))
+    );
+  }
 }

@@ -78,6 +78,8 @@
   --shell-bar-height: 0px;
   --shell-rail-width: 0px;
   --shell-content-width: 45rem;
+  /* The distance from the window's inline-start edge to the top app bar's title: the rail plus the bar's 16dp padding. An app opting into a start-aligned column (class `shell-content-start`) starts its column here. */
+  --shell-title-start: calc(var(--shell-rail-width) + var(--md-sys-spacing-4));
   /* How far the bottom edge is kept clear for the FAB and Snackbar: the larger of the bar and the safe area, not their sum, because the bar height already includes the inset while a Navigation is mounted (shell/Navigation.css). With no bar and no inset it is 0. */
   --shell-bottom-clearance: max(var(--shell-bar-height), env(safe-area-inset-bottom, 0px));
 
