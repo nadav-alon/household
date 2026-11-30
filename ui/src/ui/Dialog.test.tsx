@@ -32,6 +32,11 @@ const box: Box = { left: 100, top: 100, right: 300, bottom: 300 }
 const rule = (selector: string, property: string) => declaration('src/ui/Dialog.css', selector, property)
 
 describe('Dialog', () => {
+  it('sets a paragraph in its body in body-medium on-surface-variant', () => {
+    expect(typeDeclarations('src/ui/Dialog.css', '.ui-dialog p')).toEqual(typeRoleDeclarations('body-medium'))
+    expect(rule('.ui-dialog p', 'color')).toBe('var(--md-sys-color-on-surface-variant)')
+  })
+
   it('sits at elevation level 3, and a full-screen dialog has no shadow', () => {
     expect(rule('.ui-dialog', 'box-shadow')).toBe('var(--md-sys-elevation-level3)')
     expect(rule('.ui-dialog--full-screen', 'box-shadow')).toBe('none')

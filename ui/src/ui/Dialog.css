@@ -14,6 +14,15 @@
   box-shadow: var(--md-sys-elevation-level3);
 }
 
+/* A paragraph in the body reads as the basic dialog's supporting text. */
+.ui-dialog p {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+  font-weight: var(--md-sys-typescale-body-medium-weight);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
+
 .ui-dialog::backdrop {
   background: color-mix(in srgb, var(--md-sys-color-scrim) 32%, transparent);
 }

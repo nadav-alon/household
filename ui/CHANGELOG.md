@@ -5,6 +5,7 @@
 - `ui/FilterChip` shows no outline while selected: the border keeps its 1dp width but turns transparent over the secondary-container fill, so dropping the outline does not change the chip's size. An unselected chip keeps its 1dp outline. Apps change nothing.
 - `shell/TopAppBar` takes the `surface-container` colour while the page is scrolled away from the top, and returns to `surface` at the top, with no shadow in either state. Apps change nothing.
 - `ui/Snackbar` is 48dp tall for a single line, its text centred, and a message holding a long unbroken word now wraps onto further lines inside the snackbar instead of being clipped at its edge. Apps change nothing.
+- `ui/Dialog` now sits at elevation level 3 (`box-shadow: var(--md-sys-elevation-level3)`), so its edge no longer merges into the page behind it; a full-screen dialog stays flat. A `<p>` in a `Dialog`'s body is now body-medium in on-surface-variant, as M3 supporting text, so an app's plain paragraph needs no class. `ConfirmDialog`'s supporting text is unchanged.
 
 ## 0.32.0
 
