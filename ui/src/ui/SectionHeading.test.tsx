@@ -23,9 +23,7 @@ describe('SectionHeading', () => {
     expect(screen.getByRole('region', { name: 'Foods' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Foods' })).toHaveAttribute('id', 'foods')
   })
-})
 
-describe('SectionHeading children', () => {
   it('renders element children inside the heading', () => {
     render(
       <SectionHeading level={2}>
