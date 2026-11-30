@@ -69,3 +69,13 @@
     white-space: nowrap;
   }
 }
+
+.ui-segmented--icon-only .ui-segmented__option {
+  width: 2.75rem;
+  padding: 0;
+}
+
+.ui-segmented--icon-only .ui-segmented__option::after {
+  inset-inline-start: -0.125rem;
+  width: 3rem;
+}

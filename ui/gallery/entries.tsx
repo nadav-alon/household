@@ -80,7 +80,22 @@ const options = [
 
 function SegmentedStates() {
   const [value, setValue] = useState('week')
-  return <SegmentedButton label="Range" options={options} value={value} onChange={setValue} />
+  const [view, setView] = useState('home')
+  return (
+    <>
+      <SegmentedButton label="Range" options={options} value={value} onChange={setValue} />
+      <SegmentedButton
+        iconOnly
+        label="View"
+        options={[
+          { value: 'home', label: 'Home', icon: HomeIcon },
+          { value: 'settings', label: 'Settings', icon: SettingsIcon },
+        ]}
+        value={view}
+        onChange={setView}
+      />
+    </>
+  )
 }
 
 function SearchStates() {

@@ -171,3 +171,15 @@ describe('SegmentedButton icon-only', () => {
     expect(screen.getByRole('group')).not.toHaveClass('ui-segmented--icon-only')
   })
 })
+
+describe('SegmentedButton icon-only size', () => {
+  const iconOption = `.ui-segmented--icon-only ${option}`
+
+  it('is 44dp wide and 40dp tall with a 48dp target', () => {
+    expect(declaration(stylesheet, iconOption, 'width')).toBe('2.75rem')
+    expect(declaration(stylesheet, iconOption, 'padding')).toBe('0')
+    expect(declaration(stylesheet, `${iconOption}::after`, 'width')).toBe('3rem')
+    expect(declaration(stylesheet, `${iconOption}::after`, 'inset-inline-start')).toBe('-0.125rem')
+    expect(declaration(stylesheet, option, 'height')).toBe('2.5rem')
+  })
+})
