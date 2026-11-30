@@ -15,6 +15,8 @@ export interface DialogProps {
   title: string
   /** Called on Escape, on a tap of the backdrop, on browser back, and if the browser closes the dialog itself; the caller decides by setting `open`. With `hasUnsavedEdits` set, it is only called once the user confirms discarding them. */
   onClose: () => void
+  /** Id of an element inside the dialog that describes it, for the dialog's accessible description. */
+  describedBy?: string
   /** Extra class for the `<dialog>`, for a dialog that departs from the shared layout. */
   class?: string
   /** Content holds edits that closing would lose: every way of closing first opens a "Discard changes?" prompt, and only calls `onClose` when the user chooses Discard. */
@@ -50,7 +52,7 @@ function isBackdropPoint(event: MouseEvent & { currentTarget: HTMLDialogElement 
  * Each dialog tags its entry with its own id and only pops an entry it still owns, and a dialog
  * opening while another's pop is in flight waits for that pop to land before pushing its own entry.
  */
-export function Dialog({ open, title, onClose, class: className, variant = 'basic', confirm: confirmAction, hasUnsavedEdits, children }: DialogProps) {
+export function Dialog({ open, title, onClose, class: className, describedBy, variant = 'basic', confirm: confirmAction, hasUnsavedEdits, children }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const fullScreen = useMediaQuery(compactViewportQuery) && variant === 'full-screen'
   const titleId = useUniqueId()
@@ -158,6 +160,7 @@ export function Dialog({ open, title, onClose, class: className, variant = 'basi
         ref={ref}
         class={['ui-dialog', fullScreen && 'ui-dialog--full-screen', className].filter(Boolean).join(' ')}
         aria-labelledby={titleId}
+        aria-describedby={describedBy}
         onCancel={(event) => {
           // Uncancelable, the browser closes the dialog regardless and the close handler asks.
           if (!event.cancelable) return

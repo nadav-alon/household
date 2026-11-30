@@ -47,6 +47,11 @@ describe('ConfirmDialog', () => {
     expect([...dialog.querySelectorAll('.ui-dialog-actions button')].map((b) => b.textContent)).toEqual(['Keep', 'Delete'])
     expect(dialog).not.toHaveClass('ui-dialog--full-screen')
   })
+
+  it('is described by its supporting text', () => {
+    renderConfirm()
+    expect(screen.getByRole('dialog', { name: 'Delete recipe?' })).toHaveAccessibleDescription('This cannot be undone.')
+  })
 })
 
 describe('ConfirmDialog destructive variant', () => {

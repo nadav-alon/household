@@ -1,6 +1,7 @@
 import './ConfirmDialog.css'
 import { Button } from './Button.tsx'
 import { Dialog } from './Dialog.tsx'
+import { useUniqueId } from './useUniqueId.ts'
 import { DialogActions } from './DialogActions.tsx'
 
 export interface ConfirmDialogProps {
@@ -20,9 +21,10 @@ export interface ConfirmDialogProps {
 
 /** A basic dialog that asks one question, standing in for the browser's `confirm()`. */
 export function ConfirmDialog({ open, title, supportingText, confirmLabel, cancelLabel, destructive, onConfirm, onCancel }: ConfirmDialogProps) {
+  const supportingTextId = useUniqueId()
   return (
-    <Dialog open={open} title={title} onClose={onCancel}>
-      <p class="ui-confirm-dialog__supporting-text">{supportingText}</p>
+    <Dialog open={open} title={title} describedBy={supportingTextId} onClose={onCancel}>
+      <p class="ui-confirm-dialog__supporting-text" id={supportingTextId}>{supportingText}</p>
       <DialogActions>
         <Button variant="text" onClick={onCancel}>
           {cancelLabel}
