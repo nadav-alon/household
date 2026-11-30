@@ -427,6 +427,11 @@ export const entries: Record<string, () => ComponentChildren> = {
           Expiring soon
         </SectionHeading>
       </State>
+      <State name="element children">
+        <SectionHeading level={2}>
+          Lunch <span>3</span>
+        </SectionHeading>
+      </State>
     </>
   ),
   SegmentedButton: () => <SegmentedStates />,
