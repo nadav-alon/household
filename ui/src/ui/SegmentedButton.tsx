@@ -33,7 +33,7 @@ export function SegmentedButton<Value extends string>({ label, options, value, o
             onClick={() => onChange(option.value)}
           >
             {selected && <Icon symbol={CheckIcon} size="1.125rem" />}
-            {option.label}
+            <span class="ui-segmented__label">{option.label}</span>
           </button>
         )
       })}

@@ -58,5 +58,13 @@
 
   .ui-segmented--fill .ui-segmented__option {
     flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .ui-segmented--fill .ui-segmented__label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }

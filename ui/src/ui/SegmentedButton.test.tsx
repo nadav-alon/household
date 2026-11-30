@@ -121,6 +121,15 @@ describe('SegmentedButton fill', () => {
     expect(block).toMatch(/\.ui-segmented--fill \.ui-segmented__option\s*{[^}]*flex:\s*1 1 0/)
   })
 
+  it('truncates a label longer than its segment instead of overflowing it', () => {
+    const block = mediaBlock(stylesheet, compact)
+    expect(block).toMatch(/\.ui-segmented--fill \.ui-segmented__option\s*{[^}]*min-width:\s*0/)
+    const label = /\.ui-segmented--fill \.ui-segmented__label\s*{([^}]*)}/.exec(block)?.[1] ?? ''
+    for (const d of ['min-width: 0', 'overflow: hidden', 'text-overflow: ellipsis', 'white-space: nowrap']) expect(label).toContain(d)
+    render(<SegmentedButton label="State" options={options} value="low" onChange={() => {}} fill />)
+    expect(screen.getByText('Running low')).toHaveClass('ui-segmented__label')
+  })
+
   it('leaves the hugging layout untouched outside the compact query', () => {
     expect(outsideMediaBlock(stylesheet, compact)).not.toContain('--fill')
   })
