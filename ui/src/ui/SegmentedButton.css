@@ -50,3 +50,13 @@
   height: max(100%, 3rem);
   transform: translateY(-50%);
 }
+
+@media (max-width: 599.98px) {
+  .ui-segmented--fill {
+    display: flex;
+  }
+
+  .ui-segmented--fill .ui-segmented__option {
+    flex: 1 1 0;
+  }
+}
