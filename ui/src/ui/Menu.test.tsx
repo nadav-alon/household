@@ -50,6 +50,47 @@ describe('Menu', () => {
     expect(screen.getByRole('button', { name: 'Recipe' })).toHaveAttribute('aria-expanded', 'false')
   })
 
+  it('closes on Escape and returns focus to the trigger', () => {
+    render(
+      <>
+        <Menu label="Recipe" items={recipes} trigger={(props) => <button type="button" {...props}>Recipe</button>} />
+        <button type="button">Elsewhere</button>
+      </>,
+    )
+    const trigger = screen.getByRole('button', { name: 'Recipe' })
+    fireEvent.click(trigger)
+
+    fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Pesto' }), { key: 'Escape' })
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(trigger).toHaveFocus()
+  })
+
+  it('closes on a press outside it and returns focus to the trigger, but not on a press inside', () => {
+    render(
+      <>
+        <Menu label="Recipe" items={recipes} trigger={(props) => <button type="button" {...props}>Recipe</button>} />
+        <button type="button">Elsewhere</button>
+      </>,
+    )
+    const trigger = screen.getByRole('button', { name: 'Recipe' })
+    fireEvent.click(trigger)
+
+    fireEvent.pointerDown(screen.getByRole('menu'))
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Elsewhere' }))
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(trigger).toHaveFocus()
+  })
+
+  it('returns focus to the trigger after an item is chosen', () => {
+    renderMenu()
+    fireEvent.click(screen.getByRole('button', { name: 'Recipe' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Pesto' }))
+    expect(screen.getByRole('button', { name: 'Recipe' })).toHaveFocus()
+  })
+
   it('announces a selected item as checked, and an unselected choice as not', () => {
     renderMenu([{ label: 'Tomato jam', onSelect: noop, selected: true }, { label: 'Pesto', onSelect: noop, selected: false }])
     fireEvent.click(screen.getByRole('button', { name: 'Recipe' }))

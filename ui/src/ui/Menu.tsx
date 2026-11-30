@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact'
-import { useRef, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import CheckIcon from '~icons/material-symbols/check'
 import { Icon } from './Icon.tsx'
 import { useUniqueId } from './useUniqueId.ts'
@@ -36,8 +36,31 @@ export function Menu({ label, items, trigger }: MenuProps) {
   const menuId = useUniqueId()
   const anchorRef = useRef<HTMLDivElement>(null)
 
+  /** Closes the Menu and hands focus back to the control that opened it. */
+  const close = () => {
+    setOpen(false)
+    anchorRef.current?.querySelector<HTMLElement>('[aria-haspopup="menu"]')?.focus()
+  }
+
+  useEffect(() => {
+    if (!open) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (!anchorRef.current?.contains(event.target as Node)) close()
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => document.removeEventListener('pointerdown', onPointerDown)
+  }, [open])
+
   return (
-    <div class="ui-menu-anchor" ref={anchorRef}>
+    <div
+      class="ui-menu-anchor"
+      ref={anchorRef}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || !open) return
+        event.stopPropagation()
+        close()
+      }}
+    >
       {trigger({
         onClick: () => setOpen(!open),
         'aria-haspopup': 'menu',
@@ -54,7 +77,7 @@ export function Menu({ label, items, trigger }: MenuProps) {
               class="ui-menu__item ui-state-layer"
               key={item.label}
               onClick={() => {
-                setOpen(false)
+                close()
                 item.onSelect()
               }}
             >
