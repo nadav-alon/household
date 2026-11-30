@@ -108,6 +108,9 @@ function FilterChipStates() {
       <State name="unselected">
         <FilterChip label="Pantry" selected={false} onToggle={noop} />
       </State>
+      <State name="with an icon">
+        <FilterChip label="Home" selected={false} onToggle={noop} icon={HomeIcon} />
+      </State>
       <State name="selected (toggles)">
         <FilterChip label="Fridge" selected={selected} onToggle={() => setSelected(!selected)} />
       </State>
