@@ -63,6 +63,15 @@ describe('FilterChip size', () => {
   })
 })
 
+describe('FilterChip outline', () => {
+  it('is a 1dp outline while unselected, and transparent but the same width while selected', () => {
+    expect(declaration(stylesheet, '.ui-filter-chip', 'border')).toBe('1px solid var(--md-sys-color-outline)')
+    expect(declaration(stylesheet, ".ui-filter-chip[aria-pressed='true']", 'border-color')).toBe('transparent')
+    expect(declaration(stylesheet, ".ui-filter-chip[aria-pressed='true']", 'border')).toBeUndefined()
+    expect(declaration(stylesheet, ".ui-filter-chip[aria-pressed='true']", 'border-width')).toBeUndefined()
+  })
+})
+
 describe('FilterChip check icon', () => {
   it('shows a hidden leading check only while selected', () => {
     const { container, rerender } = render(<FilterChip label="Pharmacy" selected={false} onToggle={() => {}} />)

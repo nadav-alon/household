@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `ui/FilterChip` shows no outline while selected: the border keeps its 1dp width but turns transparent over the secondary-container fill, so toggling a chip does not change its size. An unselected chip keeps its 1dp outline. Apps change nothing.
 - `shell/TopAppBar` takes the `surface-container` colour while the page is scrolled away from the top, and returns to `surface` at the top, with no shadow in either state. Apps change nothing.
 - `ui/Snackbar` is 48dp tall for a single line, its text centred, and a message holding a long unbroken word now wraps onto further lines inside the snackbar instead of being clipped at its edge. Apps change nothing.
 
