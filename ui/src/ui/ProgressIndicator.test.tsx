@@ -104,9 +104,17 @@ describe('determinate ProgressIndicator gap and stop indicator', () => {
   it('separates the active indicator from the track by 4dp, and ends the track with a 4dp primary stop', () => {
     expect(declaration(css, '.ui-progress__remaining', 'margin-inline-start')).toBe('0.25rem')
     expect(declaration(css, '.ui-progress__remaining', 'background')).toBe('var(--md-sys-color-secondary-container)')
-    expect(declaration(css, '.ui-progress__remaining::after', 'width')).toBe('0.25rem')
+    expect(declaration(css, '.ui-progress__remaining::after', 'width')).toBe('min(0.25rem, 100%)')
     expect(declaration(css, '.ui-progress__remaining::after', 'background')).toBe('var(--md-sys-color-primary)')
     expect(declaration(css, '.ui-progress__remaining::after', 'inset-inline-end')).toBe('0')
+  })
+
+  it('near a full value, shrinks the active indicator and caps the stop so neither overflows the track', () => {
+    const { container } = render(<ProgressIndicator variant="linear" label="P" value={99} max={100} />)
+    expect(container.querySelector('.ui-progress__remaining')).not.toBeNull()
+    expect(declaration(css, '.ui-progress__active', 'flex')).toBe('0 1 auto')
+    expect(declaration(css, '.ui-progress__active', 'min-width')).toBe('0')
+    expect(declaration(css, '.ui-progress--determinate', 'overflow')).toBe('visible')
   })
 
   it('has no gap when nothing is filled', () => {

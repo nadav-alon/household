@@ -32,9 +32,16 @@
 }
 
 .ui-progress__active {
-  flex: none;
+  /* Shrinks when the gap would not fit in what the track leaves, so the row never outgrows the track. */
+  flex: 0 1 auto;
+  min-width: 0;
   border-radius: var(--md-sys-shape-corner-full);
   background: var(--md-sys-color-primary);
+}
+
+/* A value past its target draws the active indicator in the error colour. */
+.ui-progress--exceeded .ui-progress__active {
+  background: var(--md-sys-color-error);
 }
 
 .ui-progress__remaining {
@@ -50,7 +57,8 @@
   position: absolute;
   inset-block: 0;
   inset-inline-end: 0;
-  width: 0.25rem;
+  /* Never wider than the remaining track, so a near-full stop cannot reach back over the gap. */
+  width: min(0.25rem, 100%);
   border-radius: var(--md-sys-shape-corner-full);
   background: var(--md-sys-color-primary);
 }
@@ -108,8 +116,4 @@
   .ui-progress--circular {
     animation: none;
   }
-}
-
-.ui-progress--exceeded .ui-progress__active {
-  background: var(--md-sys-color-error);
 }

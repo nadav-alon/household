@@ -30,7 +30,15 @@ export function ProgressIndicator(props: ProgressIndicatorProps) {
     const fraction = max > 0 ? Math.min(Math.max(value / max, 0), 1) : 0
     return (
       <div
-        class={`ui-progress ui-progress--linear ui-progress--determinate${fraction <= 0 ? ' ui-progress--empty' : ''}${props.exceeded ? ' ui-progress--exceeded' : ''}`}
+        class={[
+          'ui-progress',
+          'ui-progress--linear',
+          'ui-progress--determinate',
+          fraction <= 0 && 'ui-progress--empty',
+          props.exceeded && 'ui-progress--exceeded',
+        ]
+          .filter(Boolean)
+          .join(' ')}
         role="progressbar"
         aria-label={label}
         aria-valuemin={0}
