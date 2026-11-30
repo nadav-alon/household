@@ -25,6 +25,7 @@
 
 .ui-snackbar__text {
   margin: var(--md-sys-spacing-3) 0;
+  overflow-wrap: anywhere;
   font-size: var(--md-sys-typescale-body-medium-size);
   line-height: var(--md-sys-typescale-body-medium-line-height);
   font-weight: var(--md-sys-typescale-body-medium-weight);

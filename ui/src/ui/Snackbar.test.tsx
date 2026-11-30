@@ -344,3 +344,9 @@ describe('Snackbar size', () => {
     expect(declaration('src/ui/Snackbar.css', '.ui-snackbar', 'align-items')).toBe('center')
   })
 })
+
+describe('Snackbar long text', () => {
+  it('breaks a long unbroken word inside its text so the message wraps within the container', () => {
+    expect(declaration('src/ui/Snackbar.css', '.ui-snackbar__text', 'overflow-wrap')).toBe('anywhere')
+  })
+})
