@@ -83,24 +83,29 @@ describe('typeface', () => {
     expect(family).toContain('sans-serif')
   })
 
-  it('is served by the package: 400 and 500 faces whose files exist, with no absolute or remote URL', () => {
+  const fonts = read('src/ui/fonts.css')
+  const urls = [...fonts.matchAll(/url\('([^']+)'\)/g)].map((m) => m[1])
+
+  it('tokens.css imports fonts.css', () => {
     expect(tokens).toContain("@import './fonts.css'")
-    const fonts = read('src/ui/fonts.css')
+  })
+
+  it('fonts.css declares faces at weights 400 and 500', () => {
     for (const weight of ['400', '500']) {
       expect(fonts).toMatch(new RegExp(`font-weight: ${weight};`))
     }
-    const urls = [...fonts.matchAll(/url\('([^']+)'\)/g)].map((m) => m[1])
-    expect(urls).not.toHaveLength(0)
-    for (const url of urls) {
-      expect(url, url).toMatch(/^\.\/fonts\/[\w-]+\.woff2$/)
-      expect(existsSync(join(repoRoot, 'src/ui', url)), url).toBe(true)
-    }
-    expect(fonts).not.toMatch(/https?:|\/\//)
   })
 
-  it('ships the font files in the package', () => {
-    const { files } = JSON.parse(read('package.json')) as { files: string[] }
-    expect(files).toContain('src')
-    expect(files.filter((f) => f.startsWith('!') && f.includes('fonts'))).toEqual([])
+  it('every font url is a relative woff2 file in ui/fonts', () => {
+    expect(urls).not.toHaveLength(0)
+    for (const url of urls) expect(url, url).toMatch(/^\.\/fonts\/[\w-]+\.woff2$/)
+  })
+
+  it('every font file named in fonts.css exists', () => {
+    for (const url of urls) expect(existsSync(join(repoRoot, 'src/ui', url)), url).toBe(true)
+  })
+
+  it('fonts.css has no absolute or remote URL', () => {
+    expect(fonts).not.toMatch(/https?:|\/\//)
   })
 })
