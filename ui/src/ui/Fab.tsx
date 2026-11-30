@@ -19,10 +19,10 @@ export function Fab({ symbol, label, extended = false, type = 'button', ...rest 
       {...rest}
       type={type}
       aria-label={extended ? undefined : label}
-      class={extended ? 'ui-fab ui-fab-extended ui-state-layer' : 'ui-fab ui-state-layer'}
+      class={['ui-fab', extended && 'ui-fab--extended', 'ui-state-layer'].filter(Boolean).join(' ')}
     >
       <Icon symbol={symbol} size="1.5rem" />
-      {extended && <span>{label}</span>}
+      {extended && <span class="ui-fab__label">{label}</span>}
     </button>
   )
 }
