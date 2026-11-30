@@ -29,6 +29,10 @@
   appearance: none;
 }
 
+.ui-search-bar__input:focus-visible {
+  outline: none;
+}
+
 .ui-search-bar__input::placeholder {
   color: var(--md-sys-color-on-surface-variant);
   opacity: 1;
