@@ -374,22 +374,39 @@ describe('Dialog', () => {
       render(
         <Dialog open hasUnsavedEdits={hasUnsavedEdits} title="New item" onClose={onClose}>
           {(close) => (
-            <button type="button" onClick={close}>
-              Cancel
-            </button>
+            <>
+              <input aria-label="Name" />
+              <button type="button" onClick={close}>
+                Cancel
+              </button>
+            </>
           )}
         </Dialog>,
       )
 
-    it('asks "Discard changes?" when Cancel is pressed with unsaved edits; Keep editing leaves the dialog open, Discard calls onClose once', () => {
+    it('opens "Discard changes?" when Cancel is pressed with unsaved edits, without calling onClose', () => {
       const onClose = vi.fn()
       renderWithCancel(onClose, true)
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
       expect(screen.getByRole('dialog', { name: 'Discard changes?' })).toHaveAttribute('open')
       expect(onClose).not.toHaveBeenCalled()
+    })
+
+    it('leaves the dialog open with its edits on Keep editing', () => {
+      const onClose = vi.fn()
+      renderWithCancel(onClose, true)
+      fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Milk' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
       fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
       expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument()
+      expect(screen.getByRole('dialog', { name: 'New item' })).toHaveAttribute('open')
+      expect(screen.getByLabelText('Name')).toHaveValue('Milk')
       expect(onClose).not.toHaveBeenCalled()
+    })
+
+    it('calls onClose once on Discard', () => {
+      const onClose = vi.fn()
+      renderWithCancel(onClose, true)
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
       fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
       expect(onClose).toHaveBeenCalledTimes(1)
