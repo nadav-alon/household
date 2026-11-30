@@ -90,3 +90,28 @@ describe('determinate ProgressIndicator', () => {
     expect(container.querySelector<HTMLElement>('.ui-progress__active')!.style.width).toBe('100%')
   })
 })
+
+describe('determinate ProgressIndicator gap and stop indicator', () => {
+  it('draws the remaining track after the active indicator, and not at a full value', () => {
+    const { container, rerender } = render(<ProgressIndicator variant="linear" label="P" value={40} max={100} />)
+    expect(container.querySelector('.ui-progress__remaining')).not.toBeNull()
+    rerender(<ProgressIndicator variant="linear" label="P" value={100} max={100} />)
+    expect(container.querySelector('.ui-progress__remaining')).toBeNull()
+    rerender(<ProgressIndicator variant="linear" label="P" value={150} max={100} />)
+    expect(container.querySelector('.ui-progress__remaining')).toBeNull()
+  })
+
+  it('separates the active indicator from the track by 4dp, and ends the track with a 4dp primary stop', () => {
+    expect(declaration(css, '.ui-progress__remaining', 'margin-inline-start')).toBe('0.25rem')
+    expect(declaration(css, '.ui-progress__remaining', 'background')).toBe('var(--md-sys-color-secondary-container)')
+    expect(declaration(css, '.ui-progress__remaining::after', 'width')).toBe('0.25rem')
+    expect(declaration(css, '.ui-progress__remaining::after', 'background')).toBe('var(--md-sys-color-primary)')
+    expect(declaration(css, '.ui-progress__remaining::after', 'inset-inline-end')).toBe('0')
+  })
+
+  it('has no gap when nothing is filled', () => {
+    const { container } = render(<ProgressIndicator variant="linear" label="P" value={0} max={100} />)
+    expect(container.querySelector('.ui-progress--empty')).not.toBeNull()
+    expect(declaration(css, '.ui-progress--empty .ui-progress__remaining', 'margin-inline-start')).toBe('0')
+  })
+})

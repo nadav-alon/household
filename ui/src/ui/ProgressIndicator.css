@@ -37,6 +37,28 @@
   background: var(--md-sys-color-primary);
 }
 
+.ui-progress__remaining {
+  position: relative;
+  flex: 1;
+  margin-inline-start: 0.25rem;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+}
+
+.ui-progress__remaining::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 0.25rem;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-primary);
+}
+
+.ui-progress--empty .ui-progress__remaining {
+  margin-inline-start: 0;
+}
+
 /* The circular indicator is 48dp, its ring 4dp thick. */
 .ui-progress--circular {
   width: 3rem;

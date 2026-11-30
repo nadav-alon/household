@@ -28,7 +28,7 @@ export function ProgressIndicator(props: ProgressIndicatorProps) {
     const fraction = max > 0 ? Math.min(Math.max(value / max, 0), 1) : 0
     return (
       <div
-        class="ui-progress ui-progress--linear ui-progress--determinate"
+        class={`ui-progress ui-progress--linear ui-progress--determinate${fraction <= 0 ? ' ui-progress--empty' : ''}`}
         role="progressbar"
         aria-label={label}
         aria-valuemin={0}
@@ -36,6 +36,7 @@ export function ProgressIndicator(props: ProgressIndicatorProps) {
         aria-valuemax={max}
       >
         <span class="ui-progress__active" style={{ width: `${fraction * 100}%` }} />
+        {fraction < 1 && <span class="ui-progress__remaining" />}
       </div>
     )
   }
