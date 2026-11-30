@@ -32,7 +32,7 @@ export interface DialogProps {
    * It goes through the same step as Escape, so with `hasUnsavedEdits` it opens "Discard changes?" and otherwise calls `onClose` at once.
    * Calling `onClose` directly from Cancel skips that step.
    */
-  children: ComponentChildren | ((close: () => void) => ComponentChildren)
+  children: ComponentChildren | ((guardedClose: () => void) => ComponentChildren)
 }
 
 const historyMarker = 'ui-dialog'
