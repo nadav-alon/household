@@ -15,6 +15,7 @@ import { Fab } from '../src/ui/Fab.tsx'
 import { FieldError } from '../src/ui/FieldError.tsx'
 import { FieldFrame } from '../src/ui/FieldFrame.tsx'
 import { FilterChip } from '../src/ui/FilterChip.tsx'
+import { Menu } from '../src/ui/Menu.tsx'
 import { Icon } from '../src/ui/Icon.tsx'
 import { IconButton } from '../src/ui/IconButton.tsx'
 import { ListRow } from '../src/ui/ListRow.tsx'
@@ -112,6 +113,23 @@ function FilterChipStates() {
         <FilterChip label="Fridge" selected={selected} onToggle={() => setSelected(!selected)} />
       </State>
     </>
+  )
+}
+
+function MenuStates() {
+  const [recipe, setRecipe] = useState('Tomato jam')
+  return (
+    <State name="closed, opens over the content">
+      <Menu
+        label="Recipe"
+        items={['Tomato jam', 'Pesto', 'Ratatouille'].map((label) => ({ label, onSelect: () => setRecipe(label) }))}
+        trigger={(props) => (
+          <Button variant="tonal" {...props}>
+            {recipe}
+          </Button>
+        )}
+      />
+    </State>
   )
 }
 
@@ -401,6 +419,7 @@ export const entries: Record<string, () => ComponentChildren> = {
       </State>
     </>
   ),
+  Menu: () => <MenuStates />,
   Navigation: () => (
     <Contained>
       <Navigation destinations={destinations} active="home" onSelect={noop} />

@@ -1,0 +1,11 @@
+.ui-menu-anchor {
+  position: relative;
+  display: inline-block;
+}
+
+.ui-menu {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  z-index: 1;
+}
