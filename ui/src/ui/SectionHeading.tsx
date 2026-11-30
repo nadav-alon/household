@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact'
 import './SectionHeading.css'
 
 export interface SectionHeadingProps {
@@ -5,11 +6,17 @@ export interface SectionHeadingProps {
   level: 2 | 3
   /** Sets the heading in on-surface-variant, as a list subhead; otherwise it is on-surface. */
   subhead?: boolean
-  children: string
+  /** Lets a region name itself from this heading with `aria-labelledby`. */
+  id?: string
+  children: ComponentChildren
 }
 
 /** A section or list heading, set in title-medium. */
-export function SectionHeading({ level, subhead = false, children }: SectionHeadingProps) {
+export function SectionHeading({ level, subhead = false, id, children }: SectionHeadingProps) {
   const Tag = `h${level}` as const
-  return <Tag class={subhead ? 'ui-section-heading ui-section-heading--subhead' : 'ui-section-heading'}>{children}</Tag>
+  return (
+    <Tag id={id} class={subhead ? 'ui-section-heading ui-section-heading--subhead' : 'ui-section-heading'}>
+      {children}
+    </Tag>
+  )
 }

@@ -11,6 +11,28 @@ describe('SectionHeading', () => {
     render(<SectionHeading level={level}>Grocery</SectionHeading>)
     expect(screen.getByRole('heading', { level, name: 'Grocery' })).toBeInTheDocument()
   })
+
+  it('puts the id on the heading so a region can be labelled by it', () => {
+    render(
+      <section aria-labelledby="foods">
+        <SectionHeading level={2} id="foods">
+          Foods
+        </SectionHeading>
+      </section>,
+    )
+    expect(screen.getByRole('region', { name: 'Foods' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Foods' })).toHaveAttribute('id', 'foods')
+  })
+
+  it('renders element children inside the heading', () => {
+    render(
+      <SectionHeading level={2}>
+        Lunch <span data-testid="count">3</span>
+      </SectionHeading>,
+    )
+    expect(screen.getByRole('heading', { level: 2 })).toContainElement(screen.getByTestId('count'))
+    expect(screen.getByRole('heading', { name: 'Lunch 3' })).toBeInTheDocument()
+  })
 })
 
 describe('SectionHeading stylesheet', () => {
