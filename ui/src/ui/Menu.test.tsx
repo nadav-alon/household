@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/preact'
+import { cleanup, fireEvent, render, screen } from '@testing-library/preact'
 import { Menu, type MenuItem } from './Menu.tsx'
 import { declaration, ownsNoStateLayer, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
@@ -166,55 +166,97 @@ describe('Menu surface', () => {
 })
 
 describe('Menu placement', () => {
-  const box = (top: number, height: number, left = 0, width = 100) =>
-    ({ top, bottom: top + height, left, right: left + width, height, width }) as DOMRect
+  const viewportWidth = 400
+  const anchorHeight = 32
+  const anchorWidth = 80
 
-  /** Lays the anchor and the menu out at fixed positions, the menu taking `.ui-menu--above` and `.ui-menu--end` as the stylesheet would. */
-  function layOut(anchorTop: number, menuHeight: number) {
+  /** Lays the anchor and the menu out in a 400-wide viewport, the menu taking `.ui-menu--above` and `.ui-menu--end` as the stylesheet would. */
+  function layOut({ anchorTop = 100, anchorLeft = 0, menuHeight = 96, menuWidth = 100 } = {}) {
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(viewportWidth)
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      if (this.classList.contains('ui-menu-anchor')) return box(anchorTop, 32)
-      if (this.classList.contains('ui-menu'))
-        return this.classList.contains('ui-menu--above') ? box(anchorTop - menuHeight, menuHeight) : box(anchorTop + 32, menuHeight)
-      return box(0, 0)
+      const rect = (top: number, height: number, left: number, width: number) =>
+        ({ top, bottom: top + height, left, right: left + width, height, width }) as DOMRect
+      if (this.classList.contains('ui-menu-anchor')) return rect(anchorTop, anchorHeight, anchorLeft, anchorWidth)
+      if (this.classList.contains('ui-menu')) {
+        const top = this.classList.contains('ui-menu--above') ? anchorTop - menuHeight : anchorTop + anchorHeight
+        const left = this.classList.contains('ui-menu--end') ? anchorLeft + anchorWidth - menuWidth : anchorLeft
+        return rect(top, menuHeight, left, menuWidth)
+      }
+      return rect(0, 0, 0, 0)
     })
+  }
+
+  function open() {
+    renderMenu()
+    fireEvent.click(screen.getByRole('button', { name: 'Recipe' }))
+    return screen.getByRole('menu')
   }
 
   afterEach(() => vi.restoreAllMocks())
 
-  it('opens below the trigger when it fits', () => {
-    layOut(100, 96)
-    renderMenu()
-    fireEvent.click(screen.getByRole('button', { name: 'Recipe' }))
-    expect(screen.getByRole('menu')).not.toHaveClass('ui-menu--above')
+  it('opens below the trigger, at its start edge, when it fits', () => {
+    layOut()
+    const menu = open()
+    expect(menu).not.toHaveClass('ui-menu--above')
+    expect(menu).not.toHaveClass('ui-menu--end')
+    expect(menu.style.maxBlockSize).toBe('')
   })
 
   it('opens above the trigger near the bottom of the viewport, and below again on the next opening when it fits', () => {
-    layOut(window.innerHeight - 40, 96)
+    layOut({ anchorTop: window.innerHeight - 40 })
     renderMenu()
     const trigger = screen.getByRole('button', { name: 'Recipe' })
     fireEvent.click(trigger)
     expect(screen.getByRole('menu')).toHaveClass('ui-menu--above')
 
     fireEvent.click(trigger)
-    layOut(100, 96)
+    layOut()
     fireEvent.click(trigger)
     expect(screen.getByRole('menu')).not.toHaveClass('ui-menu--above')
   })
 
-  it('stays below when there is no more room above', () => {
-    layOut(window.innerHeight - 40, window.innerHeight)
-    renderMenu()
-    fireEvent.click(screen.getByRole('button', { name: 'Recipe' }))
-    expect(screen.getByRole('menu')).not.toHaveClass('ui-menu--above')
+  it('stays fully on screen when it fits neither below nor above: it opens on the side with more room and scrolls within it', () => {
+    layOut({ anchorTop: window.innerHeight - 100, menuHeight: window.innerHeight })
+    const menu = open()
+    expect(menu).toHaveClass('ui-menu--above')
+    expect(menu.style.maxBlockSize).toBe(`${window.innerHeight - 100}px`)
+    expect(declaration(stylesheet, '.ui-menu', 'overflow-y')).toBe('auto')
+
+    cleanup()
+    layOut({ anchorTop: 60, menuHeight: window.innerHeight })
+    const below = open()
+    expect(below).not.toHaveClass('ui-menu--above')
+    expect(below.style.maxBlockSize).toBe(`${window.innerHeight - 60 - anchorHeight}px`)
   })
 
   it('aligns to the trigger\'s end edge when it would run off the inline end of the viewport', () => {
+    layOut({ anchorLeft: viewportWidth - 90 })
+    expect(open()).toHaveClass('ui-menu--end')
+  })
+
+  it('stays at the start edge when it just fits the inline end of the viewport', () => {
+    layOut({ anchorLeft: viewportWidth - 100 })
+    expect(open()).not.toHaveClass('ui-menu--end')
+  })
+
+  it('stays at the start edge when the end edge would run off the other side', () => {
+    layOut({ anchorLeft: 350, menuWidth: 500 })
+    expect(open()).not.toHaveClass('ui-menu--end')
+  })
+
+  it('aligns to the end edge in a right-to-left page when the menu would run off the left of the viewport', () => {
+    layOut({ anchorLeft: 20 })
+    // The mock lays out left to right, so mirror what a right-to-left page does: the start placement hangs left of the anchor's right edge.
+    const computed = window.getComputedStyle
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) =>
+      element.classList.contains('ui-menu-anchor') ? ({ direction: 'rtl' } as CSSStyleDeclaration) : computed(element, pseudo))
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      if (this.classList.contains('ui-menu') && !this.classList.contains('ui-menu--end')) return box(0, 96, document.documentElement.clientWidth - 20)
-      return box(0, 0)
+      const rect = (top: number, height: number, left: number, width: number) =>
+        ({ top, bottom: top + height, left, right: left + width, height, width }) as DOMRect
+      if (this.classList.contains('ui-menu-anchor')) return rect(100, anchorHeight, 20, anchorWidth)
+      if (this.classList.contains('ui-menu')) return rect(132, 96, this.classList.contains('ui-menu--end') ? 20 : -60, 100)
+      return rect(0, 0, 0, 0)
     })
-    renderMenu()
-    fireEvent.click(screen.getByRole('button', { name: 'Recipe' }))
-    expect(screen.getByRole('menu')).toHaveClass('ui-menu--end')
+    expect(open()).toHaveClass('ui-menu--end')
   })
 })

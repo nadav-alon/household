@@ -30,7 +30,7 @@ export interface MenuProps {
   trigger: (props: MenuTriggerProps) => ComponentChildren
 }
 
-const defaultPlacement = { above: false, end: false }
+const defaultPlacement: { above: boolean; end: boolean; maxHeight: number | undefined } = { above: false, end: false, maxHeight: undefined }
 
 /** A menu drawn over the content, anchored to the control `trigger` renders; opening or closing it moves nothing else on the page. */
 export function Menu({ label, items, trigger }: MenuProps) {
@@ -53,18 +53,29 @@ export function Menu({ label, items, trigger }: MenuProps) {
     elements[(index + elements.length) % elements.length]?.focus()
   }
 
-  // Measured before paint, from the menu's default placement below the trigger and at its start edge: it flips above the trigger,
-  // or to the trigger's end edge, only where that placement would leave part of it off screen and the other has room.
+  // Measured before paint, from the menu's default placement below the trigger and at its start edge. It opens above the trigger when
+  // that leaves the whole menu on screen; when neither side has room it opens on the side with more, scrolling within that room.
+  // It aligns to the trigger's end edge when the start placement runs off the inline end and the end placement stays on screen.
   useLayoutEffect(() => {
     const menu = menuRef.current
     const anchor = anchorRef.current
     if (!open || !menu || !anchor) return
     const menuBox = menu.getBoundingClientRect()
     const anchorBox = anchor.getBoundingClientRect()
+    const viewportWidth = document.documentElement.clientWidth
     const rtl = getComputedStyle(anchor).direction === 'rtl'
-    const overflowsStart = rtl ? menuBox.left < 0 : menuBox.right > document.documentElement.clientWidth
-    const above = menuBox.bottom > window.innerHeight && anchorBox.top - menuBox.height >= 0
-    setPlacement({ above, end: overflowsStart })
+    const overflowsEnd = rtl ? menuBox.left < 0 : menuBox.right > viewportWidth
+    const endFits = rtl ? anchorBox.left + menuBox.width <= viewportWidth : anchorBox.right - menuBox.width >= 0
+    const roomBelow = window.innerHeight - anchorBox.bottom
+    const roomAbove = anchorBox.top
+    const overflowsBelow = menuBox.bottom > window.innerHeight
+    const above = overflowsBelow && (roomAbove >= menuBox.height || roomAbove > roomBelow)
+    const room = above ? roomAbove : roomBelow
+    setPlacement({
+      above,
+      end: overflowsEnd && endFits,
+      maxHeight: overflowsBelow && menuBox.height > room ? room : undefined,
+    })
   }, [open])
 
   // Each opening measures the default placement afresh.
@@ -114,7 +125,7 @@ export function Menu({ label, items, trigger }: MenuProps) {
       })}
       {open && (
         <div class={['ui-menu', placement.above && 'ui-menu--above', placement.end && 'ui-menu--end'].filter(Boolean).join(' ')}
-          ref={menuRef} role="menu" id={menuId} aria-label={label}>
+          ref={menuRef} style={placement.maxHeight === undefined ? undefined : { maxBlockSize: `${placement.maxHeight}px` }} role="menu" id={menuId} aria-label={label}>
           {items.map((item) => (
             <button
               type="button"

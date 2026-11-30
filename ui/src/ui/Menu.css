@@ -19,6 +19,8 @@
   background-color: var(--md-sys-color-surface-container);
   color: var(--md-sys-color-on-surface);
   box-shadow: var(--md-sys-elevation-level2);
+  /* Scrolls within the room the component gives it when neither side of the trigger holds the whole menu. */
+  overflow-y: auto;
 }
 
 .ui-menu__item {
