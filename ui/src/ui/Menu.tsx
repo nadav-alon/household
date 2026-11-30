@@ -154,7 +154,7 @@ export function Menu({ label, items, trigger }: MenuProps) {
                 item.onSelect()
               }}
             >
-              {item.selected && <Icon symbol={CheckIcon} size="1.125rem" />}
+              {item.selected && <Icon symbol={CheckIcon} size="var(--ui-menu-check-size)" />}
               {item.label}
             </button>
           ))}

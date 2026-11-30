@@ -8,10 +8,12 @@
   position: absolute;
   inset-block-start: 100%;
   inset-inline-start: 0;
-  z-index: 1;
+  /* Above the shell bars and the FAB, which are z-index 1: on a tie the later element paints over, and a menu opened near the bottom bar must not sit under it. */
+  z-index: 2;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
+  --ui-menu-check-size: 1.125rem;
   min-width: 7rem;
   max-width: 17.5rem;
   padding-block: var(--md-sys-spacing-2);
@@ -46,7 +48,7 @@
 
 /* An unselected choice keeps the room a selected one's check takes, so labels line up. */
 .ui-menu__item[role='menuitemradio'][aria-checked='false'] {
-  padding-inline-start: calc(var(--md-sys-spacing-3) + 1.125rem + var(--md-sys-spacing-3));
+  padding-inline-start: calc(var(--md-sys-spacing-3) + var(--ui-menu-check-size) + var(--md-sys-spacing-3));
 }
 
 /* Placements the component picks when the default would run off screen. */

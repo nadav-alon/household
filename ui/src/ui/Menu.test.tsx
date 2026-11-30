@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/pr
 import { Menu, type MenuItem } from './Menu.tsx'
 import { declaration, ownsNoStateLayer, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
+const stylesheet = 'src/ui/Menu.css'
 const noop = () => {}
 const recipes = [
   { label: 'Tomato jam', onSelect: noop },
@@ -172,13 +173,23 @@ describe('Menu', () => {
   })
 })
 
-const stylesheet = 'src/ui/Menu.css'
-
 describe('Menu surface', () => {
   it('floats over the content, anchored to its trigger, out of the page flow', () => {
     expect(declaration(stylesheet, '.ui-menu-anchor', 'position')).toBe('relative')
     expect(declaration(stylesheet, '.ui-menu', 'position')).toBe('absolute')
     expect(declaration(stylesheet, '.ui-menu', 'inset-block-start')).toBe('100%')
+  })
+
+  it('is drawn above the shell bars and the FAB, which are z-index 1', () => {
+    expect(Number(declaration(stylesheet, '.ui-menu', 'z-index'))).toBeGreaterThan(1)
+  })
+
+  it('names the check size once: the check and the unselected indent both read it', () => {
+    expect(declaration(stylesheet, '.ui-menu', '--ui-menu-check-size')).toBe('1.125rem')
+    expect(declaration(stylesheet, '.ui-menu__item[role=\'menuitemradio\'][aria-checked=\'false\']', 'padding-inline-start')).toContain('var(--ui-menu-check-size)')
+    renderMenu([{ label: 'Tomato jam', onSelect: noop, selected: true }])
+    fireEvent.click(screen.getByRole('button', { name: 'Recipe' }))
+    expect(screen.getByRole('menuitemradio').querySelector('svg')).toHaveAttribute('width', 'var(--ui-menu-check-size)')
   })
 
   it('is surface-container with level 2 elevation and 4dp corners', () => {
