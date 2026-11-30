@@ -10,6 +10,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--md-sys-spacing-2);
+  min-height: 3rem;
   padding: 0 var(--md-sys-spacing-4);
   border-radius: var(--md-sys-shape-corner-extra-small);
   background: var(--md-sys-color-inverse-surface);

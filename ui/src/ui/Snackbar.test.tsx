@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact'
-import { mediaBlock, outsideMediaBlock, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
+import { declaration, mediaBlock, outsideMediaBlock, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 import { resetSnackbar } from '../testing/snackbar.ts'
 import { SnackbarHost, showSnackbar } from './Snackbar.tsx'
 
@@ -335,5 +335,12 @@ describe('Snackbar placement', () => {
       'bottom: calc(var(--shell-bottom-clearance) + var(--md-sys-spacing-4) + 3.5rem + var(--md-sys-spacing-4));',
     )
     expect(mediaBlock(css, '(min-width: 600px)')).not.toContain('bottom:')
+  })
+})
+
+describe('Snackbar size', () => {
+  it('is at least 48dp tall, its content centred', () => {
+    expect(declaration('src/ui/Snackbar.css', '.ui-snackbar', 'min-height')).toBe('3rem')
+    expect(declaration('src/ui/Snackbar.css', '.ui-snackbar', 'align-items')).toBe('center')
   })
 })
