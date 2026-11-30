@@ -96,20 +96,52 @@ describe('UpdateNotice', () => {
     expect(screen.queryByText('A new version is available.')).toBeNull()
   })
 
-  it("activates the waiting build through the app's updater on Reload", () => {
+  it('shows the notice without reloading when an auto-update takes over, and reloads on Reload', () => {
     const reload = vi.fn()
     vi.stubGlobal('location', { ...window.location, reload })
-    const updateSW = vi.fn()
+    const container = new EventTarget() as EventTarget & { controller: unknown }
+    container.controller = {}
+    vi.stubGlobal('navigator', { serviceWorker: container })
+    // Like vite-plugin-pwa in autoUpdate mode: a newer build activating reloads unless `onNeedReload` is passed.
+    startUpdateWatch((options) => {
+      container.addEventListener('controllerchange', () => {
+        if (options.onNeedReload) options.onNeedReload()
+        else window.location.reload()
+      })
+    })
+    render(<UpdateNotice />)
+    act(() => {
+      container.dispatchEvent(new Event('controllerchange'))
+    })
+    expect(screen.getByText('A new version is available.')).toBeInTheDocument()
+    // This assertion pins the fix: the fake's reload runs after the kit's listener, so only it tells fixed from unfixed.
+    expect(reload).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
+    expect(reload).toHaveBeenCalledOnce()
+  })
+
+  it("activates the waiting build through the app's updater on Reload, and reloads once it takes control", () => {
+    const reload = vi.fn()
+    vi.stubGlobal('location', { ...window.location, reload })
     let onNeedRefresh = () => {}
+    let onNeedReload: (() => void) | undefined
+    // Like vite-plugin-pwa in prompt mode: `updateSW(true)` only skips waiting, then the new worker taking control
+    // calls `onNeedReload` (or reloads the page when none is passed).
+    const updateSW = vi.fn(() => {
+      if (onNeedReload) onNeedReload()
+      else window.location.reload()
+    })
     startUpdateWatch((options) => {
       onNeedRefresh = options.onNeedRefresh ?? onNeedRefresh
+      onNeedReload = options.onNeedReload
       return updateSW
     })
     render(<UpdateNotice />)
     act(() => onNeedRefresh())
+    expect(reload).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
     expect(updateSW).toHaveBeenCalledWith(true)
-    expect(reload).not.toHaveBeenCalled()
+    expect(reload).toHaveBeenCalledOnce()
   })
 
   it('registers the worker once however often the watch is started', () => {
