@@ -63,6 +63,12 @@ describe('SearchBar container', () => {
     expect(declaration(stylesheet, '.ui-search-bar__input:focus-visible', 'outline')).toBe('none')
   })
 
+  it('shows focus on the rounded container only while its input has focus, not for the clear button', () => {
+    expect(declaration(stylesheet, '.ui-search-bar', 'outline')).toBeUndefined()
+    expect(declaration(stylesheet, '.ui-search-bar:has(.ui-search-bar__input:focus-visible)', 'outline')).toBe('2px solid var(--md-sys-color-primary)')
+    expect(declaration(stylesheet, '.ui-search-bar:has(.ui-search-bar__input:focus-visible)', 'outline-offset')).toBe('2px')
+  })
+
   it('is styled only from defined tokens', () => {
     const { used, undefinedTokens } = tokenUsage(stylesheet)
     expect(used.length).toBeGreaterThan(0)
