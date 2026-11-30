@@ -73,8 +73,64 @@ describe('Fab', () => {
     const css = read('src/ui/Fab.css').replace(/\s+/g, ' ')
     expect(css).toContain('z-index: 1; inset-inline-end: var(--md-sys-spacing-4);')
     expect(css).toContain(
-      'inset-inline-end: max( var(--md-sys-spacing-4), calc((100% - var(--shell-rail-width) - var(--shell-content-width)) / 2 + var(--md-sys-spacing-4)) );',
+      'inset-inline-end: max(var(--md-sys-spacing-4), calc(var(--ui-fab-column-end-distance) + var(--md-sys-spacing-4)));',
     )
+    expect(css).toContain(
+      '--ui-fab-column-end-distance: calc((100% - var(--shell-rail-width) - var(--shell-content-width)) / 2);',
+    )
+  })
+
+  it('with the start-aligned column chosen, ends at the column that starts at the title edge, from 600px only', () => {
+    const css = mediaBlock('src/ui/Fab.css', '(min-width: 600px)').replace(/\s+/g, ' ')
+    expect(css).toContain('.shell-content-start .ui-fab')
+    expect(css).toContain(
+      '--ui-fab-column-end-distance: calc(100% - var(--shell-column-start) - var(--shell-content-width));',
+    )
+    expect(outsideMediaBlock('src/ui/Fab.css', '(min-width: 600px)')).not.toContain('shell-content-start')
+  })
+
+  describe('at 1280px with the 80dp rail', () => {
+    const tokens = read('src/ui/tokens.css')
+    const px = (expression: string, overrides: Record<string, string> = {}): number => {
+      const percent = overrides['100%'] ?? '100'
+      let text = expression.replace(/100%/g, percent)
+      for (let i = 0; i < 20 && text.includes('var('); i++) {
+        text = text.replace(/var\((--[\w-]+)\)/g, (_, name: string) => {
+          if (name in overrides) return overrides[name]
+          const match = tokens.match(new RegExp(`${name}:\\s*([^;]+);`))
+          if (!match) throw new Error(`no token ${name}`)
+          return match[1].replace(/\s+/g, ' ')
+        })
+      }
+      const numeric = text.replace(/(-?[\d.]+)rem/g, (_, n: string) => `(${Number(n) * 16})`).replace(/([\d.]+)px/g, '$1')
+      return Function(`const calc = (x) => x; const max = Math.max; return (${numeric})`)() as number
+    }
+    const fabCss = read('src/ui/Fab.css').replace(/\s+/g, ' ')
+    const distance = (selector: string) =>
+      fabCss.match(new RegExp(`${selector} \\{[^}]*?--ui-fab-column-end-distance: ([^;]+);`))![1]
+    const viewport = 1280
+    const rail = { '--shell-rail-width': '80px' }
+
+    it('lines the content start up with the title and the FAB end up with the content end, with the 16dp column padding', () => {
+      const overrides = { ...rail, '100%': String(viewport) }
+      const columnStart = px('var(--shell-column-start)', rail)
+      const titleStart = px('var(--shell-title-start)', rail)
+      const columnWidth = px('var(--shell-content-width)')
+      const contentStart = columnStart + 16
+      const contentEnd = columnStart + columnWidth - 16
+      const inset = Math.max(16, px(distance('\\.shell-content-start \\.ui-fab'), overrides) + 16)
+      expect(titleStart).toBe(96)
+      expect(contentStart).toBe(titleStart)
+      expect(viewport - inset).toBe(contentEnd)
+    })
+
+    it('keeps the centred column where it was: its content ends where the FAB does', () => {
+      const overrides = { ...rail, '100%': String(viewport) }
+      const columnWidth = px('var(--shell-content-width)')
+      const columnStart = 80 + (viewport - 80 - columnWidth) / 2
+      const inset = Math.max(16, px(distance('\\.ui-fab'), overrides) + 16)
+      expect(viewport - inset).toBe(columnStart + columnWidth - 16)
+    })
   })
 
   it('sits its bottom offset on the shared bottom clearance', () => {

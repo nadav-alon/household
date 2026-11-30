@@ -79,8 +79,12 @@ describe('TopAppBar padding', () => {
   })
 
   it('starts the title 16dp from the start edge, and the navigation slot 4dp from it when the slot has content', () => {
-    expect(declaration(css, '.shell-top-bar', 'padding-inline-start')).toBe('var(--md-sys-spacing-4)')
-    expect(declaration(css, withNavigation, 'padding-inline-start')).toBe('var(--md-sys-spacing-1)')
+    expect(declaration(css, '.shell-top-bar', 'padding-inline-start')).toBe('var(--shell-top-bar-padding-start)')
+    expect(declaration(css, withNavigation, 'padding-inline-start')).toBe(
+      'var(--shell-top-bar-padding-start-with-navigation)',
+    )
+    expect(read('src/ui/tokens.css')).toContain('--shell-top-bar-padding-start: var(--md-sys-spacing-4);')
+    expect(read('src/ui/tokens.css')).toContain('--shell-top-bar-padding-start-with-navigation: var(--md-sys-spacing-1);')
   })
 
   it('ends 16dp from the end edge, and the actions slot 4dp from it when the slot has content', () => {

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A content column can start at the top app bar's title instead of being centred: put the class `shell-content-start` on an ancestor of the FAB (e.g. `<body>`) and write the column's rule as `margin-inline-start: var(--shell-column-start); max-width: var(--shell-content-width); padding-inline: var(--md-sys-spacing-4);`. The column starts 16dp before the title edge (`--shell-title-start`) and keeps its 16dp of padding, so its content starts exactly at the title; the padding is part of the recipe, since the FAB assumes it. From 600px, `ui/Fab` then ends at the content's end edge; below 600px nothing changes, and the top app bar still spans the window. `--shell-title-start` follows the bar: while a navigation button (a `BackButton`) is shown it adds the button and the bar's gap. Without the class, the column and the FAB are where they were.
 - `ui/FilterChip` shows no outline while selected: the border keeps its 1dp width but turns transparent over the secondary-container fill, so dropping the outline does not change the chip's size. An unselected chip keeps its 1dp outline. Apps change nothing.
 - `shell/TopAppBar` takes the `surface-container` colour while the page is scrolled away from the top, and returns to `surface` at the top, with no shadow in either state. Apps change nothing.
 - `ui/Snackbar` is 48dp tall for a single line, its text centred, and a message holding a long unbroken word now wraps onto further lines inside the snackbar instead of being clipped at its edge. Apps change nothing.
