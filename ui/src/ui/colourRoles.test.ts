@@ -1,8 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { Hct, argbFromHex } from '@material/material-color-utilities'
+import { Hct, argbFromHex, labFromArgb } from '@material/material-color-utilities'
 import { type ColourRoleName, type HexColour, colourRoleHex, colourRoleNames, colourRoleProperty, colourRolesCss, seedColour } from './colourRoles.ts'
 
 const seed = seedColour('#e8590c')
+
+const containerPairs = [
+  ['primaryContainer', 'onPrimaryContainer'],
+  ['secondaryContainer', 'onSecondaryContainer'],
+  ['tertiaryContainer', 'onTertiaryContainer'],
+] as const
+const containers = containerPairs.map(([container]) => container)
+
+/** CIE76 colour difference; about 2.3 is the smallest a viewer can tell apart. */
+function deltaE(a: HexColour, b: HexColour): number {
+  const [la, lb] = [a, b].map((hex) => labFromArgb(argbFromHex(hex)))
+  return Math.hypot(la[0] - lb[0], la[1] - lb[1], la[2] - lb[2])
+}
 
 function luminance(hex: HexColour): number {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -127,7 +140,7 @@ describe('on-container contrast', () => {
   it('gives each on-container colour at least 7:1 on its container', () => {
     for (const seed of seeds) {
       for (const mode of modes) {
-        for (const [container, on] of [['primaryContainer', 'onPrimaryContainer'], ['secondaryContainer', 'onSecondaryContainer'], ['tertiaryContainer', 'onTertiaryContainer']] as const) {
+        for (const [container, on] of containerPairs) {
           expect(contrast(colourRoleHex(seed, container, mode), colourRoleHex(seed, on, mode)), `${seed} ${mode} ${on}`)
             .toBeGreaterThanOrEqual(7)
         }
@@ -160,19 +173,21 @@ describe('container tones', () => {
 
   it('puts primary, secondary and tertiary containers at tone 90 in light and tone 30 in dark', () => {
     for (const seed of ['#2f9e44', '#e8590c'].map(seedColour)) {
-      for (const role of ['primaryContainer', 'secondaryContainer', 'tertiaryContainer'] as const) {
+      for (const role of containers) {
         expect(tone(colourRoleHex(seed, role, 'light')), `${seed} light ${role}`).toBe(90)
         expect(tone(colourRoleHex(seed, role, 'dark')), `${seed} dark ${role}`).toBe(30)
       }
     }
   })
 
-  it('keeps error and warning containers distinct from the generated containers', () => {
-    const seed = seedColour('#e8590c')
-    for (const mode of ['light', 'dark'] as const) {
-      for (const fixed of ['errorContainer', 'warningContainer'] as const) {
-        for (const container of ['primaryContainer', 'secondaryContainer', 'tertiaryContainer'] as const) {
-          expect(colourRoleHex(seed, fixed, mode), `${mode} ${fixed} vs ${container}`).not.toBe(colourRoleHex(seed, container, mode))
+  it('keeps error and warning containers at least 5 ΔE from the generated containers', () => {
+    for (const seed of ['#2f9e44', '#e8590c'].map(seedColour)) {
+      for (const mode of ['light', 'dark'] as const) {
+        for (const fixed of ['errorContainer', 'warningContainer'] as const) {
+          for (const container of containers) {
+            expect(deltaE(colourRoleHex(seed, fixed, mode), colourRoleHex(seed, container, mode)), `${seed} ${mode} ${fixed} vs ${container}`)
+              .toBeGreaterThanOrEqual(5)
+          }
         }
       }
     }
