@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/preact'
 import { Dialog } from './Dialog.tsx'
 import { declaration, mediaBlock, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
+import { FieldError } from './FieldError.tsx'
 import { DialogActions } from './DialogActions.tsx'
 import { stubModalDialog, stubViewport, teardownDialogs } from '../testing/dialog.ts'
 
@@ -33,8 +34,21 @@ const rule = (selector: string, property: string) => declaration('src/ui/Dialog.
 
 describe('Dialog', () => {
   it('sets a paragraph in its body in body-medium on-surface-variant', () => {
-    expect(typeDeclarations('src/ui/Dialog.css', '.ui-dialog p')).toEqual(typeRoleDeclarations('body-medium'))
-    expect(rule('.ui-dialog p', 'color')).toBe('var(--md-sys-color-on-surface-variant)')
+    expect(typeDeclarations('src/ui/Dialog.css', '.ui-dialog p:not([class])')).toEqual(typeRoleDeclarations('body-medium'))
+    expect(rule('.ui-dialog p:not([class])', 'color')).toBe('var(--md-sys-color-on-surface-variant)')
+  })
+
+  it('leaves a paragraph that carries its own class, such as a FieldError, to that class', () => {
+    render(
+      <Dialog open title="New item" onClose={() => {}}>
+        <p>Plain</p>
+        <FieldError id="e" error="Required" />
+      </Dialog>,
+    )
+    const selector = '.ui-dialog p:not([class])'
+    expect(screen.getByText('Plain').matches(selector)).toBe(true)
+    expect(screen.getByRole('alert').matches(selector)).toBe(false)
+    expect(declaration('src/ui/Field.css', '.ui-field__error', 'color')).toBe('var(--md-sys-color-error)')
   })
 
   it('sits at elevation level 3, and a full-screen dialog has no shadow', () => {
