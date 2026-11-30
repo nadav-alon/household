@@ -131,7 +131,16 @@ describe('ListRow', () => {
     expect(screen.getByRole('button', { name: 'Milk' })).not.toHaveClass('ui-state-layer')
     expect(eggs).not.toHaveClass('ui-state-layer')
     expect(container.querySelectorAll('.ui-state-layer')).toHaveLength(1)
-    expect(declaration(stylesheet, '.ui-list-row--activatable', 'padding-inline')).toBe('var(--md-sys-spacing-4)')
+    expect(declaration(stylesheet, '.ui-list-row--activatable', 'padding-inline')).toBe('var(--ui-list-row-inset)')
+    expect(declaration(stylesheet, '.ui-list-row--activatable', 'position')).toBe('relative')
+    expect(declaration(stylesheet, '.ui-list-row__activate::after', 'position')).toBe('absolute')
+    expect(declaration(stylesheet, '.ui-list-row__activate::after', 'inset')).toBe('0')
+  })
+
+  it('does not accept a control together with onActivate, so two state layers never stack', () => {
+    // @ts-expect-error a row is either a labelled control or an activatable one
+    const both = <ListRow headline="Milk" control={<input type="checkbox" />} onActivate={() => {}} />
+    expect(both).toBeTruthy()
   })
 
   it('keeps the recipe in stateLayer.css: ListRow.css has no hover or pressed rule', () => {
@@ -146,7 +155,7 @@ describe('ListRow', () => {
     expect(rule).toMatch(/padding: var\(--md-sys-spacing-2\) 0/)
   })
 
-  it("lets a link row's state layer reach 16dp past its content, with the text where it was", () => {
+  it("lets a link row's state layer reach 16dp past its content, padding the text back by the same 16dp", () => {
     render(
       <ul>
         <ListRow headline="Bread" href="/bread" onFollow={() => {}} trailing="Estimated" />
@@ -159,8 +168,9 @@ describe('ListRow', () => {
     expect(bread).toContainElement(screen.getByRole('link'))
     expect(milk).not.toHaveClass('ui-list-row--bleed')
     expect(rice).not.toHaveClass('ui-list-row--bleed')
-    expect(declaration(stylesheet, '.ui-list-row--bleed', 'margin-inline')).toBe('calc(-1 * var(--md-sys-spacing-4))')
-    expect(declaration(stylesheet, '.ui-list-row__link', 'padding-inline')).toBe('var(--md-sys-spacing-4)')
+    expect(declaration(stylesheet, '.ui-list-row--bleed', '--ui-list-row-inset')).toBe('var(--md-sys-spacing-4)')
+    expect(declaration(stylesheet, '.ui-list-row--bleed', 'margin-inline')).toBe('calc(-1 * var(--ui-list-row-inset))')
+    expect(declaration(stylesheet, '.ui-list-row__link', 'padding-inline')).toBe('var(--ui-list-row-inset)')
   })
 
   describe('height', () => {

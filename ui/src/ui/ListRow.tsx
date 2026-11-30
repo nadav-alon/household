@@ -26,8 +26,14 @@ export type ListRowProps = ListRowBaseProps &
     | {
         href?: never
         onFollow?: never
-        /** A form control pinned to the row's end; the whole row is its label, so tapping anywhere on it operates the control. */
-        control?: ComponentChildren
+        /** A form control pinned to the row's end; the whole row is its label, so tapping anywhere on it operates the control. Not combinable with `onActivate`. */
+        control: ComponentChildren
+        onActivate?: never
+      }
+    | {
+        href?: never
+        onFollow?: never
+        control?: never
         /** Makes the text a native button that calls this; the trailing slot stays a separate control. */
         onActivate?: () => void
       }
@@ -69,7 +75,16 @@ export function ListRow({ headline, supporting, trailing, control, muted = false
       {control ? <div class="ui-list-row__trailing ui-list-row__control">{control}</div> : null}
     </>
   )
-  const classes = ['ui-list-row', muted && 'ui-list-row--muted', (control || href !== undefined) && 'ui-list-row--labelled', stackTrailing && 'ui-list-row--stack-trailing', (onActivate || href !== undefined) && 'ui-list-row--bleed', onActivate && 'ui-list-row--activatable ui-state-layer', supporting && 'ui-list-row--two-line']
+  const activatable = onActivate !== undefined || href !== undefined
+  const classes = [
+    'ui-list-row',
+    muted && 'ui-list-row--muted',
+    (control || href !== undefined) && 'ui-list-row--labelled',
+    stackTrailing && 'ui-list-row--stack-trailing',
+    activatable && 'ui-list-row--bleed',
+    onActivate && 'ui-list-row--activatable ui-state-layer',
+    supporting && 'ui-list-row--two-line',
+  ]
   return (
     <li class={classes.filter(Boolean).join(' ')}>
       {href !== undefined ? (
