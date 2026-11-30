@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/preact'
+import { afterEach, describe, expect, it } from 'vitest'
+import { act, fireEvent, render, screen, within } from '@testing-library/preact'
 import { TopAppBar, TopAppBarActions, TopAppBarBack, TopAppBarNavigation } from './TopAppBar.tsx'
 import { declaration, read, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
+
+const css = 'src/shell/TopAppBar.css'
 
 describe('TopAppBar', () => {
   it('shows the title as the page heading inside a banner', () => {
@@ -54,18 +56,17 @@ describe('TopAppBar', () => {
     render(<TopAppBar title="Items" />)
     const slot = screen.getByRole('banner').querySelector('.shell-top-bar__navigation')
     expect(slot).toBeEmptyDOMElement()
-    expect(read('src/shell/TopAppBar.css')).toMatch(/__navigation:empty\s*\{\s*display:\s*none/)
+    expect(read(css)).toMatch(/__navigation:empty\s*\{\s*display:\s*none/)
   })
 
   it('is styled only from defined tokens', () => {
-    const { used, undefinedTokens } = tokenUsage('src/shell/TopAppBar.css')
+    const { used, undefinedTokens } = tokenUsage(css)
     expect(used.length).toBeGreaterThan(0)
     expect(undefinedTokens).toEqual([])
   })
 })
 
 describe('TopAppBar padding', () => {
-  const css = 'src/shell/TopAppBar.css'
   const withNavigation = '.shell-top-bar:has(.shell-top-bar__navigation:not(:empty))'
   const withActions = '.shell-top-bar:has(.shell-top-bar__actions:not(:empty))'
 
@@ -90,7 +91,7 @@ describe('TopAppBar padding', () => {
 
 describe('TopAppBar title type', () => {
   it('is set in title-large', () => {
-    expect(typeDeclarations('src/shell/TopAppBar.css', '.shell-top-bar__title')).toEqual(typeRoleDeclarations('title-large'))
+    expect(typeDeclarations(css, '.shell-top-bar__title')).toEqual(typeRoleDeclarations('title-large'))
   })
 })
 
@@ -129,6 +130,50 @@ describe('TopAppBarBack', () => {
   })
 
   it('mirrors the arrow under rtl', () => {
-    expect(declaration('src/shell/TopAppBar.css', '.shell-top-bar__navigation [data-top-bar-back]:dir(rtl) svg', 'transform')).toBe('scaleX(-1)')
+    expect(declaration(css, '.shell-top-bar__navigation [data-top-bar-back]:dir(rtl) svg', 'transform')).toBe('scaleX(-1)')
+  })
+})
+
+describe('TopAppBar on scroll', () => {
+  const scrolled = '.shell-top-bar[data-scrolled]'
+
+  const original = Object.getOwnPropertyDescriptor(window, 'scrollY')
+
+  function setPageScroll(y: number) {
+    Object.defineProperty(window, 'scrollY', { value: y, configurable: true })
+    act(() => {
+      fireEvent.scroll(window)
+    })
+  }
+
+  afterEach(() => {
+    if (original) Object.defineProperty(window, 'scrollY', original)
+    else delete (window as { scrollY?: number }).scrollY
+  })
+
+  it('is surface at the top of the page and surface-container once scrolled away from it', () => {
+    expect(declaration(css, '.shell-top-bar', 'background')).toBe('var(--md-sys-color-surface)')
+    expect(declaration(css, scrolled, 'background')).toBe('var(--md-sys-color-surface-container)')
+  })
+
+  it('marks the bar scrolled while the page is scrolled, and unmarks it back at the top', () => {
+    render(<TopAppBar title="Items" />)
+    const banner = screen.getByRole('banner')
+    expect(banner).not.toHaveAttribute('data-scrolled')
+    setPageScroll(21)
+    expect(banner).toHaveAttribute('data-scrolled')
+    setPageScroll(0)
+    expect(banner).not.toHaveAttribute('data-scrolled')
+  })
+
+  it('is marked scrolled on first render when the page already is', () => {
+    setPageScroll(40)
+    render(<TopAppBar title="Items" />)
+    expect(screen.getByRole('banner')).toHaveAttribute('data-scrolled')
+  })
+
+  it('casts no shadow in either state', () => {
+    expect(declaration(css, '.shell-top-bar', 'box-shadow') ?? 'none').toBe('none')
+    expect(declaration(css, scrolled, 'box-shadow') ?? 'none').toBe('none')
   })
 })

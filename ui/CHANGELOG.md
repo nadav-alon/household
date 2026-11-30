@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `shell/TopAppBar` takes the `surface-container` colour while the page is scrolled away from the top, and returns to `surface` at the top, with no shadow in either state. Apps change nothing.
+
 ## 0.32.0
 
 - `ui/TextField`, `ui/TextArea` and `ui/Select` draw one focus indicator: the field's own 2dp primary outline, which keeps its error colour when invalid. The control no longer also gets the kit's global `:focus-visible` ring, which crossed the floated label.

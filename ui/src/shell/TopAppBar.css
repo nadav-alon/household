@@ -13,6 +13,10 @@
   color: var(--md-sys-color-on-surface);
 }
 
+.shell-top-bar[data-scrolled] {
+  background: var(--md-sys-color-surface-container);
+}
+
 .shell-top-bar:has(.shell-top-bar__navigation:not(:empty)) {
   padding-inline-start: var(--md-sys-spacing-1);
 }

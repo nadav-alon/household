@@ -3,6 +3,7 @@ import { createPortal } from 'preact/compat'
 import { useContext, useState } from 'preact/hooks'
 import ArrowBackIcon from '~icons/material-symbols/arrow-back'
 import { IconButton } from '../ui/IconButton.tsx'
+import { usePageScrolled } from './usePageScrolled.ts'
 import './TopAppBar.css'
 
 const ActionsSlot = createContext<HTMLElement | null>(null)
@@ -12,16 +13,17 @@ export interface TopAppBarProps {
   title: string
   /** The screen; anything in it can put controls in the bar with `TopAppBarActions` and `TopAppBarNavigation`. */
   children?: ComponentChildren
-}
 
+}
 /** The screen's title between a leading navigation slot and a trailing slot for the current screen's actions, and the screen below it. */
 export function TopAppBar({ title, children }: TopAppBarProps) {
   const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null)
   const [navigationSlot, setNavigationSlot] = useState<HTMLElement | null>(null)
+  const scrolled = usePageScrolled()
   return (
     <ActionsSlot.Provider value={actionsSlot}>
       <NavigationSlot.Provider value={navigationSlot}>
-        <header class="shell-top-bar">
+        <header class="shell-top-bar" data-scrolled={scrolled ? '' : undefined}>
           <div class="shell-top-bar__navigation" ref={setNavigationSlot} />
           <h1 class="shell-top-bar__title">{title}</h1>
           <div class="shell-top-bar__actions" ref={setActionsSlot} />
