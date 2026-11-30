@@ -118,15 +118,20 @@ describe('ListRow', () => {
     expect(container.querySelector('.ui-list-row__label')).toHaveClass('ui-state-layer')
   })
 
-  it('gives only the clickable text area of an activatable row the shared state layer', () => {
+  it('gives the whole of an activatable row, trailing element included, the shared state layer, 16dp past its content', () => {
     const { container } = render(
       <ul>
-        <ListRow headline="Milk" onActivate={() => {}} />
+        <ListRow headline="Milk" onActivate={() => {}} trailing={<button type="button">Out</button>} />
         <ListRow headline="Eggs" />
       </ul>,
     )
-    expect(screen.getByRole('button')).toHaveClass('ui-state-layer')
+    const [milk, eggs] = screen.getAllByRole('listitem')
+    expect(milk).toHaveClass('ui-state-layer', 'ui-list-row--activatable', 'ui-list-row--bleed')
+    expect(milk).toContainElement(container.querySelector('.ui-list-row__trailing') as HTMLElement)
+    expect(screen.getByRole('button', { name: 'Milk' })).not.toHaveClass('ui-state-layer')
+    expect(eggs).not.toHaveClass('ui-state-layer')
     expect(container.querySelectorAll('.ui-state-layer')).toHaveLength(1)
+    expect(declaration(stylesheet, '.ui-list-row--activatable', 'padding-inline')).toBe('var(--md-sys-spacing-4)')
   })
 
   it('keeps the recipe in stateLayer.css: ListRow.css has no hover or pressed rule', () => {

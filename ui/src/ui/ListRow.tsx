@@ -55,7 +55,7 @@ export function ListRow({ headline, supporting, trailing, control, muted = false
       {onActivate ? (
         <button
           type="button"
-          class="ui-list-row__text ui-list-row__activate ui-state-layer"
+          class="ui-list-row__text ui-list-row__activate"
           // The spans are inline, so their text would otherwise run together in the button's name.
           aria-labelledby={supporting ? `${headlineId} ${supportingId}` : undefined}
           onClick={onActivate}
@@ -69,7 +69,7 @@ export function ListRow({ headline, supporting, trailing, control, muted = false
       {control ? <div class="ui-list-row__trailing ui-list-row__control">{control}</div> : null}
     </>
   )
-  const classes = ['ui-list-row', muted && 'ui-list-row--muted', (control || href !== undefined) && 'ui-list-row--labelled', stackTrailing && 'ui-list-row--stack-trailing', href !== undefined && 'ui-list-row--bleed', supporting && 'ui-list-row--two-line']
+  const classes = ['ui-list-row', muted && 'ui-list-row--muted', (control || href !== undefined) && 'ui-list-row--labelled', stackTrailing && 'ui-list-row--stack-trailing', (onActivate || href !== undefined) && 'ui-list-row--bleed', onActivate && 'ui-list-row--activatable ui-state-layer', supporting && 'ui-list-row--two-line']
   return (
     <li class={classes.filter(Boolean).join(' ')}>
       {href !== undefined ? (

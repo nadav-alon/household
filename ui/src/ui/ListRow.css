@@ -102,6 +102,11 @@
   margin-inline: calc(-1 * var(--md-sys-spacing-4));
 }
 
+/* The row itself carries the state layer, so it spans the trailing element, which is a separate control beside the text button. */
+.ui-list-row--activatable {
+  padding-inline: var(--md-sys-spacing-4);
+}
+
 .ui-list-row__link {
   padding-inline: var(--md-sys-spacing-4);
   color: inherit;
