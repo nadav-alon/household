@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.30.0
 
+- `Dialog`'s `children` may be a function of a guarded close, for an app's Cancel action: `<Dialog ...>{(close) => <DialogActions>...<button onClick={close}>Cancel</button></DialogActions>}</Dialog>`. It goes through the same step as Escape: with `hasUnsavedEdits` it opens "Discard changes?" (Keep editing stays, Discard calls `onClose` once), otherwise it calls `onClose` at once. A Cancel wired straight to `onClose` skips the guard.
 - `startUpdateWatch` now passes an `onNeedReload` to `registerSW`, and `RegisterSW` accepts it. It stays quiet until the Member presses Reload, then reloads the page. With vite-plugin-pwa's `autoUpdate`, a newer build taking over no longer force-reloads the page, so `UpdateNotice` shows and Reload does the reload. In prompt mode Reload still activates the waiting build and reloads, exactly once, when it takes control.
 - `ui/Fab` takes `extended` (default `false`): an M3 extended FAB showing `label` beside the icon, 56dp tall with 16dp padding, a 12dp icon-to-label gap and a label-large label (`ui-fab__label`, never wrapping), its width following the content. The icon-only form is unchanged.
 - `ui/Switch` now shows a 40dp state layer centred on the handle: 8% on hover, 10% on keyboard focus and on press, in on-surface (primary when on), and the handle grows to 28dp while pressed. A disabled switch shows none.
