@@ -16,6 +16,8 @@ export interface DeterminateProgressIndicatorProps extends ProgressIndicatorBase
   variant: 'linear'
   value: number
   max: number
+  /** Draws the active indicator in the error colour, for a value past its target. */
+  exceeded?: boolean
 }
 
 export type ProgressIndicatorProps = IndeterminateProgressIndicatorProps | DeterminateProgressIndicatorProps
@@ -28,7 +30,7 @@ export function ProgressIndicator(props: ProgressIndicatorProps) {
     const fraction = max > 0 ? Math.min(Math.max(value / max, 0), 1) : 0
     return (
       <div
-        class={`ui-progress ui-progress--linear ui-progress--determinate${fraction <= 0 ? ' ui-progress--empty' : ''}`}
+        class={`ui-progress ui-progress--linear ui-progress--determinate${fraction <= 0 ? ' ui-progress--empty' : ''}${props.exceeded ? ' ui-progress--exceeded' : ''}`}
         role="progressbar"
         aria-label={label}
         aria-valuemin={0}

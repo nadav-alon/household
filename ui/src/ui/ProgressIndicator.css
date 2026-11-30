@@ -109,3 +109,7 @@
     animation: none;
   }
 }
+
+.ui-progress--exceeded .ui-progress__active {
+  background: var(--md-sys-color-error);
+}

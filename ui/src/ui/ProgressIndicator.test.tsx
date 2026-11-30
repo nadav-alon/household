@@ -115,3 +115,15 @@ describe('determinate ProgressIndicator gap and stop indicator', () => {
     expect(declaration(css, '.ui-progress--empty .ui-progress__remaining', 'margin-inline-start')).toBe('0')
   })
 })
+
+describe('determinate ProgressIndicator over target', () => {
+  it('draws the active indicator in the error colour only when exceeded', () => {
+    const { container, rerender } = render(<ProgressIndicator variant="linear" label="P" value={120} max={100} />)
+    expect(container.querySelector('.ui-progress--exceeded')).toBeNull()
+    rerender(<ProgressIndicator variant="linear" label="P" value={120} max={100} exceeded />)
+    expect(container.querySelector('.ui-progress--exceeded .ui-progress__active')).not.toBeNull()
+    expect(declaration(css, '.ui-progress--exceeded .ui-progress__active', 'background')).toBe(
+      'var(--md-sys-color-error)',
+    )
+  })
+})
