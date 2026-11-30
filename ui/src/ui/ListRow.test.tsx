@@ -222,6 +222,14 @@ describe('ListRow', () => {
     expect(declaration(stylesheet, svg, 'height')).toBe('1.5rem')
   })
 
+  it('lays several trailing children out on one line, centred, at least 8dp apart', () => {
+    const trailing = '.ui-list-row__trailing'
+    expect(declaration(stylesheet, trailing, 'display')).toBe('flex')
+    expect(declaration(stylesheet, trailing, 'align-items')).toBe('center')
+    expect(declaration(stylesheet, trailing, 'gap')).toBe('var(--md-sys-spacing-2)')
+    expect(declaration(stylesheet, trailing, 'flex-wrap')).toBeUndefined()
+  })
+
   it('centres the trailing slot vertically in every kind of row', () => {
     expect(declaration(stylesheet, '.ui-list-row', 'align-items')).toBe('center')
     expect(declaration(stylesheet, '.ui-list-row__link', 'align-items')).toBe('center')

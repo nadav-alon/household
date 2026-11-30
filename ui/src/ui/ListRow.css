@@ -39,7 +39,10 @@
 }
 
 .ui-list-row__trailing {
+  display: flex;
   flex: none;
+  align-items: center;
+  gap: var(--md-sys-spacing-2);
   color: var(--md-sys-color-on-surface-variant);
 }
 
