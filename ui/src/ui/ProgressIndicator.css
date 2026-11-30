@@ -21,6 +21,22 @@
   animation: ui-progress-slide 1.6s ease-in-out infinite;
 }
 
+/*
+ * The determinate bar is an active indicator, a 4dp gap, then the track, which ends in a 4dp primary stop
+ * indicator so the extent stays visible on a low-contrast track.
+ */
+.ui-progress--determinate {
+  display: flex;
+  overflow: visible;
+  background: none;
+}
+
+.ui-progress__active {
+  flex: none;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-primary);
+}
+
 /* The circular indicator is 48dp, its ring 4dp thick. */
 .ui-progress--circular {
   width: 3rem;

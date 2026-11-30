@@ -71,3 +71,22 @@ describe('ProgressIndicator motion', () => {
     }
   })
 })
+
+describe('determinate ProgressIndicator', () => {
+  it('is a named progressbar carrying its value and maximum', () => {
+    render(<ProgressIndicator variant="linear" label="Protein" value={40} max={150} />)
+    const bar = screen.getByRole('progressbar', { name: 'Protein' })
+    expect(bar).toHaveAttribute('aria-valuenow', '40')
+    expect(bar).toHaveAttribute('aria-valuemax', '150')
+  })
+
+  it('fills the given fraction of the track', () => {
+    const { container } = render(<ProgressIndicator variant="linear" label="Protein" value={40} max={160} />)
+    expect(container.querySelector<HTMLElement>('.ui-progress__active')!.style.width).toBe('25%')
+  })
+
+  it('fills fully when the value is above the maximum', () => {
+    const { container } = render(<ProgressIndicator variant="linear" label="Protein" value={200} max={150} />)
+    expect(container.querySelector<HTMLElement>('.ui-progress__active')!.style.width).toBe('100%')
+  })
+})

@@ -1,14 +1,44 @@
 import './ProgressIndicator.css'
 
-export interface ProgressIndicatorProps {
-  /** `linear` is a bar across its container; `circular` is a 48dp spinner. */
-  variant: 'linear' | 'circular'
-  /** What is loading, for example `Loading recipes`. It is the indicator's accessible name. */
+interface ProgressIndicatorBase {
+  /** What is loading or measured, for example `Loading recipes`. It is the indicator's accessible name. */
   label: string
 }
 
-/** An indeterminate M3 progress indicator: it says work is under way, never how far along it is. */
-export function ProgressIndicator({ variant, label }: ProgressIndicatorProps) {
+/** A progress indicator with no known end: `linear` is a bar across its container; `circular` is a 48dp spinner. */
+export interface IndeterminateProgressIndicatorProps extends ProgressIndicatorBase {
+  variant: 'linear' | 'circular'
+  value?: undefined
+}
+
+/** A linear bar filled to `value` of `max`; a value above `max` fills it fully. */
+export interface DeterminateProgressIndicatorProps extends ProgressIndicatorBase {
+  variant: 'linear'
+  value: number
+  max: number
+}
+
+export type ProgressIndicatorProps = IndeterminateProgressIndicatorProps | DeterminateProgressIndicatorProps
+
+/** An M3 progress indicator: indeterminate says work is under way; determinate (linear only) also says how far along. */
+export function ProgressIndicator(props: ProgressIndicatorProps) {
+  const { variant, label } = props
+  if (props.value !== undefined) {
+    const { value, max } = props
+    const fraction = max > 0 ? Math.min(Math.max(value / max, 0), 1) : 0
+    return (
+      <div
+        class="ui-progress ui-progress--linear ui-progress--determinate"
+        role="progressbar"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuenow={value}
+        aria-valuemax={max}
+      >
+        <span class="ui-progress__active" style={{ width: `${fraction * 100}%` }} />
+      </div>
+    )
+  }
   return (
     <div class={`ui-progress ui-progress--${variant}`} role="progressbar" aria-label={label}>
       {variant === 'linear' ? (
