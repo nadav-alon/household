@@ -1,6 +1,9 @@
 import type { ComponentChildren } from 'preact'
 import { useRef, useState } from 'preact/hooks'
+import CheckIcon from '~icons/material-symbols/check'
+import { Icon } from './Icon.tsx'
 import { useUniqueId } from './useUniqueId.ts'
+import './stateLayer.css'
 import './Menu.css'
 
 /** What a trigger must spread onto the button that opens the Menu. */
@@ -13,7 +16,10 @@ export interface MenuTriggerProps {
 
 export interface MenuItem {
   label: string
+  /** Called once when the item is chosen; the Menu then closes. */
   onSelect: () => void
+  /** Marks the item as the current choice: it is announced as checked and shows a leading check. Leave it out for an item that is not a choice. */
+  selected?: boolean
 }
 
 export interface MenuProps {
@@ -41,7 +47,18 @@ export function Menu({ label, items, trigger }: MenuProps) {
       {open && (
         <div class="ui-menu" role="menu" id={menuId} aria-label={label}>
           {items.map((item) => (
-            <button type="button" role="menuitem" class="ui-menu__item ui-state-layer" key={item.label}>
+            <button
+              type="button"
+              role={item.selected === undefined ? 'menuitem' : 'menuitemradio'}
+              aria-checked={item.selected}
+              class="ui-menu__item ui-state-layer"
+              key={item.label}
+              onClick={() => {
+                setOpen(false)
+                item.onSelect()
+              }}
+            >
+              {item.selected && <Icon symbol={CheckIcon} size="1.125rem" />}
               {item.label}
             </button>
           ))}

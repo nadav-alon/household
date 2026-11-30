@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/preact'
-import { Menu } from './Menu.tsx'
+import { Menu, type MenuItem } from './Menu.tsx'
 
 const noop = () => {}
 const recipes = [
@@ -8,7 +8,7 @@ const recipes = [
   { label: 'Pesto', onSelect: noop },
 ]
 
-function renderMenu(items = recipes) {
+function renderMenu(items: MenuItem[] = recipes) {
   return render(
     <Menu label="Recipe" items={items} trigger={(props) => <button type="button" {...props}>Recipe</button>} />,
   )
@@ -36,5 +36,25 @@ describe('Menu', () => {
     renderMenu()
     fireEvent.click(screen.getByRole('button', { name: 'Recipe' }))
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Tomato jam', 'Pesto'])
+  })
+
+  it('calls the chosen item\'s handler once and closes', () => {
+    const onSelect = vi.fn()
+    renderMenu([{ label: 'Tomato jam', onSelect }, { label: 'Pesto', onSelect: noop }])
+    fireEvent.click(screen.getByRole('button', { name: 'Recipe' }))
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Tomato jam' }))
+
+    expect(onSelect).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Recipe' })).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('announces a selected item as checked, and an unselected choice as not', () => {
+    renderMenu([{ label: 'Tomato jam', onSelect: noop, selected: true }, { label: 'Pesto', onSelect: noop, selected: false }])
+    fireEvent.click(screen.getByRole('button', { name: 'Recipe' }))
+
+    expect(screen.getByRole('menuitemradio', { name: 'Tomato jam', checked: true })).toBeInTheDocument()
+    expect(screen.getByRole('menuitemradio', { name: 'Pesto', checked: false })).toBeInTheDocument()
   })
 })

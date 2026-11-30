@@ -122,7 +122,7 @@ function MenuStates() {
     <State name="closed, opens over the content">
       <Menu
         label="Recipe"
-        items={['Tomato jam', 'Pesto', 'Ratatouille'].map((label) => ({ label, onSelect: () => setRecipe(label) }))}
+        items={['Tomato jam', 'Pesto', 'Ratatouille'].map((label) => ({ label, onSelect: () => setRecipe(label), selected: label === recipe }))}
         trigger={(props) => (
           <Button variant="tonal" {...props}>
             {recipe}
