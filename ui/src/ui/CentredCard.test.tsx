@@ -4,6 +4,8 @@ import { CentredCard } from './CentredCard.tsx'
 import { declaration, read, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
 describe('CentredCard', () => {
+  const surface = (property: string) => declaration('src/ui/CentredCard.css', '.ui-centred-card__surface', property)
+
   it('shows the app name, the screen heading and its content, with no navigation', () => {
     render(
       <CentredCard appName="Recipes" title="Sign in">
@@ -26,10 +28,13 @@ describe('CentredCard', () => {
   })
 
   it('is a filled card: surface-container-highest at level 0 with on-surface text', () => {
-    const surface = (property: string) => declaration('src/ui/CentredCard.css', '.ui-centred-card__surface', property)
     expect(surface('background')).toBe('var(--md-sys-color-surface-container-highest)')
     expect(surface('box-shadow')).toBe('var(--md-sys-elevation-level0)')
     expect(surface('color')).toBe('var(--md-sys-color-on-surface)')
+  })
+
+  it('has the medium corner', () => {
+    expect(surface('border-radius')).toBe('var(--md-sys-shape-corner-medium)')
   })
 
   it('is styled only from defined tokens, which cover light and dark', () => {
