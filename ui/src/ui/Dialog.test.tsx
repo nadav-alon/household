@@ -318,7 +318,7 @@ describe('Dialog', () => {
         </Dialog>,
       )
 
-    it('below 600px fills the viewport with Close, the title and the confirm content in that order', () => {
+    it('below 600dp fills the viewport with Close, the title and the confirm content in that order', () => {
       stubViewport(412)
       renderFullScreen()
       const dialog = screen.getByRole('dialog')
@@ -345,19 +345,19 @@ describe('Dialog', () => {
       expect(rule('.ui-dialog', 'background')).toBe('var(--md-sys-color-surface-container-high)')
     })
 
-    it('has the top app bar\'s header: 4px before Close, 16px after the confirm button, 64px tall, edge to edge', () => {
+    it('has the top app bar\'s header: 4dp before Close, 16dp after the confirm button, 64dp tall, edge to edge', () => {
       const header = '.ui-dialog--full-screen .ui-dialog__header'
-      expect(rule(header, 'padding-inline-start')).toBe('var(--md-sys-spacing-1)')
+      expect(rule(header, 'padding-inline-start')).toBe('var(--shell-top-bar-padding-start-with-navigation)')
       expect(rule(header, 'padding-inline-end')).toBe('var(--md-sys-spacing-4)')
-      expect(rule(header, 'min-height')).toBe('4rem')
+      expect(rule(header, 'min-height')).toBe('var(--shell-top-bar-height)')
       expect(rule(header, 'margin')).toBe('0 calc(-1 * var(--md-sys-spacing-4))')
     })
 
-    it('has 16px content margins, and no top padding above the header', () => {
+    it('has 16dp content margins, and no top padding above the header', () => {
       expect(rule('.ui-dialog--full-screen', 'padding')).toBe('0 var(--md-sys-spacing-4) var(--md-sys-spacing-4)')
     })
 
-    it('stands a search bar 8px above the list that follows it, and leaves its fill to the search bar', () => {
+    it('stands a search bar 8dp above the list that follows it, and leaves its fill to the search bar', () => {
       expect(rule('.ui-dialog--full-screen .ui-search-bar + *', 'margin-top')).toBe('var(--md-sys-spacing-2)')
       // Inside a DialogForm the flex gap (spacing-4) adds to the margin, so the margin cancels it.
       expect(rule('.ui-dialog--full-screen .ui-dialog-form > .ui-search-bar + *', 'margin-top')).toBe(
@@ -388,7 +388,7 @@ describe('Dialog', () => {
       expect(onClose).toHaveBeenCalledOnce()
     })
 
-    it('hides the main part of a DialogActions row below 600px and keeps the destructive action', () => {
+    it('hides the main part of a DialogActions row below 600dp and keeps the destructive action', () => {
       stubViewport(412)
       renderFullScreen()
       expect(declaration('src/ui/Dialog.css', '.ui-dialog--full-screen .ui-dialog-actions__main', 'display')).toBe('none')
@@ -399,7 +399,7 @@ describe('Dialog', () => {
       expect(declaration('src/ui/Dialog.css', '.ui-dialog--full-screen .ui-dialog-actions__destructive', 'display')).toBeUndefined()
     })
 
-    it('from 600px up is a basic dialog: no Close, no confirm, the actions row shown', () => {
+    it('from 600dp up is a basic dialog: no Close, no confirm, the actions row shown', () => {
       stubViewport(600)
       renderFullScreen()
       expect(screen.getByRole('dialog')).not.toHaveClass('ui-dialog--full-screen')
@@ -409,7 +409,7 @@ describe('Dialog', () => {
       expect(typeDeclarations('src/ui/Dialog.css', '.ui-dialog__title')).toEqual(typeRoleDeclarations('headline-small'))
     })
 
-    it('stays a basic dialog below 600px unless it opts in', () => {
+    it('stays a basic dialog below 600dp unless it opts in', () => {
       stubViewport(412)
       render(
         <Dialog open title="New item" onClose={() => {}} confirm={<button type="submit">Save</button>}>

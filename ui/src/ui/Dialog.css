@@ -43,7 +43,7 @@
   letter-spacing: var(--md-sys-typescale-headline-small-tracking);
 }
 
-/* Full-screen below 600px: the viewport, edge to edge. The header is Close, the title and the confirm button; Close and confirm
+/* Full-screen below 600dp: the viewport, edge to edge. The header is Close, the title and the confirm button; Close and confirm
    replace the action row's Cancel and Save, so its main part is hidden and a destructive action stays. */
 .ui-dialog--full-screen {
   width: 100%;
@@ -57,17 +57,17 @@
   box-shadow: none;
 }
 
-/* The header is the top app bar's: it reaches the dialog's edges past the content margins, with 4px before Close and 16px after the confirm button. */
+/* The header is the top app bar's: it reaches the dialog's edges past the content margins, with 4dp before Close and 16dp after the confirm button. */
 .ui-dialog--full-screen .ui-dialog__header {
   justify-content: flex-start;
   box-sizing: border-box;
-  min-height: 4rem;
+  min-height: var(--shell-top-bar-height);
   margin: 0 calc(-1 * var(--md-sys-spacing-4));
-  padding-inline-start: var(--md-sys-spacing-1);
+  padding-inline-start: var(--shell-top-bar-padding-start-with-navigation);
   padding-inline-end: var(--md-sys-spacing-4);
 }
 
-/* A search bar keeps its surface-container-high fill, which stands out against the surface; the list after it sits 8px below. */
+/* A search bar keeps its surface-container-high fill, which stands out against the surface; the list after it sits 8dp below. */
 .ui-dialog--full-screen .ui-search-bar + * {
   margin-top: var(--md-sys-spacing-2);
 }
