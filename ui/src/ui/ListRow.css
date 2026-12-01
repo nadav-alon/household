@@ -38,6 +38,18 @@
   letter-spacing: var(--md-sys-typescale-body-medium-tracking);
 }
 
+/* The icon and the text share one line and one colour; the icon's `currentColor` follows the text. */
+.ui-list-row__supporting--tertiary {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-spacing-1);
+  color: var(--md-sys-color-tertiary);
+}
+
+.ui-list-row__supporting--tertiary > svg {
+  flex: none;
+}
+
 .ui-list-row__leading {
   display: flex;
   flex: none;

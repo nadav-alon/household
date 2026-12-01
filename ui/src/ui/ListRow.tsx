@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact'
+import { Icon, type IconSymbol } from './Icon.tsx'
 import { useUniqueId } from './useUniqueId.ts'
 import './stateLayer.css'
 import './ListRow.css'
@@ -8,6 +9,8 @@ interface ListRowBaseProps {
   /** Content pinned to the row's start, such as a selection Checkbox. It sits outside the row's link, label or text button, so operating it never activates the row. */
   leading?: ComponentChildren
   supporting?: string
+  /** A decorative icon before the supporting text; it and the text then take the tertiary colour, as for a state such as "Running low". Ignored without `supporting`. */
+  supportingIcon?: IconSymbol
   /** Content pinned to the row's end, such as a status. */
   trailing?: ComponentChildren
   /** Below 600px, drops the trailing slot under the text so a wide control never squeezes the headline. */
@@ -42,7 +45,7 @@ export type ListRowProps = ListRowBaseProps &
   )
 
 /** A native `<li>`; render inside a `<ul>` or `<ol>`. */
-export function ListRow({ headline, leading, supporting, trailing, control, muted = false, stackTrailing = false, onActivate, href, onFollow }: ListRowProps) {
+export function ListRow({ headline, leading, supporting, supportingIcon, trailing, control, muted = false, stackTrailing = false, onActivate, href, onFollow }: ListRowProps) {
   const id = useUniqueId()
   const headlineId = `${id}-headline`
   const supportingId = `${id}-supporting`
@@ -52,7 +55,8 @@ export function ListRow({ headline, leading, supporting, trailing, control, mute
         {headline}
       </span>
       {supporting ? (
-        <span class="ui-list-row__supporting" id={supportingId}>
+        <span class={supportingIcon ? 'ui-list-row__supporting ui-list-row__supporting--tertiary' : 'ui-list-row__supporting'} id={supportingId}>
+          {supportingIcon ? <Icon symbol={supportingIcon} size="1.125rem" /> : null}
           {supporting}
         </span>
       ) : null}

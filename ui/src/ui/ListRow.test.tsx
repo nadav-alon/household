@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/preact'
+import WarningIcon from '~icons/material-symbols/warning'
 import { ListRow } from './ListRow.tsx'
 import { Checkbox } from './Checkbox.tsx'
 import { compactViewportQuery } from './breakpoints.ts'
@@ -459,5 +460,50 @@ describe('ListRow with a disabled control', () => {
     expect(disabled(milk!)).toBe(false)
     expect(disabled(eggs!)).toBe(false)
     expect(disabled(bread!)).toBe(true)
+  })
+})
+
+describe('ListRow supporting icon', () => {
+  it('shows the icon before the supporting text, inside the supporting line', () => {
+    render(
+      <ul>
+        <ListRow headline="Milk" supporting="Running low" supportingIcon={WarningIcon} />
+      </ul>,
+    )
+    const supporting = screen.getByText('Running low').closest('.ui-list-row__supporting') as HTMLElement
+    const icon = supporting.querySelector('svg') as SVGElement
+    expect(icon).not.toBeNull()
+    expect(icon.compareDocumentPosition(supporting.lastChild as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(supporting.lastChild).toHaveTextContent('Running low')
+  })
+
+  it('takes the tertiary colour for the icon and the text together', () => {
+    expect(declaration(stylesheet, '.ui-list-row__supporting--tertiary', 'color')).toBe('var(--md-sys-color-tertiary)')
+    render(
+      <ul>
+        <ListRow headline="Milk" supporting="Running low" supportingIcon={WarningIcon} />
+      </ul>,
+    )
+    expect(screen.getByText('Running low').closest('.ui-list-row__supporting')).toHaveClass('ui-list-row__supporting--tertiary')
+  })
+
+  it('hides the icon from assistive tech, so the accessible name is the text alone', () => {
+    render(
+      <ul>
+        <ListRow headline="Milk" supporting="Running low" supportingIcon={WarningIcon} onActivate={() => {}} />
+      </ul>,
+    )
+    expect(screen.getByRole('button')).toHaveAccessibleName('Milk Running low')
+    expect(screen.getByRole('button').querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('leaves plain supporting text without icon or tertiary colour', () => {
+    const { container } = render(
+      <ul>
+        <ListRow headline="Milk" supporting="Grocery" />
+      </ul>,
+    )
+    expect(container.querySelector('.ui-list-row__supporting svg')).toBeNull()
+    expect(container.querySelector('.ui-list-row__supporting')).not.toHaveClass('ui-list-row__supporting--tertiary')
   })
 })
