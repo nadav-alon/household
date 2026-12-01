@@ -10,6 +10,11 @@
   color: var(--md-sys-color-on-surface);
 }
 
+.ui-dialog .ui-search-bar {
+  /* The dialog is surface-container-high too; one step up keeps the bar visible against it. */
+  background: var(--md-sys-color-surface-container-highest);
+}
+
 .ui-search-bar:has(.ui-search-bar__input:focus-visible) {
   outline: 2px solid var(--md-sys-color-primary);
   outline-offset: 2px;
