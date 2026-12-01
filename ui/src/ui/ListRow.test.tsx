@@ -328,8 +328,12 @@ describe('ListRow leading', () => {
     expect(selected).toBeChecked()
   })
 
-  it('lifts the leading control above the activate button\'s row-wide layer', () => {
-    expect(declaration(stylesheet, '.ui-list-row--activatable .ui-list-row__leading :is(a, button, input, select, textarea, [tabindex])', 'position')).toBe('relative')
+  it('lifts a leading or trailing control above the activate button\'s row-wide layer, without outranking the control\'s own positioning', () => {
+    // `:where` keeps the specificity at zero, so Checkbox's absolutely positioned input still covers its 48dp target.
+    const lifted = ':where(.ui-list-row--activatable :is(.ui-list-row__leading, .ui-list-row__trailing) :is(a, button, input, select, textarea, [tabindex]))'
+    expect(declaration(stylesheet, lifted, 'position')).toBe('relative')
+    expect(declaration(stylesheet, lifted, 'z-index')).toBe('1')
+    expect(declaration('src/ui/Checkbox.css', '.ui-checkbox__input', 'position')).toBe('absolute')
   })
 
   it('leaves a leading Checkbox its 40dp state layer and 48dp target', () => {
