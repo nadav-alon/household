@@ -55,7 +55,7 @@ export function ListRow({ headline, leading, supporting, supportingIcon, trailin
         {headline}
       </span>
       {supporting ? (
-        <span class={supportingIcon ? 'ui-list-row__supporting ui-list-row__supporting--tertiary' : 'ui-list-row__supporting'} id={supportingId}>
+        <span class={`ui-list-row__supporting${supportingIcon ? ' ui-list-row__supporting--with-icon' : ''}`} id={supportingId}>
           {supportingIcon ? <Icon symbol={supportingIcon} size="1.125rem" /> : null}
           {supporting}
         </span>
