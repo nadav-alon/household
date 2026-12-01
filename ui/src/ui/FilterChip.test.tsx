@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import HomeIcon from '~icons/material-symbols/home'
-import { fireEvent, render, screen } from '@testing-library/preact'
+import { cleanup, fireEvent, render, screen } from '@testing-library/preact'
 import { FilterChip } from './FilterChip.tsx'
 import { declaration, ownsNoStateLayer, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
@@ -123,13 +123,14 @@ describe('FilterChip leading icon', () => {
 
 describe('FilterChip leading icon while selected', () => {
   it('shows the check instead of the icon', () => {
-    const { rerender } = render(<FilterChip label="Pantry" selected={false} onToggle={() => {}} icon={HomeIcon} />)
-    const unselectedPath = screen.getByRole('button').querySelector('svg')?.innerHTML
+    const { container } = render(<FilterChip label="Pantry" selected onToggle={() => {}} />)
+    const checkMarkup = container.querySelector('svg')?.innerHTML
+    cleanup()
 
-    rerender(<FilterChip label="Pantry" selected onToggle={() => {}} icon={HomeIcon} />)
+    render(<FilterChip label="Pantry" selected onToggle={() => {}} icon={HomeIcon} />)
     const button = screen.getByRole('button', { name: 'Pantry', pressed: true })
     expect(button.querySelectorAll('svg')).toHaveLength(1)
-    expect(button.querySelector('svg')?.innerHTML).not.toBe(unselectedPath)
+    expect(button.querySelector('svg')?.innerHTML).toBe(checkMarkup)
     expect(button.firstElementChild).toBe(button.querySelector('svg'))
   })
 })
