@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact'
 import CheckIcon from '~icons/material-symbols/check'
 import { Icon, type IconSymbol } from './Icon.tsx'
 import './stateLayer.css'
@@ -34,39 +35,35 @@ export type SegmentedButtonProps<Value extends string> =
 export function SegmentedButton<Value extends string>(props: SegmentedButtonProps<Value>) {
   const { label, value, onChange, fill = false } = props
   const classes = ['ui-segmented', fill && 'ui-segmented--fill', props.iconOnly && 'ui-segmented--icon-only']
+  const segments: { option: SegmentedOption<Value>; accessibleName?: string; content: ComponentChildren }[] = props.iconOnly
+    ? props.options.map((option) => ({
+        option,
+        accessibleName: option.label,
+        content: <Icon symbol={option.icon} size="1.5rem" />,
+      }))
+    : props.options.map((option) => ({
+        option,
+        content: (
+          <>
+            {option.value === value && <Icon symbol={CheckIcon} size="1.125rem" />}
+            <span class="ui-segmented__label">{option.label}</span>
+          </>
+        ),
+      }))
   return (
     <div role="group" aria-label={label} class={classes.filter(Boolean).join(' ')}>
-      {props.options.map((option) => {
-        const selected = option.value === value
-        if (props.iconOnly) {
-          const { icon } = option as IconSegmentedOption<Value>
-          return (
-            <button
-              key={option.value}
-              type="button"
-              class="ui-segmented__option ui-state-layer"
-              aria-label={option.label}
-              title={option.label}
-              aria-pressed={selected}
-              onClick={() => onChange(option.value)}
-            >
-              <Icon symbol={icon} size="1.5rem" />
-            </button>
-          )
-        }
-        return (
-          <button
-            key={option.value}
-            type="button"
-            class="ui-segmented__option ui-state-layer"
-            aria-pressed={selected}
-            onClick={() => onChange(option.value)}
-          >
-            {selected && <Icon symbol={CheckIcon} size="1.125rem" />}
-            <span class="ui-segmented__label">{option.label}</span>
-          </button>
-        )
-      })}
+      {segments.map(({ option, accessibleName, content }) => (
+        <button
+          key={option.value}
+          type="button"
+          class="ui-segmented__option ui-state-layer"
+          aria-label={accessibleName}
+          aria-pressed={option.value === value}
+          onClick={() => onChange(option.value)}
+        >
+          {content}
+        </button>
+      ))}
     </div>
   )
 }
