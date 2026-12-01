@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `ui/CentredCard`'s surface takes the medium corner (12dp) instead of the large one (16dp), as M3 cards do. Apps change nothing.
 - `ui/SearchBar` inside a `ui/Dialog` is painted `surface-container-highest` instead of `surface-container-high`, so it no longer matches the dialog's own surface. Outside a dialog it is unchanged. Apps change nothing.
 - `ui/FilterChip` takes an optional `icon`, shown at 18dp before the label while the chip is unselected; while selected the check takes its place. Chips without an icon are unchanged.
 - `ui/SegmentedButton` has an opt-in icon-only form: pass `iconOnly` and give each option an `icon` (an `~icons/material-symbols/...` import). Each segment is then 44dp wide and 40dp tall with a 48dp target, shows only its icon, and keeps its `label` as the button's accessible name; the selected one has `aria-pressed="true"` and the secondary-container fill, without the leading check. Without `iconOnly`, the component looks as before.

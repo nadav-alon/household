@@ -26,7 +26,7 @@
   width: 100%;
   max-width: 28rem;
   padding: var(--md-sys-spacing-6);
-  border-radius: var(--md-sys-shape-corner-large);
+  border-radius: var(--md-sys-shape-corner-medium);
   background: var(--md-sys-color-surface-container-highest);
   color: var(--md-sys-color-on-surface);
   box-shadow: var(--md-sys-elevation-level0);

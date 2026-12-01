@@ -32,6 +32,10 @@ describe('CentredCard', () => {
     expect(surface('color')).toBe('var(--md-sys-color-on-surface)')
   })
 
+  it('has the medium corner', () => {
+    expect(declaration('src/ui/CentredCard.css', '.ui-centred-card__surface', 'border-radius')).toBe('var(--md-sys-shape-corner-medium)')
+  })
+
   it('is styled only from defined tokens, which cover light and dark', () => {
     const { used, undefinedTokens } = tokenUsage('src/ui/CentredCard.css')
     expect(used.length).toBeGreaterThan(0)
