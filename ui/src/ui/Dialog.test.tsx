@@ -357,6 +357,14 @@ describe('Dialog', () => {
       expect(rule('.ui-dialog--full-screen', 'padding')).toBe('0 var(--md-sys-spacing-4) var(--md-sys-spacing-4)')
     })
 
+    it('stands a search bar 8px above the list that follows it, and leaves its fill to the search bar', () => {
+      expect(rule('.ui-dialog--full-screen .ui-search-bar + *', 'margin-top')).toBe('var(--md-sys-spacing-2)')
+      expect(rule('.ui-dialog--full-screen .ui-search-bar', 'background')).toBeUndefined()
+      expect(declaration('src/ui/SearchBar.css', '.ui-search-bar', 'background')).toBe(
+        'var(--md-sys-color-surface-container-high)',
+      )
+    })
+
     it('asks to close from Close the way Escape does: the discard prompt opens, and Discard closes', () => {
       stubViewport(412)
       const onClose = vi.fn()

@@ -67,6 +67,11 @@
   padding-inline-end: var(--md-sys-spacing-4);
 }
 
+/* A search bar keeps its surface-container-high fill, which stands out against the surface; the list after it sits 8px below. */
+.ui-dialog--full-screen .ui-search-bar + * {
+  margin-top: var(--md-sys-spacing-2);
+}
+
 .ui-dialog__title--large {
   flex: 1;
   font-size: var(--md-sys-typescale-title-large-size);
