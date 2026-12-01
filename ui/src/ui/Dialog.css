@@ -72,6 +72,11 @@
   margin-top: var(--md-sys-spacing-2);
 }
 
+/* In a DialogForm the flex gap already puts spacing-4 between the two, so the margin cancels it down to 8dp. */
+.ui-dialog--full-screen .ui-dialog-form > .ui-search-bar + * {
+  margin-top: calc(var(--md-sys-spacing-2) - var(--md-sys-spacing-4));
+}
+
 .ui-dialog__title--large {
   flex: 1;
   font-size: var(--md-sys-typescale-title-large-size);

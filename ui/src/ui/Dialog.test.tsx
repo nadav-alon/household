@@ -359,7 +359,10 @@ describe('Dialog', () => {
 
     it('stands a search bar 8px above the list that follows it, and leaves its fill to the search bar', () => {
       expect(rule('.ui-dialog--full-screen .ui-search-bar + *', 'margin-top')).toBe('var(--md-sys-spacing-2)')
-      expect(rule('.ui-dialog--full-screen .ui-search-bar', 'background')).toBeUndefined()
+      // Inside a DialogForm the flex gap (spacing-4) adds to the margin, so the margin cancels it.
+      expect(rule('.ui-dialog--full-screen .ui-dialog-form > .ui-search-bar + *', 'margin-top')).toBe(
+        'calc(var(--md-sys-spacing-2) - var(--md-sys-spacing-4))',
+      )
       expect(declaration('src/ui/SearchBar.css', '.ui-search-bar', 'background')).toBe(
         'var(--md-sys-color-surface-container-high)',
       )
