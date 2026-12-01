@@ -10,6 +10,10 @@
   color: var(--md-sys-color-on-surface);
 }
 
+.ui-dialog .ui-search-bar {
+  background: var(--md-sys-color-surface-container-highest);
+}
+
 .ui-search-bar:has(.ui-search-bar__input:focus-visible) {
   outline: 2px solid var(--md-sys-color-primary);
   outline-offset: 2px;

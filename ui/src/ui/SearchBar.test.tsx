@@ -44,6 +44,10 @@ describe('SearchBar container', () => {
     expect(declaration(stylesheet, '.ui-search-bar', 'background')).toBe('var(--md-sys-color-surface-container-high)')
   })
 
+  it('is on surface-container-highest inside a dialog, so it stands off the dialog surface', () => {
+    expect(declaration(stylesheet, '.ui-dialog .ui-search-bar', 'background')).toBe('var(--md-sys-color-surface-container-highest)')
+  })
+
   it('sets the input in body-large, on-surface, with the hint in on-surface-variant', () => {
     const input = '.ui-search-bar__input'
     expect(typeDeclarations(stylesheet, input)).toEqual(typeRoleDeclarations('body-large'))
