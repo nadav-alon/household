@@ -5,6 +5,8 @@ import './ListRow.css'
 
 interface ListRowBaseProps {
   headline: string
+  /** Content pinned to the row's start, such as a selection Checkbox. It sits outside the row's link, label or text button, so operating it never activates the row. */
+  leading?: ComponentChildren
   supporting?: string
   /** Content pinned to the row's end, such as a status. */
   trailing?: ComponentChildren
@@ -40,7 +42,7 @@ export type ListRowProps = ListRowBaseProps &
   )
 
 /** A native `<li>`; render inside a `<ul>` or `<ol>`. */
-export function ListRow({ headline, supporting, trailing, control, muted = false, stackTrailing = false, onActivate, href, onFollow }: ListRowProps) {
+export function ListRow({ headline, leading, supporting, trailing, control, muted = false, stackTrailing = false, onActivate, href, onFollow }: ListRowProps) {
   const id = useUniqueId()
   const headlineId = `${id}-headline`
   const supportingId = `${id}-supporting`
@@ -84,9 +86,11 @@ export function ListRow({ headline, supporting, trailing, control, muted = false
     activatable && 'ui-list-row--bleed',
     onActivate && 'ui-list-row--activatable ui-state-layer',
     supporting && 'ui-list-row--two-line',
+    leading && 'ui-list-row--leading',
   ]
   return (
     <li class={classes.filter(Boolean).join(' ')}>
+      {leading ? <div class="ui-list-row__leading">{leading}</div> : null}
       {href !== undefined ? (
         <a
           class="ui-list-row__link ui-state-layer"

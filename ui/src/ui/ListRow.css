@@ -38,6 +38,12 @@
   letter-spacing: var(--md-sys-typescale-body-medium-tracking);
 }
 
+.ui-list-row__leading {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
 .ui-list-row__trailing {
   flex: none;
   color: var(--md-sys-color-on-surface-variant);
@@ -109,7 +115,7 @@
   margin-inline: calc(-1 * var(--ui-list-row-inset));
 }
 
-/* The `<li>` carries the state layer so it spans the trailing element, a separate control beside the text button. The button's `::after` stretches over the whole `<li>`, so a click anywhere in the layer activates the row; a trailing control sits above it and keeps its own click. */
+/* The `<li>` carries the state layer so it spans the trailing element, a separate control beside the text button. The button's `::after` stretches over the whole `<li>`, so a click anywhere in the layer activates the row; a leading or trailing control sits above it and keeps its own click. */
 .ui-list-row--activatable {
   position: relative;
   padding-inline: var(--ui-list-row-inset);
@@ -121,8 +127,10 @@
   inset: 0;
 }
 
-.ui-list-row--activatable .ui-list-row__trailing :is(a, button, input, select, textarea, [tabindex]) {
+/* Lifts a leading or trailing control above the activate button's `::after`; a leading one precedes the button, so position alone is not enough. `:where` gives the rule no specificity: a control that positions itself, as Checkbox's input does over its 48dp target, keeps its own box. */
+:where(.ui-list-row--activatable :is(.ui-list-row__leading, .ui-list-row__trailing) :is(a, button, input, select, textarea, [tabindex])) {
   position: relative;
+  z-index: 1;
 }
 
 .ui-list-row__link {
@@ -144,4 +152,13 @@
 /* A row whose control is disabled is not interactive, so its label draws no state layer. */
 .ui-list-row__label:has(.ui-list-row__control :disabled:not(option):not(optgroup)) {
   background-image: none;
+}
+
+/* A link row's leading content sits outside the link, so the row's inset moves from the link onto the `<li>` at the start, keeping the leading content where the link's text would have started. */
+.ui-list-row--bleed.ui-list-row--leading:not(.ui-list-row--activatable) {
+  padding-inline-start: var(--ui-list-row-inset);
+}
+
+.ui-list-row--leading .ui-list-row__link {
+  padding-inline-start: 0;
 }

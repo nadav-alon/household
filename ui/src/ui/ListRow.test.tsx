@@ -263,6 +263,102 @@ describe('ListRow', () => {
   })
 })
 
+describe('ListRow leading', () => {
+  it('shows the leading content before the text in every kind of row', () => {
+    render(
+      <ul>
+        <ListRow headline="Plain" leading={<Checkbox aria-label="Plain box" />} />
+        <ListRow headline="Active" leading={<Checkbox aria-label="Active box" />} onActivate={() => {}} />
+        <ListRow headline="Linked" leading={<Checkbox aria-label="Linked box" />} href="/x" onFollow={() => {}} />
+        <ListRow headline="Labelled" leading={<Checkbox aria-label="Labelled box" />} control={<input type="checkbox" />} />
+      </ul>,
+    )
+    for (const [index, row] of screen.getAllByRole('listitem').entries()) {
+      const leading = row.querySelector('.ui-list-row__leading') as HTMLElement
+      const text = row.querySelector('.ui-list-row__headline') as HTMLElement
+      expect(leading).toContainElement(screen.getAllByRole('checkbox', { name: /box$/ })[index])
+      expect(leading.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+  })
+
+  it('centres the leading content vertically, 16dp from the text, without letting it shrink', () => {
+    expect(declaration(stylesheet, '.ui-list-row', 'gap')).toBe('var(--md-sys-spacing-4)')
+    expect(declaration(stylesheet, '.ui-list-row', 'align-items')).toBe('center')
+    expect(declaration(stylesheet, '.ui-list-row__leading', 'display')).toBe('flex')
+    expect(declaration(stylesheet, '.ui-list-row__leading', 'align-items')).toBe('center')
+    expect(declaration(stylesheet, '.ui-list-row__leading', 'flex')).toBe('none')
+  })
+
+  it('moves a link row\'s start inset from the link onto the row when leading content sits outside the link', () => {
+    expect(declaration(stylesheet, '.ui-list-row--bleed.ui-list-row--leading:not(.ui-list-row--activatable)', 'padding-inline-start')).toBe('var(--ui-list-row-inset)')
+    expect(declaration(stylesheet, '.ui-list-row--leading .ui-list-row__link', 'padding-inline-start')).toBe('0')
+  })
+
+  it('does not activate or follow the row when the leading control is operated', () => {
+    const onActivate = vi.fn()
+    const onFollow = vi.fn()
+    render(
+      <ul>
+        <ListRow headline="Active" leading={<Checkbox aria-label="Active box" />} onActivate={onActivate} />
+        <ListRow headline="Linked" leading={<Checkbox aria-label="Linked box" />} href="/x" onFollow={onFollow} />
+      </ul>,
+    )
+    const [active, linked] = screen.getAllByRole('checkbox')
+    fireEvent.click(active)
+    fireEvent.click(linked)
+    expect(active).toBeChecked()
+    expect(linked).toBeChecked()
+    expect(onActivate).not.toHaveBeenCalled()
+    expect(onFollow).not.toHaveBeenCalled()
+  })
+
+  it('does not toggle the row control when the leading control is operated, and labels each by its own text', () => {
+    render(
+      <ul>
+        <ListRow headline="Milk" leading={<Checkbox aria-label="Select Milk" />} control={<Checkbox />} />
+      </ul>,
+    )
+    const selected = screen.getByRole('checkbox', { name: 'Select Milk' })
+    const control = screen.getByRole('checkbox', { name: 'Milk' })
+    fireEvent.click(selected)
+    expect(selected).toBeChecked()
+    expect(control).not.toBeChecked()
+    fireEvent.click(screen.getByText('Milk'))
+    expect(control).toBeChecked()
+    expect(selected).toBeChecked()
+  })
+
+  it('lifts a leading or trailing control above the activate button\'s row-wide layer, without outranking the control\'s own positioning', () => {
+    // `:where` keeps the specificity at zero, so Checkbox's absolutely positioned input still covers its 48dp target.
+    const lifted = ':where(.ui-list-row--activatable :is(.ui-list-row__leading, .ui-list-row__trailing) :is(a, button, input, select, textarea, [tabindex]))'
+    expect(declaration(stylesheet, lifted, 'position')).toBe('relative')
+    expect(declaration(stylesheet, lifted, 'z-index')).toBe('1')
+    expect(declaration('src/ui/Checkbox.css', '.ui-checkbox__input', 'position')).toBe('absolute')
+  })
+
+  it('leaves a leading Checkbox its 40dp state layer and 48dp target', () => {
+    const checkbox = 'src/ui/Checkbox.css'
+    expect(declaration(checkbox, '.ui-checkbox__control', 'width')).toBe('3rem')
+    expect(declaration(checkbox, '.ui-checkbox__control', 'height')).toBe('3rem')
+    expect(declaration(checkbox, '.ui-checkbox__layer', 'width')).toBe('2.5rem')
+    expect(declaration(checkbox, '.ui-checkbox__layer', 'height')).toBe('2.5rem')
+    expect(declaration(stylesheet, '.ui-list-row__leading', 'flex')).toBe('none')
+    expect(declaration(stylesheet, '.ui-list-row__leading', 'overflow')).toBeUndefined()
+    expect(declaration(stylesheet, '.ui-list-row__leading', 'width')).toBeUndefined()
+    expect(declaration(stylesheet, '.ui-list-row__leading', 'padding')).toBeUndefined()
+  })
+
+  it('renders no leading wrapper and no modifier class for a row without leading content', () => {
+    const { container } = render(
+      <ul>
+        <ListRow headline="Milk" />
+      </ul>,
+    )
+    expect(container.querySelector('.ui-list-row__leading')).toBeNull()
+    expect(screen.getByRole('listitem')).not.toHaveClass('ui-list-row--leading')
+  })
+})
+
 describe('ListRow link', () => {
   const renderLinkRow = () => {
     const onFollow = vi.fn()
