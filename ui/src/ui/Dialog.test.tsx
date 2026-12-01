@@ -340,6 +340,11 @@ describe('Dialog', () => {
       )
     })
 
+    it('is painted surface, not the basic dialog\'s surface-container-high', () => {
+      expect(rule('.ui-dialog--full-screen', 'background')).toBe('var(--md-sys-color-surface)')
+      expect(rule('.ui-dialog', 'background')).toBe('var(--md-sys-color-surface-container-high)')
+    })
+
     it('asks to close from Close the way Escape does: the discard prompt opens, and Discard closes', () => {
       stubViewport(412)
       const onClose = vi.fn()
