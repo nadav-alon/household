@@ -160,3 +160,8 @@
 .ui-list-row--leading .ui-list-row__link {
   padding-inline-start: 0;
 }
+
+/* The activate button's `::after` covers the whole row, so the leading control sits above it and keeps its own click. */
+.ui-list-row--activatable .ui-list-row__leading :is(a, button, input, select, textarea, [tabindex]) {
+  position: relative;
+}

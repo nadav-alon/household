@@ -294,6 +294,44 @@ describe('ListRow leading', () => {
     expect(declaration(stylesheet, '.ui-list-row--leading .ui-list-row__link', 'padding-inline-start')).toBe('0')
   })
 
+  it('does not activate or follow the row when the leading control is operated', () => {
+    const onActivate = vi.fn()
+    const onFollow = vi.fn()
+    render(
+      <ul>
+        <ListRow headline="Active" leading={<Checkbox aria-label="Active box" />} onActivate={onActivate} />
+        <ListRow headline="Linked" leading={<Checkbox aria-label="Linked box" />} href="/x" onFollow={onFollow} />
+      </ul>,
+    )
+    const [active, linked] = screen.getAllByRole('checkbox')
+    fireEvent.click(active)
+    fireEvent.click(linked)
+    expect(active).toBeChecked()
+    expect(linked).toBeChecked()
+    expect(onActivate).not.toHaveBeenCalled()
+    expect(onFollow).not.toHaveBeenCalled()
+  })
+
+  it('does not toggle the row control when the leading control is operated, and labels each by its own text', () => {
+    render(
+      <ul>
+        <ListRow headline="Milk" leading={<Checkbox aria-label="Select Milk" />} control={<Checkbox />} />
+      </ul>,
+    )
+    const selected = screen.getByRole('checkbox', { name: 'Select Milk' })
+    const control = screen.getByRole('checkbox', { name: 'Milk' })
+    fireEvent.click(selected)
+    expect(selected).toBeChecked()
+    expect(control).not.toBeChecked()
+    fireEvent.click(screen.getByText('Milk'))
+    expect(control).toBeChecked()
+    expect(selected).toBeChecked()
+  })
+
+  it('lifts the leading control above the activate button\'s row-wide layer', () => {
+    expect(declaration(stylesheet, '.ui-list-row--activatable .ui-list-row__leading :is(a, button, input, select, textarea, [tabindex])', 'position')).toBe('relative')
+  })
+
   it('renders no leading wrapper and no modifier class for a row without leading content', () => {
     const { container } = render(
       <ul>
