@@ -31,3 +31,11 @@ Commenting `/apply-review` on a draft pull request opens a ticket asking an agen
 ## Rebase
 
 Commenting `/rebase` on an open pull request, draft or ready, opens a ticket asking an agent to rebase it — leaving its draft state as it was — and labels the pull request `needs-rebase`. See `.github/workflows/rebase.yml`, whose logic is `.github/workflows/scripts/rebase.sh`.
+
+## Checks before finishing
+
+A fresh clone has no `node_modules`. Install first, then run the checks CI runs (`.github/workflows/ci.yml`):
+
+1. `npm ci`
+2. `npm test`
+3. `npm run typecheck`
