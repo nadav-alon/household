@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/preact'
+import WarningIcon from '~icons/material-symbols/warning'
 import { ListRow } from './ListRow.tsx'
 import { Checkbox } from './Checkbox.tsx'
 import { compactViewportQuery } from './breakpoints.ts'
 import { declaration, mediaBlock, outsideMediaBlock, read, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
 const stylesheet = 'src/ui/ListRow.css'
+const tokens = 'src/ui/tokens.css'
 const narrowBlock = () => mediaBlock(stylesheet, compactViewportQuery)
 const outsideNarrowBlock = () => outsideMediaBlock(stylesheet, compactViewportQuery)
 
@@ -459,5 +461,88 @@ describe('ListRow with a disabled control', () => {
     expect(disabled(milk!)).toBe(false)
     expect(disabled(eggs!)).toBe(false)
     expect(disabled(bread!)).toBe(true)
+  })
+})
+
+describe('ListRow supporting icon', () => {
+  it('shows the icon before the supporting text, inside the supporting line', () => {
+    render(
+      <ul>
+        <ListRow headline="Milk" supporting="Running low" supportingIcon={WarningIcon} />
+      </ul>,
+    )
+    const supporting = screen.getByText('Running low').closest('.ui-list-row__supporting') as HTMLElement
+    const icon = supporting.querySelector('svg') as SVGElement
+    expect(icon).not.toBeNull()
+    expect(icon.compareDocumentPosition(supporting.lastChild as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(supporting.lastChild).toHaveTextContent('Running low')
+  })
+
+  it('takes the tertiary colour for the icon and the text together', () => {
+    expect(declaration(stylesheet, '.ui-list-row__supporting--with-icon', 'color')).toBe('var(--md-sys-color-tertiary)')
+    render(
+      <ul>
+        <ListRow headline="Milk" supporting="Running low" supportingIcon={WarningIcon} />
+      </ul>,
+    )
+    expect(screen.getByText('Running low').closest('.ui-list-row__supporting')).toHaveClass('ui-list-row__supporting--with-icon')
+  })
+
+  it('hides the icon from assistive tech, so the accessible name is the text alone', () => {
+    render(
+      <ul>
+        <ListRow headline="Milk" supporting="Running low" supportingIcon={WarningIcon} onActivate={() => {}} />
+        <ListRow headline="Eggs" supporting="Running low" supportingIcon={WarningIcon} href="/eggs" onFollow={() => {}} />
+        <ListRow headline="Bread" supporting="Running low" supportingIcon={WarningIcon} control={<input type="checkbox" />} />
+      </ul>,
+    )
+    expect(screen.getByRole('button')).toHaveAccessibleName('Milk Running low')
+    expect(screen.getByRole('link')).toHaveAccessibleName(/^Eggs\s?Running low$/)
+    expect(screen.getByRole('checkbox')).toHaveAccessibleName(/^Bread\s?Running low$/)
+    for (const row of screen.getAllByRole('listitem')) expect(row.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('leaves plain supporting text without icon or tertiary colour', () => {
+    const { container } = render(
+      <ul>
+        <ListRow headline="Milk" supporting="Grocery" />
+      </ul>,
+    )
+    expect(container.querySelector('.ui-list-row__supporting svg')).toBeNull()
+    expect(container.querySelector('.ui-list-row__supporting')).not.toHaveClass('ui-list-row__supporting--with-icon')
+  })
+})
+
+describe('ListRow supporting icon with a leading control', () => {
+  it('is a two-line row, 72dp tall, in every kind of row', () => {
+    render(
+      <ul>
+        <ListRow headline="Plain" supporting="Running low" supportingIcon={WarningIcon} leading={<Checkbox aria-label="Plain box" />} />
+        <ListRow headline="Active" supporting="Running low" supportingIcon={WarningIcon} leading={<Checkbox aria-label="Active box" />} onActivate={() => {}} />
+        <ListRow headline="Linked" supporting="Running low" supportingIcon={WarningIcon} leading={<Checkbox aria-label="Linked box" />} href="/x" onFollow={() => {}} />
+        <ListRow headline="Labelled" supporting="Running low" supportingIcon={WarningIcon} leading={<Checkbox aria-label="Labelled box" />} control={<input type="checkbox" />} />
+      </ul>,
+    )
+    for (const row of screen.getAllByRole('listitem')) expect(row).toHaveClass('ui-list-row--two-line', 'ui-list-row--leading')
+    expect(declaration(stylesheet, '.ui-list-row.ui-list-row--two-line', 'min-height')).toBe('4.5rem')
+    expect(declaration(stylesheet, '.ui-list-row--two-line .ui-list-row__label', 'min-height')).toBe('4.5rem')
+    expect(declaration(stylesheet, '.ui-list-row--two-line .ui-list-row__link', 'min-height')).toBe('4.5rem')
+  })
+
+  it('adds nothing to the supporting line: the icon fits the 20dp line and the modifier sets no height or spacing', () => {
+    const { container } = render(
+      <ul>
+        <ListRow headline="Milk" supporting="Running low" supportingIcon={WarningIcon} leading={<Checkbox aria-label="Milk box" />} />
+      </ul>,
+    )
+    const icon = container.querySelector('.ui-list-row__supporting--with-icon > svg') as SVGElement
+    expect(icon.getAttribute('height')).toBe('1.125rem')
+    expect(declaration(stylesheet, '.ui-list-row__supporting', 'line-height')).toBe('var(--md-sys-typescale-body-medium-line-height)')
+    // 1.125rem (18dp) is within body-medium's 1.25rem (20dp) line height, so the flex line stays 20dp.
+    expect(declaration(tokens, ':root', '--md-sys-typescale-body-medium-line-height')).toBe('1.25rem')
+    for (const property of ['min-height', 'height', 'padding', 'padding-block', 'margin', 'margin-block']) {
+      expect(declaration(stylesheet, '.ui-list-row__supporting--with-icon', property)).toBeUndefined()
+      expect(declaration(stylesheet, '.ui-list-row__supporting--with-icon > svg', property)).toBeUndefined()
+    }
   })
 })
