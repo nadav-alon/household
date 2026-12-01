@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `ui/Menu` is drawn clear of clipping and scrolling ancestors: an open menu is `position: fixed`, placed from its trigger's box, so a trigger inside an `overflow: auto` row (such as a chip row) shows it whole. It follows the trigger when the page or an ancestor scrolls or the window resizes. Placement near the viewport's edges, keyboard use, Escape, outside press and focus return are unchanged. A `transform`, `filter` or `contain` on an ancestor of the trigger makes `fixed` relative to that ancestor, so keep those off the trigger's ancestors. Apps change nothing.
+
 ## 0.33.0
 
 - `ui/TextArea` cannot be resized and shows no resize grabber (`resize: none`, was `vertical`). Apps change nothing.

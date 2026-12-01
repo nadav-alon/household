@@ -176,8 +176,7 @@ describe('Menu', () => {
 describe('Menu surface', () => {
   it('floats over the content, anchored to its trigger, out of the page flow', () => {
     expect(declaration(stylesheet, '.ui-menu-anchor', 'position')).toBe('relative')
-    expect(declaration(stylesheet, '.ui-menu', 'position')).toBe('absolute')
-    expect(declaration(stylesheet, '.ui-menu', 'inset-block-start')).toBe('100%')
+    expect(declaration(stylesheet, '.ui-menu', 'position')).toBe('fixed')
   })
 
   it('is drawn above the shell bars and the FAB, which are z-index 1', () => {
@@ -279,6 +278,17 @@ describe('Menu placement', () => {
     const below = open()
     expect(below).not.toHaveClass('ui-menu--above')
     expect(below.style.maxBlockSize).toBe(`${window.innerHeight - 60 - anchorHeight}px`)
+  })
+
+  it('is placed in viewport coordinates against the trigger, so a clipping ancestor cannot cut it off, and follows it when the page scrolls', () => {
+    layOut({ anchorTop: 100, anchorLeft: 20 })
+    const menu = open()
+    expect(menu.style.top).toBe(`${100 + anchorHeight}px`)
+    expect(menu.style.left).toBe('20px')
+
+    layOut({ anchorTop: 140, anchorLeft: 20 })
+    fireEvent.scroll(document)
+    expect(screen.getByRole('menu').style.top).toBe(`${140 + anchorHeight}px`)
   })
 
   it('aligns to the trigger\'s end edge when it would run off the inline end of the viewport', () => {
