@@ -38,6 +38,12 @@
   letter-spacing: var(--md-sys-typescale-body-medium-tracking);
 }
 
+.ui-list-row__leading {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
 .ui-list-row__trailing {
   flex: none;
   color: var(--md-sys-color-on-surface-variant);
@@ -144,4 +150,13 @@
 /* A row whose control is disabled is not interactive, so its label draws no state layer. */
 .ui-list-row__label:has(.ui-list-row__control :disabled:not(option):not(optgroup)) {
   background-image: none;
+}
+
+/* A link row's leading content sits outside the link, so the row's inset moves from the link onto the `<li>` at the start, keeping the leading content where the link's text would have started. */
+.ui-list-row--bleed.ui-list-row--leading:not(.ui-list-row--activatable) {
+  padding-inline-start: var(--ui-list-row-inset);
+}
+
+.ui-list-row--leading .ui-list-row__link {
+  padding-inline-start: 0;
 }

@@ -263,6 +263,48 @@ describe('ListRow', () => {
   })
 })
 
+describe('ListRow leading', () => {
+  it('shows the leading content before the text in every kind of row', () => {
+    render(
+      <ul>
+        <ListRow headline="Plain" leading={<Checkbox aria-label="Plain box" />} />
+        <ListRow headline="Active" leading={<Checkbox aria-label="Active box" />} onActivate={() => {}} />
+        <ListRow headline="Linked" leading={<Checkbox aria-label="Linked box" />} href="/x" onFollow={() => {}} />
+        <ListRow headline="Labelled" leading={<Checkbox aria-label="Labelled box" />} control={<input type="checkbox" />} />
+      </ul>,
+    )
+    for (const [index, row] of screen.getAllByRole('listitem').entries()) {
+      const leading = row.querySelector('.ui-list-row__leading') as HTMLElement
+      const text = row.querySelector('.ui-list-row__headline') as HTMLElement
+      expect(leading).toContainElement(screen.getAllByRole('checkbox', { name: /box$/ })[index])
+      expect(leading.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+  })
+
+  it('centres the leading content vertically, 16dp from the text, without letting it shrink', () => {
+    expect(declaration(stylesheet, '.ui-list-row', 'gap')).toBe('var(--md-sys-spacing-4)')
+    expect(declaration(stylesheet, '.ui-list-row', 'align-items')).toBe('center')
+    expect(declaration(stylesheet, '.ui-list-row__leading', 'display')).toBe('flex')
+    expect(declaration(stylesheet, '.ui-list-row__leading', 'align-items')).toBe('center')
+    expect(declaration(stylesheet, '.ui-list-row__leading', 'flex')).toBe('none')
+  })
+
+  it('moves a link row\'s start inset from the link onto the row when leading content sits outside the link', () => {
+    expect(declaration(stylesheet, '.ui-list-row--bleed.ui-list-row--leading:not(.ui-list-row--activatable)', 'padding-inline-start')).toBe('var(--ui-list-row-inset)')
+    expect(declaration(stylesheet, '.ui-list-row--leading .ui-list-row__link', 'padding-inline-start')).toBe('0')
+  })
+
+  it('renders no leading wrapper and no modifier class for a row without leading content', () => {
+    const { container } = render(
+      <ul>
+        <ListRow headline="Milk" />
+      </ul>,
+    )
+    expect(container.querySelector('.ui-list-row__leading')).toBeNull()
+    expect(screen.getByRole('listitem')).not.toHaveClass('ui-list-row--leading')
+  })
+})
+
 describe('ListRow link', () => {
   const renderLinkRow = () => {
     const onFollow = vi.fn()
