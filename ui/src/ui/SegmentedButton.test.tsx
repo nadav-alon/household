@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/preact'
 import { SegmentedButton } from './SegmentedButton.tsx'
+import HomeIcon from '~icons/material-symbols/home'
+import SettingsIcon from '~icons/material-symbols/settings'
 import { compactViewportQuery } from './breakpoints.ts'
 import { declaration, mediaBlock, outsideMediaBlock, ownsNoStateLayer, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
@@ -136,5 +138,53 @@ describe('SegmentedButton fill', () => {
 
   it('leaves the hugging layout untouched outside the compact query', () => {
     expect(outsideMediaBlock(stylesheet, compact)).not.toContain('--fill')
+  })
+})
+
+describe('SegmentedButton icon-only', () => {
+  const iconOptions = [
+    { value: 'enough', label: 'Enough', icon: HomeIcon },
+    { value: 'low', label: 'Running low', icon: SettingsIcon },
+  ]
+
+  it('names each button by its label, shows only the icon, and marks the selected one pressed', () => {
+    render(<SegmentedButton iconOnly label="State" options={iconOptions} value="low" onChange={() => {}} />)
+    const low = screen.getByRole('button', { name: 'Running low' })
+    expect(low).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Enough' })).toHaveAttribute('aria-pressed', 'false')
+    for (const button of screen.getAllByRole('button')) {
+      expect(button.querySelectorAll('svg')).toHaveLength(1)
+      expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+      expect(button).toHaveTextContent('')
+    }
+  })
+
+  it('reports the clicked option', () => {
+    const onChange = vi.fn()
+    render(<SegmentedButton iconOnly label="State" options={iconOptions} value="low" onChange={onChange} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Enough' }))
+    expect(onChange).toHaveBeenCalledWith('enough')
+  })
+
+  it('marks the group only when asked', () => {
+    render(<SegmentedButton label="State" options={options} value="low" onChange={() => {}} />)
+    expect(screen.getByRole('group')).not.toHaveClass('ui-segmented--icon-only')
+  })
+})
+
+describe('SegmentedButton icon-only size', () => {
+  const iconOption = `.ui-segmented--icon-only ${option}`
+
+  it('is 44dp wide and 40dp tall with a 48dp target', () => {
+    expect(declaration(stylesheet, iconOption, 'width')).toBe('2.75rem')
+    expect(declaration(stylesheet, iconOption, 'padding')).toBe('0')
+    expect(declaration(stylesheet, `${iconOption}::after`, 'inset-inline')).toBe('min(0px, (100% - 3rem) / 2)')
+    expect(declaration(stylesheet, `${iconOption}::after`, 'width')).toBe('auto')
+    expect(declaration(stylesheet, option, 'height')).toBe('2.5rem')
+    expect(declaration(stylesheet, iconOption, 'height')).toBeUndefined()
+  })
+
+  it('keeps its width when the group fills, by opting out of the fill flex', () => {
+    expect(declaration(stylesheet, iconOption, 'flex')).toBe('none')
   })
 })
