@@ -11,6 +11,7 @@
 }
 
 .ui-dialog .ui-search-bar {
+  /* The dialog is surface-container-high too; one step up keeps the bar visible against it. */
   background: var(--md-sys-color-surface-container-highest);
 }
 

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/preact'
 import { useState } from 'preact/hooks'
 import { SearchBar } from './SearchBar.tsx'
+import { Dialog } from './Dialog.tsx'
 import { declaration, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
 function renderBar({ value = '', onChange = () => {} }: { value?: string; onChange?: (value: string) => void } = {}) {
@@ -46,6 +47,16 @@ describe('SearchBar container', () => {
 
   it('is on surface-container-highest inside a dialog, so it stands off the dialog surface', () => {
     expect(declaration(stylesheet, '.ui-dialog .ui-search-bar', 'background')).toBe('var(--md-sys-color-surface-container-highest)')
+  })
+
+  it('sits one step above the dialog surface, and a Dialog wraps its children in .ui-dialog', () => {
+    expect(declaration('src/ui/Dialog.css', '.ui-dialog', 'background')).toBe('var(--md-sys-color-surface-container-high)')
+    render(
+      <Dialog open title="Find" onClose={() => {}}>
+        <SearchBar label="Search items" value="" onChange={() => {}} />
+      </Dialog>,
+    )
+    expect(screen.getByRole('searchbox', { hidden: true }).closest('.ui-dialog')).not.toBeNull()
   })
 
   it('sets the input in body-large, on-surface, with the hint in on-surface-variant', () => {
