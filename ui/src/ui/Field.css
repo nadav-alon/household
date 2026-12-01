@@ -135,7 +135,7 @@
 .ui-field__control--multiline {
   min-height: 8rem;
   padding: var(--md-sys-spacing-4);
-  resize: vertical;
+  resize: none;
 }
 
 select.ui-field__control {
