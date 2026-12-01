@@ -178,8 +178,13 @@ describe('SegmentedButton icon-only size', () => {
   it('is 44dp wide and 40dp tall with a 48dp target', () => {
     expect(declaration(stylesheet, iconOption, 'width')).toBe('2.75rem')
     expect(declaration(stylesheet, iconOption, 'padding')).toBe('0')
-    expect(declaration(stylesheet, `${iconOption}::after`, 'width')).toBe('3rem')
-    expect(declaration(stylesheet, `${iconOption}::after`, 'inset-inline-start')).toBe('-0.125rem')
+    expect(declaration(stylesheet, `${iconOption}::after`, 'inset-inline')).toBe('min(0px, (100% - 3rem) / 2)')
+    expect(declaration(stylesheet, `${iconOption}::after`, 'width')).toBe('auto')
     expect(declaration(stylesheet, option, 'height')).toBe('2.5rem')
+    expect(declaration(stylesheet, iconOption, 'height')).toBeUndefined()
+  })
+
+  it('keeps its width when the group fills, by opting out of the fill flex', () => {
+    expect(declaration(stylesheet, iconOption, 'flex')).toBe('none')
   })
 })

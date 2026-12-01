@@ -71,11 +71,13 @@
 }
 
 .ui-segmented--icon-only .ui-segmented__option {
+  flex: none;
   width: 2.75rem;
   padding: 0;
 }
 
 .ui-segmented--icon-only .ui-segmented__option::after {
-  inset-inline-start: -0.125rem;
-  width: 3rem;
+  /* As in Button.css: the insets leave an auto width of max(100%, 3rem), centred under any direction. */
+  inset-inline: min(0px, (100% - 3rem) / 2);
+  width: auto;
 }
