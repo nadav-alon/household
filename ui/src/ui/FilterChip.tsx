@@ -13,9 +13,10 @@ export interface FilterChipProps {
 
 /** A filter chip: a toggle button that reads as pressed while its filter applies, with a leading check when it does, the check taking the place of any icon. */
 export function FilterChip({ label, selected, onToggle, icon }: FilterChipProps) {
+  const leading = selected ? CheckIcon : icon
   return (
     <button type="button" class={icon ? 'ui-filter-chip ui-filter-chip--icon ui-state-layer' : 'ui-filter-chip ui-state-layer'} aria-pressed={selected} onClick={onToggle}>
-      {selected ? <Icon symbol={CheckIcon} size="1.125rem" /> : icon && <Icon symbol={icon} size="1.125rem" />}
+      {leading && <Icon symbol={leading} size="1.125rem" />}
       {label}
     </button>
   )
