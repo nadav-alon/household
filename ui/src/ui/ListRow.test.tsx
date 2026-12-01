@@ -507,3 +507,20 @@ describe('ListRow supporting icon', () => {
     expect(container.querySelector('.ui-list-row__supporting')).not.toHaveClass('ui-list-row__supporting--tertiary')
   })
 })
+
+describe('ListRow supporting icon with a leading control', () => {
+  it('is a two-line row, 72dp tall, in every kind of row', () => {
+    render(
+      <ul>
+        <ListRow headline="Plain" supporting="Running low" supportingIcon={WarningIcon} leading={<Checkbox aria-label="Plain box" />} />
+        <ListRow headline="Active" supporting="Running low" supportingIcon={WarningIcon} leading={<Checkbox aria-label="Active box" />} onActivate={() => {}} />
+        <ListRow headline="Linked" supporting="Running low" supportingIcon={WarningIcon} leading={<Checkbox aria-label="Linked box" />} href="/x" onFollow={() => {}} />
+        <ListRow headline="Labelled" supporting="Running low" supportingIcon={WarningIcon} leading={<Checkbox aria-label="Labelled box" />} control={<input type="checkbox" />} />
+      </ul>,
+    )
+    for (const row of screen.getAllByRole('listitem')) expect(row).toHaveClass('ui-list-row--two-line', 'ui-list-row--leading')
+    expect(declaration(stylesheet, '.ui-list-row.ui-list-row--two-line', 'min-height')).toBe('4.5rem')
+    expect(declaration(stylesheet, '.ui-list-row--two-line .ui-list-row__label', 'min-height')).toBe('4.5rem')
+    expect(declaration(stylesheet, '.ui-list-row--two-line .ui-list-row__link', 'min-height')).toBe('4.5rem')
+  })
+})
