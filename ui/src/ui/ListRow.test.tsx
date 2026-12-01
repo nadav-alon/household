@@ -332,6 +332,18 @@ describe('ListRow leading', () => {
     expect(declaration(stylesheet, '.ui-list-row--activatable .ui-list-row__leading :is(a, button, input, select, textarea, [tabindex])', 'position')).toBe('relative')
   })
 
+  it('leaves a leading Checkbox its 40dp state layer and 48dp target', () => {
+    const checkbox = 'src/ui/Checkbox.css'
+    expect(declaration(checkbox, '.ui-checkbox__control', 'width')).toBe('3rem')
+    expect(declaration(checkbox, '.ui-checkbox__control', 'height')).toBe('3rem')
+    expect(declaration(checkbox, '.ui-checkbox__layer', 'width')).toBe('2.5rem')
+    expect(declaration(checkbox, '.ui-checkbox__layer', 'height')).toBe('2.5rem')
+    expect(declaration(stylesheet, '.ui-list-row__leading', 'flex')).toBe('none')
+    expect(declaration(stylesheet, '.ui-list-row__leading', 'overflow')).toBeUndefined()
+    expect(declaration(stylesheet, '.ui-list-row__leading', 'width')).toBeUndefined()
+    expect(declaration(stylesheet, '.ui-list-row__leading', 'padding')).toBeUndefined()
+  })
+
   it('renders no leading wrapper and no modifier class for a row without leading content', () => {
     const { container } = render(
       <ul>
