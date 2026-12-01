@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/preact'
+import { declaration } from '../testing/css.ts'
 import { TextArea } from './TextArea.tsx'
 
 describe('TextArea', () => {
@@ -23,5 +24,9 @@ describe('TextArea', () => {
   it('shows no alert without an error', () => {
     render(<TextArea label="Notes" />)
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('cannot be resized, so the browser shows no grabber', () => {
+    expect(declaration('src/ui/Field.css', '.ui-field__control--multiline', 'resize')).toBe('none')
   })
 })

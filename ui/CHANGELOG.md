@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `ui/TextArea` cannot be resized and shows no resize grabber (`resize: none`, was `vertical`). Apps change nothing.
 - `ui/CentredCard`'s surface takes the medium corner (12dp) instead of the large one (16dp), as M3 cards do. Apps change nothing.
 - `ui/SearchBar` inside a `ui/Dialog` is painted `surface-container-highest` instead of `surface-container-high`, so it no longer matches the dialog's own surface. Outside a dialog it is unchanged. Apps change nothing.
 - `ui/Dialog` full-screen variant (below 600px) is painted `surface` instead of `surface-container-high`. Its header takes the top app bar's insets: 64dp tall, 4dp before Close and 16dp after the confirm button, reaching the dialog's edges. Content has 16dp margins in place of the basic dialog's 24dp padding, and a `SearchBar` keeps its own fill, which stands out against the surface, with 8dp between it and the list that follows. Basic dialogs, and full-screen dialogs from 600px up, are unchanged.
