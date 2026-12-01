@@ -103,10 +103,14 @@ function SearchStates() {
 
 function FilterChipStates() {
   const [selected, setSelected] = useState(true)
+  const [iconSelected, setIconSelected] = useState(false)
   return (
     <>
       <State name="unselected">
         <FilterChip label="Pantry" selected={false} onToggle={noop} />
+      </State>
+      <State name="with an icon (toggles)">
+        <FilterChip label="Home" selected={iconSelected} onToggle={() => setIconSelected(!iconSelected)} icon={HomeIcon} />
       </State>
       <State name="selected (toggles)">
         <FilterChip label="Fridge" selected={selected} onToggle={() => setSelected(!selected)} />
