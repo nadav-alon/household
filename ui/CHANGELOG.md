@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.34.0
 
 - `ui/Menu` is drawn clear of clipping and scrolling ancestors: an open menu is `position: fixed`, placed from its trigger's box, so a trigger inside an `overflow: auto` row (such as a chip row) shows it whole. It follows the trigger when the page or an ancestor scrolls or the window resizes. Placement near the viewport's edges, keyboard use, Escape, outside press and focus return are unchanged. A `transform`, `filter` or `contain` on an ancestor of the trigger makes `fixed` relative to that ancestor, so keep those off the trigger's ancestors. Apps change nothing.
 - `ui/ListRow` takes `supportingIcon`, a decorative icon (an `~icons/material-symbols/...` import) shown at 18dp before the supporting text: `<ListRow headline="Milk" supporting="Running low" supportingIcon={WarningIcon} />`. The icon and the text take the tertiary colour instead of on-surface-variant, and the icon is hidden from assistive tech, so the supporting text's accessible name is the text alone. A row with a leading control and supporting text stays 72dp. Rows with plain supporting text are unchanged.
