@@ -345,6 +345,18 @@ describe('Dialog', () => {
       expect(rule('.ui-dialog', 'background')).toBe('var(--md-sys-color-surface-container-high)')
     })
 
+    it('has the top app bar\'s header: 4px before Close, 16px after the confirm button, 64px tall, edge to edge', () => {
+      const header = '.ui-dialog--full-screen .ui-dialog__header'
+      expect(rule(header, 'padding-inline-start')).toBe('var(--md-sys-spacing-1)')
+      expect(rule(header, 'padding-inline-end')).toBe('var(--md-sys-spacing-4)')
+      expect(rule(header, 'min-height')).toBe('4rem')
+      expect(rule(header, 'margin')).toBe('0 calc(-1 * var(--md-sys-spacing-4))')
+    })
+
+    it('has 16px content margins, and no top padding above the header', () => {
+      expect(rule('.ui-dialog--full-screen', 'padding')).toBe('0 var(--md-sys-spacing-4) var(--md-sys-spacing-4)')
+    })
+
     it('asks to close from Close the way Escape does: the discard prompt opens, and Discard closes', () => {
       stubViewport(412)
       const onClose = vi.fn()

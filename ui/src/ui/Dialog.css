@@ -52,12 +52,19 @@
   max-height: none;
   margin: 0;
   border-radius: 0;
+  padding: 0 var(--md-sys-spacing-4) var(--md-sys-spacing-4);
   background: var(--md-sys-color-surface);
   box-shadow: none;
 }
 
+/* The header is the top app bar's: it reaches the dialog's edges past the content margins, with 4px before Close and 16px after the confirm button. */
 .ui-dialog--full-screen .ui-dialog__header {
   justify-content: flex-start;
+  box-sizing: border-box;
+  min-height: 4rem;
+  margin: 0 calc(-1 * var(--md-sys-spacing-4));
+  padding-inline-start: var(--md-sys-spacing-1);
+  padding-inline-end: var(--md-sys-spacing-4);
 }
 
 .ui-dialog__title--large {
