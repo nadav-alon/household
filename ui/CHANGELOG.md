@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.33.0
 
 - `ui/TextArea` cannot be resized and shows no resize grabber (`resize: none`, was `vertical`). Apps change nothing.
 - `ui/CentredCard`'s surface takes the medium corner (12dp) instead of the large one (16dp), as M3 cards do. Apps change nothing.
