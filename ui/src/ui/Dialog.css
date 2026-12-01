@@ -43,7 +43,7 @@
   letter-spacing: var(--md-sys-typescale-headline-small-tracking);
 }
 
-/* Full-screen below 600px: the viewport, edge to edge. The header is Close, the title and the confirm button; Close and confirm
+/* Full-screen below 600dp: the viewport, edge to edge. The header is Close, the title and the confirm button; Close and confirm
    replace the action row's Cancel and Save, so its main part is hidden and a destructive action stays. */
 .ui-dialog--full-screen {
   width: 100%;
@@ -52,11 +52,29 @@
   max-height: none;
   margin: 0;
   border-radius: 0;
+  padding: 0 var(--md-sys-spacing-4) var(--md-sys-spacing-4);
+  background: var(--md-sys-color-surface);
   box-shadow: none;
 }
 
+/* The header is the top app bar's: it reaches the dialog's edges past the content margins, with 4dp before Close and 16dp after the confirm button. */
 .ui-dialog--full-screen .ui-dialog__header {
   justify-content: flex-start;
+  box-sizing: border-box;
+  min-height: var(--shell-top-bar-height);
+  margin: 0 calc(-1 * var(--md-sys-spacing-4));
+  padding-inline-start: var(--shell-top-bar-padding-start-with-navigation);
+  padding-inline-end: var(--md-sys-spacing-4);
+}
+
+/* A search bar keeps its surface-container-high fill, which stands out against the surface; the list after it sits 8dp below. */
+.ui-dialog--full-screen .ui-search-bar + * {
+  margin-top: var(--md-sys-spacing-2);
+}
+
+/* In a DialogForm the flex gap already puts spacing-4 between the two, so the margin cancels it down to 8dp. */
+.ui-dialog--full-screen .ui-dialog-form > .ui-search-bar + * {
+  margin-top: calc(var(--md-sys-spacing-2) - var(--md-sys-spacing-4));
 }
 
 .ui-dialog__title--large {

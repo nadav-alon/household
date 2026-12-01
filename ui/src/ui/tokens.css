@@ -80,9 +80,11 @@
   --shell-bar-height: 0px;
   --shell-rail-width: 0px;
   --shell-content-width: 45rem;
+  /* The top app bar and the full-screen Dialog header share these insets and this height. */
   /* The top app bar's start padding, without and with a navigation button, and the button's width. shell/TopAppBar.css pads the bar from these and the title offset below is built from them, so the two cannot drift. */
   --shell-top-bar-padding-start: var(--md-sys-spacing-4);
   --shell-top-bar-padding-start-with-navigation: var(--md-sys-spacing-1);
+  --shell-top-bar-height: 4rem;
   --shell-top-bar-navigation-width: 3rem;
   /* The distance from the window's inline-start edge to the top app bar's title: the rail plus the bar's start padding (shell/TopAppBar.css adds the button and the bar's gap while a navigation button is shown). */
   --shell-title-start: calc(var(--shell-rail-width) + var(--shell-top-bar-padding-start));
