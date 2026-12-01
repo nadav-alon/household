@@ -32,12 +32,9 @@ export interface MenuProps {
 
 const focusable = 'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]'
 
-const defaultPlacement: { above: boolean; end: boolean; maxHeight: number | undefined } = { above: false, end: false, maxHeight: undefined }
-
 /** A menu drawn over the content, anchored to the control `trigger` renders; opening or closing it moves nothing else on the page. */
 export function Menu({ label, items, trigger }: MenuProps) {
   const [open, setOpen] = useState(false)
-  const [placement, setPlacement] = useState(defaultPlacement)
   const menuId = useUniqueId()
   const anchorRef = useRef<HTMLDivElement>(null)
   /** The control that opened the Menu: where focus goes back to. */
@@ -58,17 +55,28 @@ export function Menu({ label, items, trigger }: MenuProps) {
     elements[(index + elements.length) % elements.length]?.focus()
   }
 
-  // Measured before paint, from the menu's default placement below the trigger and at its start edge. It opens above the trigger when
-  // that leaves the whole menu on screen; when neither side has room it opens on the side with more, scrolling within that room.
-  // It aligns to the trigger's end edge when the start placement runs off the inline end and the end placement stays on screen.
+  /** Bumped when the page scrolls or resizes under an open menu, so it is placed again against the trigger's new position. */
+  const [placementPass, setPlacementPass] = useState(0)
+
+  // The only writer of the menu's top, left and max block size, so a pass that places it as before leaves the same values on the element.
+  // Drawn fixed to the viewport so no scrolling or clipping ancestor cuts it off, and placed against the trigger's box. Measured before
+  // paint, from the default placement below the trigger and at its start edge. It opens above the trigger when that leaves the whole menu
+  // on screen; when neither side has room it opens on the side with more, scrolling within that room. It aligns to the trigger's end edge
+  // when the start placement runs off the inline end and the end placement stays on screen.
   useLayoutEffect(() => {
     const menu = menuRef.current
     const anchor = anchorRef.current
     if (!open || !menu || !anchor) return
-    const menuBox = menu.getBoundingClientRect()
     const anchorBox = anchor.getBoundingClientRect()
-    const viewportWidth = document.documentElement.clientWidth
     const rtl = getComputedStyle(anchor).direction === 'rtl'
+    menu.style.maxBlockSize = ''
+    const width = menu.getBoundingClientRect().width
+    const startLeft = rtl ? anchorBox.right - width : anchorBox.left
+    const endLeft = rtl ? anchorBox.left : anchorBox.right - width
+    menu.style.top = `${anchorBox.bottom}px`
+    menu.style.left = `${startLeft}px`
+    const menuBox = menu.getBoundingClientRect()
+    const viewportWidth = document.documentElement.clientWidth
     const overflowsEnd = rtl ? menuBox.left < 0 : menuBox.right > viewportWidth
     const endFits = rtl ? anchorBox.left + menuBox.width <= viewportWidth : anchorBox.right - menuBox.width >= 0
     const roomBelow = window.innerHeight - anchorBox.bottom
@@ -76,16 +84,26 @@ export function Menu({ label, items, trigger }: MenuProps) {
     const overflowsBelow = menuBox.bottom > window.innerHeight
     const above = overflowsBelow && (roomAbove >= menuBox.height || roomAbove > roomBelow)
     const room = above ? roomAbove : roomBelow
-    setPlacement({
-      above,
-      end: overflowsEnd && endFits,
-      maxHeight: overflowsBelow && menuBox.height > room ? room : undefined,
-    })
-  }, [open])
+    const maxHeight = overflowsBelow && menuBox.height > room ? room : undefined
+    const end = overflowsEnd && endFits
+    menu.style.top = `${above ? anchorBox.top - (maxHeight ?? menuBox.height) : anchorBox.bottom}px`
+    menu.style.left = `${end ? endLeft : startLeft}px`
+    menu.style.maxBlockSize = maxHeight === undefined ? '' : `${maxHeight}px`
+  }, [open, placementPass])
 
-  // Each opening measures the default placement afresh.
+  // The menu stays with its trigger while the page, or an ancestor of the trigger, scrolls or the window resizes.
   useEffect(() => {
-    if (!open) setPlacement(defaultPlacement)
+    if (!open) return
+    const placeAgain = (event: Event) => {
+      if (event.target instanceof Node && menuRef.current?.contains(event.target)) return
+      setPlacementPass((count) => count + 1)
+    }
+    document.addEventListener('scroll', placeAgain, true)
+    window.addEventListener('resize', placeAgain)
+    return () => {
+      document.removeEventListener('scroll', placeAgain, true)
+      window.removeEventListener('resize', placeAgain)
+    }
   }, [open])
 
   // Opening moves focus into the menu: onto the selected item, else the first.
@@ -137,8 +155,7 @@ export function Menu({ label, items, trigger }: MenuProps) {
         'aria-controls': menuId,
       })}
       {open && (
-        <div class={['ui-menu', placement.above && 'ui-menu--above', placement.end && 'ui-menu--end'].filter(Boolean).join(' ')}
-          ref={menuRef} style={placement.maxHeight === undefined ? undefined : { maxBlockSize: `${placement.maxHeight}px` }} role="menu" id={menuId} aria-label={label}>
+        <div class="ui-menu" ref={menuRef} role="menu" id={menuId} aria-label={label}>
           {items.map((item, index) => (
             <button
               type="button"

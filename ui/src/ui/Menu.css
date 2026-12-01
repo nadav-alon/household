@@ -1,13 +1,10 @@
 .ui-menu-anchor {
-  position: relative;
   display: inline-block;
 }
 
-/* Drawn over the content: out of flow, so opening it moves nothing else. */
+/* Drawn over the content: out of flow, so opening it moves nothing else, and fixed to the viewport so a scrolling or clipping ancestor of the trigger cannot cut it off. The component sets its coordinates from the trigger's box. */
 .ui-menu {
-  position: absolute;
-  inset-block-start: 100%;
-  inset-inline-start: 0;
+  position: fixed;
   /* Above the shell bars and the FAB, which are z-index 1: on a tie the later element paints over, and a menu opened near the bottom bar must not sit under it. */
   z-index: 2;
   box-sizing: border-box;
@@ -49,15 +46,4 @@
 /* An unselected choice keeps the room a selected one's check takes, so labels line up. */
 .ui-menu__item[role='menuitemradio'][aria-checked='false'] {
   padding-inline-start: calc(var(--md-sys-spacing-3) + var(--ui-menu-check-size) + var(--md-sys-spacing-3));
-}
-
-/* Placements the component picks when the default would run off screen. */
-.ui-menu--above {
-  inset-block-start: auto;
-  inset-block-end: 100%;
-}
-
-.ui-menu--end {
-  inset-inline-start: auto;
-  inset-inline-end: 0;
 }
