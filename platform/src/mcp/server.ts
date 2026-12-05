@@ -8,18 +8,24 @@ import { readCategories, readFoods, readItems, readRecipes } from "./household-r
 import { addFood, newFoodSchema, setFoodNutrition, setFoodNutritionSchema } from "./food-writer.ts";
 import { logFood, logFoodInputSchema } from "./log-writer.ts";
 import { addRecipe, deleteRecipe, newRecipeSchema } from "./recipe-writer.ts";
-import { recipeId as toRecipeId, recipeIdSchema } from "../recipes/recipe.ts";
+import { recipeId, recipeIdSchema } from "../recipes/recipe.ts";
 import { stateSchema } from "../core/state.ts";
 import { setLiveItemState } from "./household-writer.ts";
 
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false } as const;
 const ADDS_ONLY = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
-const DESTRUCTIVE = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false } as const;
+const DESTRUCTIVE = { ...ADDS_ONLY, destructiveHint: true, idempotentHint: false } as const;
 const UPDATES = { ...ADDS_ONLY, idempotentHint: true } as const;
 
 /** One JSON text block: the raw records, with no derived view. */
 function asJson(records: unknown): { content: [{ type: "text"; text: string }] } {
   return { content: [{ type: "text", text: JSON.stringify(records, null, 2) }] };
+}
+
+/** A tool's refusal as an error result carrying the thrown message. */
+function asError(error: unknown): { isError: true; content: [{ type: "text"; text: string }] } {
+  const message = error instanceof Error ? error.message : String(error);
+  return { isError: true, content: [{ type: "text", text: message }] };
 }
 
 /**
@@ -133,12 +139,11 @@ export function createHouseholdServer(db: Firestore): McpServer {
       inputSchema: { recipeId: recipeIdSchema },
       annotations: DESTRUCTIVE,
     },
-    async ({ recipeId }) => {
+    async ({ recipeId: id }) => {
       try {
-        return asJson({ id: await deleteRecipe(db, toRecipeId(recipeId)) });
+        return asJson({ id: await deleteRecipe(db, recipeId(id)) });
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        return { isError: true, content: [{ type: "text", text: message }] };
+        return asError(error);
       }
     },
   );
@@ -159,8 +164,7 @@ export function createHouseholdServer(db: Firestore): McpServer {
       try {
         await setLiveItemState(db, id, state);
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        return { isError: true, content: [{ type: "text", text: message }] };
+        return asError(error);
       }
       return { content: [{ type: "text", text: `Set ${id} to ${state}.` }] };
     },

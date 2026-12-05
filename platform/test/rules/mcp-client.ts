@@ -118,3 +118,13 @@ export async function connectedMcpClient(
     },
   };
 }
+
+/** Calls `tool` through an MCP client on a server over `db`; returns the raw result. */
+export async function callMcpTool(db: Firestore, tool: string, args?: Record<string, unknown>) {
+  const { client, close } = await connectedMcpClient(db);
+  try {
+    return await client.callTool({ name: tool, arguments: args });
+  } finally {
+    await close();
+  }
+}

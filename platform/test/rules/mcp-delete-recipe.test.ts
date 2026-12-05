@@ -1,25 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { doc, getDoc, type Firestore } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
 import { RECIPES_COLLECTION } from "../../src/recipes/recipe.ts";
 import { readRecipes } from "../../src/mcp/household-reader.ts";
-import { connectedMcpClient, seedLocalHousehold, signedInClient } from "./mcp-client.ts";
-
-/** Calls `delete_recipe` through an MCP client on a server over `db`; returns the raw result. */
-async function callDeleteRecipe(db: Firestore, args: Record<string, unknown>) {
-  const { client, close } = await connectedMcpClient(db);
-  try {
-    return await client.callTool({ name: "delete_recipe", arguments: args });
-  } finally {
-    await close();
-  }
-}
+import { callMcpTool, seedLocalHousehold, signedInClient } from "./mcp-client.ts";
 
 test("delete_recipe soft-deletes a live Recipe, returns its id and leaves it out of list_recipes", async () => {
   await seedLocalHousehold("owner-with-recipes");
   const { db, close } = await signedInClient("owner@example.com");
   try {
-    const result = await callDeleteRecipe(db, { recipeId: "pancakes" });
+    const result = await callMcpTool(db, "delete_recipe", { recipeId: "pancakes" });
 
     assert.notEqual(result.isError, true);
     assert.deepEqual(result.content, [{ type: "text", text: JSON.stringify({ id: "pancakes" }, null, 2) }]);
@@ -42,7 +32,7 @@ for (const [label, id] of [
     try {
       const before = (await getDoc(doc(db, RECIPES_COLLECTION, id))).data();
 
-      const result = await callDeleteRecipe(db, { recipeId: id });
+      const result = await callMcpTool(db, "delete_recipe", { recipeId: id });
 
       assert.equal(result.isError, true);
       assert.deepEqual((await getDoc(doc(db, RECIPES_COLLECTION, id))).data(), before);
