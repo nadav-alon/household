@@ -7,12 +7,14 @@ import { setIngredientLink, setIngredientLinkSchema } from "./ingredient-writer.
 import { readCategories, readFoods, readItems, readRecipes } from "./household-reader.ts";
 import { addFood, newFoodSchema, setFoodNutrition, setFoodNutritionSchema } from "./food-writer.ts";
 import { logFood, logFoodInputSchema } from "./log-writer.ts";
-import { addRecipe, newRecipeSchema } from "./recipe-writer.ts";
+import { addRecipe, deleteRecipe, newRecipeSchema } from "./recipe-writer.ts";
+import { recipeId as toRecipeId, recipeIdSchema } from "../recipes/recipe.ts";
 import { stateSchema } from "../core/state.ts";
 import { setLiveItemState } from "./household-writer.ts";
 
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false } as const;
 const ADDS_ONLY = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
+const DESTRUCTIVE = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false } as const;
 const UPDATES = { ...ADDS_ONLY, idempotentHint: true } as const;
 
 /** One JSON text block: the raw records, with no derived view. */
@@ -23,7 +25,7 @@ function asJson(records: unknown): { content: [{ type: "text"; text: string }] }
 /**
  * The MCP server over one Household's Firestore. Its read tools return raw records: what is
  * makeable, and what to shop for, is left to the model to work out from them. Its writes,
- * `add_catalogue_item`, `add_food`, `set_food_nutrition`, `log_food`, `add_recipe`, `set_item_state` and `set_ingredient_link`, ask for no
+ * `add_catalogue_item`, `add_food`, `set_food_nutrition`, `log_food`, `add_recipe`, `delete_recipe`, `set_item_state` and `set_ingredient_link`, ask for no
  * confirmation of their own: the client's tool permission prompt is the only one. Connect it to a
  * transport with `server.connect`.
  */
@@ -122,6 +124,23 @@ export function createHouseholdServer(db: Firestore): McpServer {
       annotations: ADDS_ONLY,
     },
     async (recipe) => asJson({ id: await addRecipe(db, recipe) }),
+  );
+  server.registerTool(
+    "delete_recipe",
+    {
+      description:
+        "Soft-delete one live Recipe by an id from list_recipes, so it no longer appears in list_recipes. An unknown or already deleted Recipe is refused. Returns the Recipe's id.",
+      inputSchema: { recipeId: recipeIdSchema },
+      annotations: DESTRUCTIVE,
+    },
+    async ({ recipeId }) => {
+      try {
+        return asJson({ id: await deleteRecipe(db, toRecipeId(recipeId)) });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        return { isError: true, content: [{ type: "text", text: message }] };
+      }
+    },
   );
   server.registerTool(
     "set_item_state",

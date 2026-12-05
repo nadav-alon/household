@@ -1,6 +1,6 @@
-import { addDoc, collection, type Firestore } from "firebase/firestore";
+import { addDoc, collection, doc, runTransaction, serverTimestamp, type Firestore } from "firebase/firestore";
 import { z } from "zod";
-import { RECIPES_COLLECTION, recipeId, recipeObjectSchema, type RecipeId } from "../recipes/recipe.ts";
+import { RECIPES_COLLECTION, liveRecipeData, recipeId, recipeObjectSchema, type RecipeId } from "../recipes/recipe.ts";
 
 /**
  * What a caller supplies to add a Recipe: a live Recipe, so never a `deletedAt` or a Bought, and no key the
@@ -20,4 +20,18 @@ export async function addRecipe(db: Firestore, input: NewRecipe): Promise<Recipe
   const recipe = newRecipeSchema.parse(input);
   const created = await addDoc(collection(db, RECIPES_COLLECTION), recipe);
   return recipeId(created.id);
+}
+
+/**
+ * Soft-deletes one live Recipe by setting its `deletedAt` to the server's time, and returns its id.
+ * Nothing is hard-deleted. An unknown or already soft-deleted Recipe throws an `Error` and writes
+ * nothing. The write is checked by `firestore.rules` as the signed-in Member.
+ */
+export async function deleteRecipe(db: Firestore, id: RecipeId): Promise<RecipeId> {
+  const ref = doc(db, RECIPES_COLLECTION, id);
+  await runTransaction(db, async (transaction) => {
+    liveRecipeData(await transaction.get(ref), id);
+    transaction.update(ref, { deletedAt: serverTimestamp() });
+  });
+  return id;
 }
