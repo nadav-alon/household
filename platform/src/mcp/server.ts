@@ -7,12 +7,14 @@ import { setIngredientLink, setIngredientLinkSchema } from "./ingredient-writer.
 import { readCategories, readFoods, readItems, readRecipes } from "./household-reader.ts";
 import { addFood, newFoodSchema, setFoodNutrition, setFoodNutritionSchema } from "./food-writer.ts";
 import { logFood, logFoodInputSchema } from "./log-writer.ts";
-import { addRecipe, newRecipeSchema } from "./recipe-writer.ts";
+import { addRecipe, deleteRecipe, newRecipeSchema } from "./recipe-writer.ts";
+import { recipeId, recipeIdSchema } from "../recipes/recipe.ts";
 import { stateSchema } from "../core/state.ts";
 import { setLiveItemState } from "./household-writer.ts";
 
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false } as const;
 const ADDS_ONLY = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
+const DESTRUCTIVE = { ...ADDS_ONLY, destructiveHint: true, idempotentHint: false } as const;
 const UPDATES = { ...ADDS_ONLY, idempotentHint: true } as const;
 
 /** One JSON text block: the raw records, with no derived view. */
@@ -20,10 +22,16 @@ function asJson(records: unknown): { content: [{ type: "text"; text: string }] }
   return { content: [{ type: "text", text: JSON.stringify(records, null, 2) }] };
 }
 
+/** A tool's refusal as an error result carrying the thrown message. */
+function asError(error: unknown): { isError: true; content: [{ type: "text"; text: string }] } {
+  const message = error instanceof Error ? error.message : String(error);
+  return { isError: true, content: [{ type: "text", text: message }] };
+}
+
 /**
  * The MCP server over one Household's Firestore. Its read tools return raw records: what is
  * makeable, and what to shop for, is left to the model to work out from them. Its writes,
- * `add_catalogue_item`, `add_food`, `set_food_nutrition`, `log_food`, `add_recipe`, `set_item_state` and `set_ingredient_link`, ask for no
+ * `add_catalogue_item`, `add_food`, `set_food_nutrition`, `log_food`, `add_recipe`, `delete_recipe`, `set_item_state` and `set_ingredient_link`, ask for no
  * confirmation of their own: the client's tool permission prompt is the only one. Connect it to a
  * transport with `server.connect`.
  */
@@ -124,6 +132,22 @@ export function createHouseholdServer(db: Firestore): McpServer {
     async (recipe) => asJson({ id: await addRecipe(db, recipe) }),
   );
   server.registerTool(
+    "delete_recipe",
+    {
+      description:
+        "Soft-delete one live Recipe by an id from list_recipes, so it no longer appears in list_recipes. An unknown or already deleted Recipe is refused. Returns the Recipe's id.",
+      inputSchema: { recipeId: recipeIdSchema },
+      annotations: DESTRUCTIVE,
+    },
+    async ({ recipeId: id }) => {
+      try {
+        return asJson({ id: await deleteRecipe(db, recipeId(id)) });
+      } catch (error) {
+        return asError(error);
+      }
+    },
+  );
+  server.registerTool(
     "set_item_state",
     {
       description:
@@ -140,8 +164,7 @@ export function createHouseholdServer(db: Firestore): McpServer {
       try {
         await setLiveItemState(db, id, state);
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        return { isError: true, content: [{ type: "text", text: message }] };
+        return asError(error);
       }
       return { content: [{ type: "text", text: `Set ${id} to ${state}.` }] };
     },
