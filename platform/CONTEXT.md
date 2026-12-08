@@ -134,7 +134,8 @@ A value shape that other records embed, not a collection of its own; a Food's `p
 A dish or product the Household has saved for the nutrition app that is not a Recipe, one document in
 `foods/{id}` shared by every Member: a name, optionally where it is eaten or bought (`place`), the
 Nutrition of one serving (`perServing`) with an optional label for it (`servingLabel`, "1 plate"), and
-`estimated` when the numbers are a guess rather than a label or source. Soft-deletable and never
+`estimated` when the numbers are a guess rather than a label or source, and optionally `itemId`, the
+Item it is made from (at most one live Food per Item; the link is ignored once the Item is soft-deleted). Soft-deletable and never
 hard-deleted.
 
 **Targets**:

@@ -647,6 +647,7 @@ service cloud.firestore {
         && isValidNutrition(data.perServing)
         && (!('servingLabel' in data) || data.servingLabel is string)
         && isValidEstimated(data)
+        && (!('itemId' in data) || isNonEmptyString(data.itemId))
         && isValidDeletedAt(data);
     }
 

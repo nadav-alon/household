@@ -179,3 +179,18 @@ test("collection validation: a Food with an infinite macro is rejected", async (
     await assertMemberWrite(`infinite ${key}`, { ...validFood, perServing: { ...perServing, [key]: Infinity } }, "reject");
   }
 });
+
+test("collection validation: a Food with an itemId is accepted, an empty or non-string one rejected", async () => {
+  await assertMemberWrite("itemId", { ...validFood, itemId: "protein-drink" }, "accept");
+  await assertMemberWrite("empty itemId", { ...validFood, itemId: "" }, "reject");
+  await assertMemberWrite("numeric itemId", { ...validFood, itemId: 3 }, "reject");
+});
+
+test("update: a Member can set and clear a Food's itemId", async () => {
+  await seedHousehold(rulesTestEnv.env, alice);
+  await seedFood(rulesTestEnv.env, foodId("schnitzel"));
+  const ref = foodDoc(rulesTestEnv.env.authenticatedContext(alice));
+
+  await assertSucceeds(ref.set({ ...validFood, itemId: "protein-drink" }));
+  await assertSucceeds(ref.set(validFood));
+});

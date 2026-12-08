@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Schema**: a Food gains an optional `itemId`, the Item it is made from; the rules accept writing and
+  clearing it. `set_food_item` checks at most one live Food per Item before writing; the rules do not enforce it, so concurrent links can race (#557). Redeploy the rules.
+- **MCP**: `set_food_item` links a live Food to a live Item or clears the link, refusing an Item that is not live or
+  that another live Food already has; `list_foods` returns `itemId` when set; `add_food` takes none.
+
 - **Client**: `watchRecipes(db, onChange, onError?)` is exported from `data-platform/client`. It calls `onChange` with the
   live Recipes (`{ id, recipe }`) ordered by title, now and on every change; a soft-deleted Recipe is left out, and a
   document that fails `recipeSchema` is skipped with a `console.warn` naming its id.
