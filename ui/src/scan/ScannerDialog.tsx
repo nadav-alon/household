@@ -19,9 +19,6 @@ export interface ScannerDialogProps {
   onClose: () => void
 }
 
-export const CAMERA_DENIED_MESSAGE = 'Camera access needed to scan'
-export const CAMERA_UNAVAILABLE_MESSAGE = 'Camera unavailable'
-
 /** The symbologies a GTIN is printed in: EAN-8, UPC-A, EAN-13 and ITF-14. */
 const GTIN_FORMATS: BarcodeFormat[] = ['ean_8', 'upc_a', 'ean_13', 'itf']
 
