@@ -66,6 +66,31 @@ test("collection validation: googleHealthStale without googleHealthId, or false,
   await assertOwnEntry("stale false", { ...foodEntry, googleHealthId: "gh-1", googleHealthStale: false }, "reject");
 });
 
+test("collection validation: the hydration data point id mirrors googleHealthId", async () => {
+  await assertOwnEntry("hydration synced", { ...foodEntry, mlPerServing: 330, hydrationGoogleHealthId: "gh-h1" }, "accept");
+  await assertOwnEntry(
+    "hydration stale",
+    { ...foodEntry, hydrationGoogleHealthId: "gh-h1", hydrationGoogleHealthStale: true },
+    "accept",
+  );
+  await assertOwnEntry("hydration empty id", { ...foodEntry, hydrationGoogleHealthId: "" }, "reject");
+  await assertOwnEntry("hydration stale without id", { ...foodEntry, hydrationGoogleHealthStale: true }, "reject");
+  await assertOwnEntry(
+    "hydration stale false",
+    { ...foodEntry, hydrationGoogleHealthId: "gh-h1", hydrationGoogleHealthStale: false },
+    "reject",
+  );
+});
+
+test("soft delete: the owner clears the hydration sync state on a deleted entry, and changes nothing else", async () => {
+  await seedHousehold(rulesTestEnv.env, alice);
+  await seedEntry(alice, { deletedAt: Timestamp.fromMillis(1_700_000_000_000), hydrationGoogleHealthId: "gh-h1" });
+  const doc = entryDoc(rulesTestEnv.env.authenticatedContext(alice));
+  await assertSucceeds(doc.update({ hydrationGoogleHealthStale: true }));
+  await assertFails(doc.update({ servings: 2 }));
+  await assertSucceeds(doc.update({ hydrationGoogleHealthStale: deleteField(), hydrationGoogleHealthId: deleteField() }));
+});
+
 test("collection validation: estimated: true is accepted; false and other values are rejected", async () => {
   await assertOwnEntry("estimated quick entry", { ...quickEntry, estimated: true }, "accept");
   await assertOwnEntry("estimated false", { ...quickEntry, estimated: false }, "reject");

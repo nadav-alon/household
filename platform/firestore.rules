@@ -678,6 +678,9 @@ service cloud.firestore {
         && isValidMlPerServing(data)
         && (!('googleHealthId' in data) || isNonEmptyString(data.googleHealthId))
         && (!('googleHealthStale' in data) || (data.googleHealthStale == true && 'googleHealthId' in data))
+        && (!('hydrationGoogleHealthId' in data) || isNonEmptyString(data.hydrationGoogleHealthId))
+        && (!('hydrationGoogleHealthStale' in data)
+          || (data.hydrationGoogleHealthStale == true && 'hydrationGoogleHealthId' in data))
         && isValidEstimated(data)
         && isValidDeletedAt(data);
     }
@@ -1019,13 +1022,15 @@ service cloud.firestore {
 
     /**
      * A soft-deleted Log Entry that stays soft-deleted changes only its Google Health sync state
-     * (`googleHealthId`, `googleHealthStale`): a deleted entry still carrying `googleHealthId` is
+     * (`googleHealthId`, `googleHealthStale` and their `hydrationGoogleHealth…` twins): a deleted entry still carrying `googleHealthId` is
      * a pending removal there, and the push clears it once done. A live entry, or a restore, is free.
      */
     function deletedLogEntryChangesOnlySyncState(oldData, newData) {
       return !isDeleted(oldData)
         || !isDeleted(newData)
-        || newData.diff(oldData).affectedKeys().hasOnly(['googleHealthId', 'googleHealthStale']);
+        || newData.diff(oldData).affectedKeys().hasOnly([
+          'googleHealthId', 'googleHealthStale', 'hydrationGoogleHealthId', 'hydrationGoogleHealthStale'
+        ]);
     }
 
     /** One Nutrition field per serving: the total divided by the entry's `servings`. */

@@ -95,6 +95,18 @@ test("the module's collection schemas hold Log Entries under a Member's log", ()
   );
 });
 
+test("hydrationGoogleHealthId mirrors googleHealthId: non-empty, with a stale flag only alongside it", () => {
+  assert.ok(logEntrySchema.safeParse({ ...food, hydrationGoogleHealthId: "gh-h1" }).success);
+  assert.ok(
+    logEntrySchema.safeParse({ ...food, hydrationGoogleHealthId: "gh-h1", hydrationGoogleHealthStale: true }).success,
+  );
+  assert.ok(!logEntrySchema.safeParse({ ...food, hydrationGoogleHealthId: "" }).success);
+  assert.ok(!logEntrySchema.safeParse({ ...food, hydrationGoogleHealthStale: true }).success);
+  assert.ok(
+    !logEntrySchema.safeParse({ ...food, hydrationGoogleHealthId: "gh-h1", hydrationGoogleHealthStale: false }).success,
+  );
+});
+
 test("googleHealthStale is true or absent, and only valid alongside googleHealthId", () => {
   assert.ok(logEntrySchema.safeParse({ ...food, googleHealthId: "gh-1", googleHealthStale: true }).success);
   assert.ok(!logEntrySchema.safeParse({ ...food, googleHealthId: "gh-1", googleHealthStale: false }).success);

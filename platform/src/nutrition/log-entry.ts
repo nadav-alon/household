@@ -72,6 +72,9 @@ export type LogEntrySource = z.infer<typeof logEntrySourceSchema>;
  * `googleHealthId` is a pending removal from Google Health.
  * `mlPerServing` snapshots the drink's volume per serving, as `nutrition` snapshots its macros: the
  * entry's volume is that times `servings`; absent means it is not a drink.
+ * `hydrationGoogleHealthId` and `hydrationGoogleHealthStale` carry the same sync state for the
+ * drink's hydration data point, which a drink entry (one with `mlPerServing`) is pushed as in
+ * addition to its nutrition one.
  * `estimated` says the numbers are an estimate, not a label or source; absent means they are not.
  * `eatenAt` accepts a `Date` as well as a Firestore timestamp, as the client writes it.
  */
@@ -86,12 +89,21 @@ export const logEntrySchema = z
     mlPerServing: optionalMillilitersSchema,
     googleHealthId: googleHealthIdSchema.optional(),
     googleHealthStale: z.literal(true).optional(),
+    hydrationGoogleHealthId: googleHealthIdSchema.optional(),
+    hydrationGoogleHealthStale: z.literal(true).optional(),
     estimated: z.literal(true).optional(),
     deletedAt: deletedAtSchema,
   })
   .refine((entry) => entry.googleHealthStale === undefined || entry.googleHealthId !== undefined, {
     message: "googleHealthStale is only valid alongside googleHealthId",
     path: ["googleHealthStale"],
-  });
+  })
+  .refine(
+    (entry) => entry.hydrationGoogleHealthStale === undefined || entry.hydrationGoogleHealthId !== undefined,
+    {
+      message: "hydrationGoogleHealthStale is only valid alongside hydrationGoogleHealthId",
+      path: ["hydrationGoogleHealthStale"],
+    },
+  );
 
 export type LogEntry = z.infer<typeof logEntrySchema>;
