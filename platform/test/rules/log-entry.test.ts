@@ -66,6 +66,31 @@ test("collection validation: googleHealthStale without googleHealthId, or false,
   await assertOwnEntry("stale false", { ...foodEntry, googleHealthId: "gh-1", googleHealthStale: false }, "reject");
 });
 
+test("collection validation: the hydration data point id mirrors googleHealthId", async () => {
+  await assertOwnEntry("hydration synced", { ...foodEntry, hydrationGoogleHealthId: "gh-h1" }, "accept");
+  await assertOwnEntry(
+    "hydration stale",
+    { ...foodEntry, hydrationGoogleHealthId: "gh-h1", hydrationGoogleHealthStale: true },
+    "accept",
+  );
+  await assertOwnEntry("hydration empty id", { ...foodEntry, hydrationGoogleHealthId: "" }, "reject");
+  await assertOwnEntry("hydration stale without id", { ...foodEntry, hydrationGoogleHealthStale: true }, "reject");
+  await assertOwnEntry(
+    "hydration stale false",
+    { ...foodEntry, hydrationGoogleHealthId: "gh-h1", hydrationGoogleHealthStale: false },
+    "reject",
+  );
+});
+
+test("soft delete: the owner clears the hydration sync state on a deleted entry, and changes nothing else", async () => {
+  await seedHousehold(rulesTestEnv.env, alice);
+  await seedEntry(alice, { deletedAt: Timestamp.fromMillis(1_700_000_000_000), hydrationGoogleHealthId: "gh-h1" });
+  const doc = entryDoc(rulesTestEnv.env.authenticatedContext(alice));
+  await assertSucceeds(doc.update({ hydrationGoogleHealthStale: true }));
+  await assertFails(doc.update({ servings: 2 }));
+  await assertSucceeds(doc.update({ hydrationGoogleHealthStale: deleteField(), hydrationGoogleHealthId: deleteField() }));
+});
+
 test("collection validation: estimated: true is accepted; false and other values are rejected", async () => {
   await assertOwnEntry("estimated quick entry", { ...quickEntry, estimated: true }, "accept");
   await assertOwnEntry("estimated false", { ...quickEntry, estimated: false }, "reject");
@@ -128,6 +153,22 @@ test("update: the owner cannot rename an entry, but can resend its name unchange
   const doc = entryDoc(rulesTestEnv.env.authenticatedContext(alice));
   await assertFails(doc.update({ name: "Pizza" }));
   await assertSucceeds(doc.update({ name: "Schnitzel plate", mealType: "dinner" }));
+});
+
+test("update: the owner cannot add, change or remove an entry's mlPerServing, but can resend it unchanged", async () => {
+  await seedHousehold(rulesTestEnv.env, alice);
+  await seedEntry(alice, { mlPerServing: 330 });
+  const doc = entryDoc(rulesTestEnv.env.authenticatedContext(alice));
+  await assertFails(doc.update({ mlPerServing: 500 }));
+  await assertFails(doc.update({ mlPerServing: deleteField() }));
+  await assertSucceeds(doc.update({ mlPerServing: 330, mealType: "dinner" }));
+});
+
+test("update: the owner cannot add mlPerServing to an entry that has none", async () => {
+  await seedHousehold(rulesTestEnv.env, alice);
+  await seedEntry(alice);
+  const doc = entryDoc(rulesTestEnv.env.authenticatedContext(alice));
+  await assertFails(doc.update({ mlPerServing: 330 }));
 });
 
 test("update: the owner cannot change an entry's per-serving nutrition, but can rescale it with servings", async () => {
@@ -220,4 +261,11 @@ test("collection validation: an infinite nutrition macro is rejected", async () 
 
 test("collection validation: the largest finite servings are accepted", async () => {
   await assertOwnEntry("max servings", { ...foodEntry, servings: Number.MAX_VALUE }, "accept");
+});
+
+test("collection validation: mlPerServing, where present, must be a positive number", async () => {
+  await assertOwnEntry("drink entry", { ...foodEntry, mlPerServing: 330 }, "accept");
+  for (const [name, value] of [["zero", 0], ["negative", -1], ["string", "330"], ["infinity", Infinity]] as const) {
+    await assertOwnEntry(`mlPerServing ${name}`, { ...foodEntry, mlPerServing: value }, "reject");
+  }
 });

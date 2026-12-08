@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { deletedAtSchema, itemIdSchema } from "../core/index.ts";
+import { optionalMillilitersSchema } from "./hydration.ts";
 import { nutritionSchema } from "./nutrition.ts";
 
 export const FOODS_COLLECTION = "foods";
@@ -27,12 +28,15 @@ export const foodIdSchema = z.string().refine(isFoodId, "FoodId must not be empt
  * is where it is eaten or bought. `estimated` says the numbers are an estimate, not a label or
  * source; absent means they are not. `itemId` is the Item it is made from, at most one live
  * Food per Item; a soft-deleted or missing Item leaves the Food working and the link is ignored.
+ * `mlPerServing` is the volume of one serving when it is a drink, in ml; absent means it adds
+ * nothing to hydration.
  */
 export const foodSchema = z.looseObject({
   name: z.string().min(1),
   place: z.string().optional(),
   perServing: nutritionSchema,
   servingLabel: z.string().optional(),
+  mlPerServing: optionalMillilitersSchema,
   estimated: z.literal(true).optional(),
   itemId: itemIdSchema.optional(),
   deletedAt: deletedAtSchema,

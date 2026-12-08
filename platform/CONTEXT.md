@@ -113,11 +113,11 @@ Ingredients with one name are bought together. A `bought` flag stored on an Ingr
 version is ignored: it reads as not bought.
 
 **Soft delete**:
-Marking an Item, CatalogueItem, Category, Shop, Tag, Aisle, Store, Recipe, Food or Log Entry deleted with
+Marking an Item, CatalogueItem, Category, Shop, Tag, Aisle, Store, Recipe, Food, Log Entry or Water Entry deleted with
 `deletedAt` rather than removing it, so its history survives. A record without `deletedAt` is
 _live_. A soft-deleted record holds no reference counts. Where a reference is unchecked, it can
 still point at one: an Ingredient's `itemId` is not checked, so a Recipe may name a soft-deleted
-Item. It is the only way an app deletes: the rules deny hard delete on all ten, and only the
+Item. It is the only way an app deletes: the rules deny hard delete on all eleven, and only the
 Firebase console, as admin, can still remove one.
 _Avoid_: archive
 
@@ -134,20 +134,23 @@ A value shape that other records embed, not a collection of its own; a Food's `p
 A dish or product the Household has saved for the nutrition app that is not a Recipe, one document in
 `foods/{id}` shared by every Member: a name, optionally where it is eaten or bought (`place`), the
 Nutrition of one serving (`perServing`) with an optional label for it (`servingLabel`, "1 plate"), and
-`estimated` when the numbers are a guess rather than a label or source, and optionally `itemId`, the
-Item it is made from (at most one live Food per Item; the link is ignored once the Item is soft-deleted). Soft-deletable and never
+`estimated` when the numbers are a guess rather than a label or source, optionally `itemId`, the
+Item it is made from (at most one live Food per Item; the link is ignored once the Item is soft-deleted),
+and `mlPerServing`, the volume in ml of one serving when it is a drink (positive; absent means it is not
+one). Soft-deletable and never
 hard-deleted.
 
 **Targets**:
-A Member's daily nutrition goals: optional `kcal`, `proteinG`, `carbsG` and `fatG`, each a positive
-number, in one doc per Member (`nutritionTargets/{uid}`). What a day's intake is measured
+A Member's daily nutrition goals: optional `kcal`, `proteinG`, `carbsG` and `fatG`, and a daily
+hydration Target `hydrationMl` in ml (the developer's: 2,500), each a positive number, in one doc per Member (`nutritionTargets/{uid}`). What a day's intake is measured
 against. Per day, not per meal or per week, and independent of Google Health's own goals. Only the
 owning Member reads or writes them, not even another Member.
 
 **Nutrition Settings**:
 A Member's private switches for their nutrition, one doc per Member (`nutritionSettings/{uid}`).
-Today one: `googleHealthSync`, `true` when the Member pushes their own Log Entries to Google Health;
-off is spelled as the field's absence, never `false`. Only the owning Member reads, creates or updates
+`googleHealthSync` is `true` when the Member pushes their own Log Entries to Google Health;
+off is spelled as the field's absence, never `false`. `glassMl` and `bottleMl` are the sizes in ml of the
+Member's glass and bottle, a positive number each; absent means 200 and 946. Only the owning Member reads, creates or updates
 it, not even another Member, and it is never hard-deleted.
 
 **Log Entry**:
@@ -164,5 +167,15 @@ fields on a soft-deleted entry and change nothing else on it.
 It can be marked `estimated: true` when its numbers are a guess rather than a label or source;
 `false` is spelled as absence, as on a Food.
 A quick entry's `nutrition` is given per serving and multiplied by `servings`, as a Food's is.
+A drink carries `mlPerServing` (positive), snapshotted like the Nutrition: its volume is that times `servings`.
+A drink also records its Google Health hydration data point, as `hydrationGoogleHealthId` and
+`hydrationGoogleHealthStale`, which work as `googleHealthId` and `googleHealthStale` do.
 Soft-deletable and never hard-deleted. Only the owning Member reads or writes it, not even another
+Member.
+
+**Water Entry**:
+Water a Member drank, one document in `waterLogs/{uid}/entries/{id}` in that Member's own water log: when
+(`drankAt`) and `amountMl`, a positive number of ml. Its own collection rather than a Log Entry, as it has
+no Nutrition. `googleHealthId` and `googleHealthStale` are its hydration data point's sync state, as on a Log
+Entry. Soft-deletable and never hard-deleted. Only the owning Member reads or writes it, not even another
 Member.

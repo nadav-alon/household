@@ -1,9 +1,10 @@
 import { z } from "zod";
+import { optionalMillilitersSchema } from "./hydration.ts";
 
 /** `nutritionTargets/{uid}`: one doc per Member, keyed by their uid. */
 export const NUTRITION_TARGETS_COLLECTION = "nutritionTargets";
 
-/** A Target is a Kcal or Grams (see nutrition.ts) that is also above zero: a Target of 0 means nothing. */
+/** A Target is a Kcal, Grams or Milliliters (see nutrition.ts and hydration.ts) that is also above zero: a Target of 0 means nothing. */
 const kcalTargetSchema = z.number().positive().brand<"Kcal">();
 const gramsTargetSchema = z.number().positive().brand<"Grams">();
 
@@ -16,6 +17,7 @@ export const targetsSchema = z.looseObject({
   proteinG: gramsTargetSchema.optional(),
   carbsG: gramsTargetSchema.optional(),
   fatG: gramsTargetSchema.optional(),
+  hydrationMl: optionalMillilitersSchema,
 });
 
 export type Targets = z.infer<typeof targetsSchema>;

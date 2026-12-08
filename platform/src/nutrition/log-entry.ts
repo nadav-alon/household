@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { deletedAtSchema, firestoreTimestampSchema } from "../core/index.ts";
 import { foodIdSchema } from "./food.ts";
+import { optionalMillilitersSchema } from "./hydration.ts";
 import { nutritionSchema } from "./nutrition.ts";
 
 /** `nutritionLogs/{uid}`: a Member's log, whose `entries` subcollection holds their Log Entries. */
@@ -46,7 +47,7 @@ export function googleHealthId(value: string): GoogleHealthId {
   return value;
 }
 
-const googleHealthIdSchema = z.string().refine(isGoogleHealthId, "GoogleHealthId must not be empty");
+export const googleHealthIdSchema = z.string().refine(isGoogleHealthId, "GoogleHealthId must not be empty");
 
 export const MEAL_TYPES = ["breakfast", "lunch", "dinner", "snack"] as const;
 
@@ -69,6 +70,11 @@ export type LogEntrySource = z.infer<typeof logEntrySourceSchema>;
  * `googleHealthStale: true` says that data point no longer matches the entry, and is only valid
  * alongside `googleHealthId`; `false` is spelled as absence. A soft-deleted entry still carrying
  * `googleHealthId` is a pending removal from Google Health.
+ * `mlPerServing` snapshots the drink's volume per serving, as `nutrition` snapshots its macros: the
+ * entry's volume is that times `servings`; absent means it is not a drink.
+ * `hydrationGoogleHealthId` and `hydrationGoogleHealthStale` carry the same sync state for the
+ * drink's hydration data point, which a drink entry (one with `mlPerServing`) is pushed as in
+ * addition to its nutrition one.
  * `estimated` says the numbers are an estimate, not a label or source; absent means they are not.
  * `eatenAt` accepts a `Date` as well as a Firestore timestamp, as the client writes it.
  */
@@ -80,14 +86,24 @@ export const logEntrySchema = z
     name: z.string().min(1),
     servings: z.number().positive(),
     nutrition: nutritionSchema,
+    mlPerServing: optionalMillilitersSchema,
     googleHealthId: googleHealthIdSchema.optional(),
     googleHealthStale: z.literal(true).optional(),
+    hydrationGoogleHealthId: googleHealthIdSchema.optional(),
+    hydrationGoogleHealthStale: z.literal(true).optional(),
     estimated: z.literal(true).optional(),
     deletedAt: deletedAtSchema,
   })
   .refine((entry) => entry.googleHealthStale === undefined || entry.googleHealthId !== undefined, {
     message: "googleHealthStale is only valid alongside googleHealthId",
     path: ["googleHealthStale"],
-  });
+  })
+  .refine(
+    (entry) => entry.hydrationGoogleHealthStale === undefined || entry.hydrationGoogleHealthId !== undefined,
+    {
+      message: "hydrationGoogleHealthStale is only valid alongside hydrationGoogleHealthId",
+      path: ["hydrationGoogleHealthStale"],
+    },
+  );
 
 export type LogEntry = z.infer<typeof logEntrySchema>;
