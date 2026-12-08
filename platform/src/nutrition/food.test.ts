@@ -78,3 +78,10 @@ test("accepts a Food with an itemId and rejects an empty one", () => {
   assert.ok(foodSchema.safeParse({ ...valid, itemId: "protein-drink" }).success);
   assert.ok(!foodSchema.safeParse({ ...valid, itemId: "" }).success);
 });
+
+test("mlPerServing is optional and, when present, a positive finite number", () => {
+  assert.ok(foodSchema.safeParse({ ...valid, mlPerServing: 330 }).success);
+  for (const value of [0, -1, Infinity, "330", null]) {
+    assert.ok(!foodSchema.safeParse({ ...valid, mlPerServing: value }).success, String(value));
+  }
+});

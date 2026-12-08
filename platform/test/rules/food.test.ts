@@ -194,3 +194,10 @@ test("update: a Member can set and clear a Food's itemId", async () => {
   await assertSucceeds(ref.set({ ...validFood, itemId: "protein-drink" }));
   await assertSucceeds(ref.set(validFood));
 });
+
+test("collection validation: mlPerServing, where present, must be a positive number", async () => {
+  await assertMemberWrite("drink Food", { ...validFood, mlPerServing: 330 }, "accept");
+  for (const [name, value] of [["zero", 0], ["negative", -1], ["string", "330"], ["infinity", Infinity]] as const) {
+    await assertMemberWrite(`mlPerServing ${name}`, { ...validFood, mlPerServing: value }, "reject");
+  }
+});
