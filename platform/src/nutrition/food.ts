@@ -25,7 +25,7 @@ export const foodIdSchema = z.string().refine(isFoodId, "FoodId must not be empt
  * A dish or product the Household has saved that is not a Recipe, shared by the Household.
  * `perServing` is the Nutrition of one serving, which `servingLabel` describes ("1 plate"); `place`
  * is where it is eaten or bought. `estimated` says the numbers are an estimate, not a label or
- * source; absent means they are not. `itemId` is the Catalogue Item it is made from, at most one live
+ * source; absent means they are not. `itemId` is the Item it is made from, at most one live
  * Food per Item; a soft-deleted or missing Item leaves the Food working and the link is ignored.
  */
 export const foodSchema = z.looseObject({

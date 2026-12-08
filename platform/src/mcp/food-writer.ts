@@ -61,7 +61,7 @@ export async function setFoodNutrition(db: Firestore, input: SetFoodNutrition): 
 }
 
 /**
- * Which Food links to which Catalogue Item. A `itemId` left out clears the link; no other key is
+ * Which Food links to which Item. An `itemId` left out clears the link; no other key is
  * accepted.
  */
 export const setFoodItemSchema = z.strictObject({
@@ -75,14 +75,14 @@ export type SetFoodItem = z.input<typeof setFoodItemSchema>;
  * Links a live Food to the live Item it is made from, or clears the link (`itemId` left out),
  * keeping its other fields. At most one live Food links to an Item: linking to an Item another live
  * Food already links to is refused, naming that Food, and linking a Food to its own Item again is a
- * no-op. The check reads the Foods before the transaction, so two concurrent links to one Item can
- * both pass it. Throws a `ZodError` for refused input and an `Error` for an unknown or soft-deleted
+ * no-op. Throws a `ZodError` for refused input and an `Error` for an unknown or soft-deleted
  * Food, an id that is not a live Item, or an Item already linked. The write is then checked by
  * `firestore.rules` as the signed-in Member.
  */
 export async function setFoodItem(db: Firestore, input: SetFoodItem): Promise<FoodId> {
   const { foodId: id, itemId } = setFoodItemSchema.parse(input);
   const ref = doc(db, FOODS_COLLECTION, id);
+  // TODO[#557]: this read is outside the transaction, so two concurrent links to one Item can both pass.
   if (itemId !== undefined) {
     const linked = await getDocs(query(collection(db, FOODS_COLLECTION), where("itemId", "==", itemId)));
     const other = linked.docs.find((d) => d.id !== id && isLive(d.data()));
@@ -102,6 +102,7 @@ export async function setFoodItem(db: Firestore, input: SetFoodItem): Promise<Fo
       }
     }
     const { itemId: _itemId, ...rest } = data;
+    // Guard only: the parse result is discarded; a stored Food that is already invalid must not be relinked.
     foodSchema.parse({ ...rest, ...(itemId === undefined ? {} : { itemId }) });
     transaction.update(ref, { itemId: itemId ?? deleteField() });
   });

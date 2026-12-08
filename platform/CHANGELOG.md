@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- **Schema**: a Food gains an optional `itemId`, the Catalogue Item it is made from; the rules accept writing and
-  clearing it. At most one live Food per Item is kept by `set_food_item`, not by the rules, so redeploy the rules.
+- **Schema**: a Food gains an optional `itemId`, the Item it is made from; the rules accept writing and
+  clearing it. `set_food_item` checks at most one live Food per Item before writing; the rules do not enforce it, so concurrent links can race (#557). Redeploy the rules.
 - **MCP**: `set_food_item` links a live Food to a live Item or clears the link, refusing an Item that is not live or
   that another live Food already has; `list_foods` returns `itemId` when set; `add_food` takes none.
 
