@@ -971,12 +971,13 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    /** Matches `targetsSchema`: each Target, where present, a positive finite number. */
+    /** Matches `targetsSchema`: each Target (including the daily `hydrationMl`), where present, a positive finite number. */
     function isValidTargets(data) {
       return (!('kcal' in data) || isFinitePositive(data.kcal))
         && (!('proteinG' in data) || isFinitePositive(data.proteinG))
         && (!('carbsG' in data) || isFinitePositive(data.carbsG))
-        && (!('fatG' in data) || isFinitePositive(data.fatG));
+        && (!('fatG' in data) || isFinitePositive(data.fatG))
+        && (!('hydrationMl' in data) || isFinitePositive(data.hydrationMl));
     }
 
     /** A Member's Targets are private to them: no other Member reads or writes them. */

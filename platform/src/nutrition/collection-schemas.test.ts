@@ -14,6 +14,11 @@ test("Targets accept an empty document and any subset of the four", () => {
   );
 });
 
+test("Targets accept a daily hydrationMl", () => {
+  assert.equal(targetsSchema.safeParse({ hydrationMl: 2500 }).success, true);
+  assert.ok(TARGET_FIELDS.includes("hydrationMl"));
+});
+
 test("Targets reject zero, negative and non-numeric values", () => {
   for (const field of TARGET_FIELDS) {
     for (const value of [0, -1, Infinity, "100", null]) {
