@@ -59,7 +59,7 @@ export function createHouseholdServer(db: Firestore): McpServer {
     "list_foods",
     {
       description:
-        "Every live Food the Household has saved, with its `place`, `perServing` Nutrition and `itemId` (the Item it is made from, when linked), so an existing Food can be reused instead of adding a duplicate. Soft-deleted Foods are left out.",
+        "Every live Food the Household has saved, with its `place`, `perServing` Nutrition, `mlPerServing` (the volume of one serving in ml, when it is a drink) and `itemId` (the Item it is made from, when linked), so an existing Food can be reused instead of adding a duplicate. Soft-deleted Foods are left out.",
       annotations: READ_ONLY,
     },
     async () => asJson(await readFoods(db)),
@@ -95,7 +95,7 @@ export function createHouseholdServer(db: Firestore): McpServer {
     "add_food",
     {
       description:
-        "Add a Food to the Household: a dish or product that is not a Recipe. Check list_foods first and reuse an existing Food rather than adding a duplicate. `perServing` is the Nutrition (kcal, proteinG, carbsG, fatG) of one serving, which `servingLabel` may describe (\"1 plate\"); `place` is where it is eaten or bought. A guess from a photo or a description rather than a label or source MUST be saved with `estimated: true`; leave `estimated` out only for numbers taken from a label or source. Returns the new Food's id.",
+        "Add a Food to the Household: a dish or product that is not a Recipe. Check list_foods first and reuse an existing Food rather than adding a duplicate. `perServing` is the Nutrition (kcal, proteinG, carbsG, fatG) of one serving, which `servingLabel` may describe (\"1 plate\"); `place` is where it is eaten or bought; for a drink, `mlPerServing` is the volume of one serving in ml (a positive number), and leave it out for anything that is not a drink. A guess from a photo or a description rather than a label or source MUST be saved with `estimated: true`; leave `estimated` out only for numbers taken from a label or source. Returns the new Food's id.",
       inputSchema: newFoodSchema,
       annotations: ADDS_ONLY,
     },
@@ -105,7 +105,7 @@ export function createHouseholdServer(db: Firestore): McpServer {
     "set_food_nutrition",
     {
       description:
-        "Change the Nutrition of one live Food, by an id from list_foods. `perServing` replaces its per-serving Nutrition (kcal, proteinG, carbsG, fatG) and is validated as add_food validates it. `estimated` replaces the Food's flag: pass `estimated: true` for a guess, and leave it out for numbers taken from a label or source (which clears the flag). Its other fields are kept, and Log Entries already logged from it keep the Nutrition they were logged with. Returns the Food's id.",
+        "Change the Nutrition of one live Food, by an id from list_foods. `perServing` replaces its per-serving Nutrition (kcal, proteinG, carbsG, fatG) and is validated as add_food validates it. `estimated` replaces the Food's flag: pass `estimated: true` for a guess, and leave it out for numbers taken from a label or source (which clears the flag). `mlPerServing` is the volume of one serving in ml, for a drink; leave it out to keep the Food's own. Its other fields are kept, and Log Entries already logged from it keep the Nutrition they were logged with. Returns the Food's id.",
       inputSchema: setFoodNutritionSchema,
       annotations: UPDATES,
     },
@@ -125,7 +125,7 @@ export function createHouseholdServer(db: Firestore): McpServer {
     "log_food",
     {
       description:
-        "Log something the signed-in Member ate, in their own private log. Give a `foodId` from list_foods (add_food first if it is not there), or, for a one-off, a `name` with per-serving `nutrition` and no `foodId`. The entry's totals are the per-serving Nutrition times `servings` (default 1, 1.5 allowed). `eatenAt` is an ISO 8601 date-time (default now); `mealType` is breakfast, lunch, dinner or snack, guessed from the clock time of `eatenAt` (in the offset you give it) when left out. A quick entry whose nutrition is an estimate (a guess rather than a label or source) must pass `estimated: true`; an entry from a `foodId` copies the Food's own flag and ignores `estimated`. Prefer saving an estimated dish as a Food through add_food (with `estimated: true`) so it can be reused. Returns the new Log Entry's id.",
+        "Log something the signed-in Member ate, in their own private log. Give a `foodId` from list_foods (add_food first if it is not there), or, for a one-off, a `name` with per-serving `nutrition` and no `foodId`; a quick drink may add `mlPerServing`, the volume of one serving in ml, while an entry from a `foodId` copies the Food's own and ignores it. The entry's totals are the per-serving Nutrition times `servings` (default 1, 1.5 allowed). `eatenAt` is an ISO 8601 date-time (default now); `mealType` is breakfast, lunch, dinner or snack, guessed from the clock time of `eatenAt` (in the offset you give it) when left out. A quick entry whose nutrition is an estimate (a guess rather than a label or source) must pass `estimated: true`; an entry from a `foodId` copies the Food's own flag and ignores `estimated`. Prefer saving an estimated dish as a Food through add_food (with `estimated: true`) so it can be reused. Returns the new Log Entry's id.",
       inputSchema: logFoodInputSchema,
       annotations: ADDS_ONLY,
     },

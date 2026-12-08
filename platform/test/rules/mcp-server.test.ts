@@ -5,6 +5,7 @@ import { collection, doc, getDoc, getDocs, Timestamp, type Firestore } from "fir
 import { guessMealType } from "../../src/nutrition/meal-type.ts";
 import { NUTRITION_LOGS_COLLECTION } from "../../src/nutrition/log-entry.ts";
 import { withEmulatorWriter } from "../../src/local/admin-writer.ts";
+import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { connectedMcpClient, seedLocalHousehold, signedInClient } from "./mcp-client.ts";
 
 /** The Nutrition the set_food_nutrition tests write. */
@@ -27,6 +28,30 @@ async function callTool(
     await closeMcp();
     await close();
   }
+}
+
+/** Runs `body` with an MCP client over the signed-in Member's Firestore, then closes both. */
+async function withMcp<T>(
+  email: string,
+  body: (client: Client, db: Firestore) => Promise<T>,
+): Promise<T> {
+  const { db, close } = await signedInClient(email);
+  const { client, close: closeMcp } = await connectedMcpClient(db);
+  try {
+    return await body(client, db);
+  } finally {
+    await closeMcp();
+    await close();
+  }
+}
+
+/** Adds a drink Food of 330 ml per serving through add_food and returns its id. */
+async function addDrink(client: Client): Promise<string> {
+  const result = await client.callTool({
+    name: "add_food",
+    arguments: { name: "Test drink", perServing: NEW_PER_SERVING, mlPerServing: 330 },
+  });
+  return (JSON.parse((result.content as { text: string }[])[0]?.text ?? "{}") as { id: string }).id;
 }
 
 test("the server lists the four read tools, read only, and the nine write tools, which are not", async () => {
@@ -137,6 +162,26 @@ test("add_food adds a Food that list_foods then returns, with estimated kept; a 
   assert.equal(saved?.place, "night market");
   assert.equal(saved?.estimated, true);
   assert.deepEqual(saved?.perServing, perServing);
+});
+
+test("add_food takes an optional mlPerServing for a drink, which list_foods then returns; a non-positive one is refused", async () => {
+  await seedLocalHousehold("owner-with-foods");
+  const perServing = { kcal: 160, proteinG: 25, carbsG: 8, fatG: 2 };
+
+  const refused = await callTool("owner@example.com", "add_food", {
+    name: "Refused drink",
+    perServing,
+    mlPerServing: 0,
+  });
+  const added = await callTool("owner@example.com", "add_food", { name: "Coffee drink", perServing, mlPerServing: 350 });
+  const foods = await callTool("owner@example.com", "list_foods");
+
+  assert.equal(refused.isError, true);
+  const listed = foods.json as { id: string; name: string; mlPerServing?: number }[];
+  assert.equal(listed.some((food) => food.name === "Refused drink"), false, "the refused call wrote nothing");
+  const { id } = added.json as { id: string };
+  const saved = listed.find((food) => food.id === id);
+  assert.equal(saved?.mlPerServing, 350);
 });
 
 test("set_food_nutrition changes a Food's Nutrition and estimated flag, which list_foods then shows, and leaves its Log Entries alone", async () => {
@@ -378,4 +423,63 @@ test("log_food ignores estimated: false, for a quick entry and for a Food", asyn
   assert.equal("estimated" in (quick.entry ?? {}), false);
   assert.equal(fromEstimated.isError, false);
   assert.equal(fromEstimated.entry?.estimated, true);
+});
+
+test("set_food_nutrition sets a Food's mlPerServing and keeps it when left out; a non-positive one is refused", async () => {
+  await seedLocalHousehold("owner-with-foods");
+  await withMcp("owner@example.com", async (client, db) => {
+    const drink = await addDrink(client);
+    const stored = async () => (await getDoc(doc(db, "foods", drink))).data();
+    const perServing = NEW_PER_SERVING;
+
+    const refused = await client.callTool({
+      name: "set_food_nutrition",
+      arguments: { foodId: drink, perServing, mlPerServing: -5 },
+    });
+    const afterRefused = (await stored())?.mlPerServing;
+    await client.callTool({
+      name: "set_food_nutrition",
+      arguments: { foodId: drink, perServing, mlPerServing: 350 },
+    });
+    const set = (await stored())?.mlPerServing;
+    await client.callTool({ name: "set_food_nutrition", arguments: { foodId: drink, perServing } });
+
+    assert.equal(refused.isError, true);
+    assert.equal(afterRefused, 330, "the refused call changed nothing");
+    assert.equal(set, 350);
+    assert.equal((await stored())?.mlPerServing, 350, "left out keeps the drink's volume");
+  });
+});
+
+test("log_food takes mlPerServing for a quick entry, and an entry from a Food copies the Food's", async () => {
+  const quick = await logAsOwner({
+    name: "Protein shake",
+    nutrition: { kcal: 160, proteinG: 25, carbsG: 8, fatG: 2 },
+    mlPerServing: 330,
+    servings: 2,
+  });
+  const plain = await logAsOwner({ name: "Street corn", nutrition: { kcal: 200, proteinG: 5, carbsG: 30, fatG: 8 } });
+  const refused = await logAsOwner({
+    name: "Water",
+    nutrition: { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 },
+    mlPerServing: 0,
+  });
+
+  assert.equal(quick.entry?.mlPerServing, 330, "per serving, not times the 2 servings");
+  assert.equal(plain.entry?.mlPerServing, undefined);
+  assert.equal(refused.isError, true);
+});
+
+test("log_food from a drink Food copies its mlPerServing and ignores one given", async () => {
+  await seedLocalHousehold("owner-with-foods");
+  await withMcp("owner@example.com", async (client, db) => {
+    const drink = await addDrink(client);
+    const result = await client.callTool({
+      name: "log_food",
+      arguments: { foodId: drink, servings: 2, mlPerServing: 999 },
+    });
+    const { id } = JSON.parse((result.content as { text: string }[])[0]?.text ?? "{}") as { id: string };
+
+    assert.equal((await storedEntry(db, id))?.mlPerServing, 330, "the Food's volume per serving, not the one passed");
+  });
 });
