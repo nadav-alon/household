@@ -451,6 +451,34 @@ test("set_food_nutrition sets a Food's mlPerServing and keeps it when left out; 
   });
 });
 
+test("set_food_nutrition clears a Food's mlPerServing with null, keeping its other fields", async () => {
+  await seedLocalHousehold("owner-with-foods");
+  await withMcp("owner@example.com", async (client, db) => {
+    const drink = await addDrink(client);
+    const stored = async () => (await getDoc(doc(db, "foods", drink))).data();
+    const before = await stored();
+    const perServing = { ...NEW_PER_SERVING, kcal: NEW_PER_SERVING.kcal + 1 };
+
+    const cleared = await client.callTool({
+      name: "set_food_nutrition",
+      arguments: { foodId: drink, perServing, mlPerServing: null },
+    });
+    const data = await stored();
+    const again = await client.callTool({
+      name: "set_food_nutrition",
+      arguments: { foodId: drink, perServing, mlPerServing: null },
+    });
+
+    assert.equal(before?.mlPerServing, 330, "the seeded drink had a volume");
+    assert.notEqual(cleared.isError, true);
+    assert.equal(data !== undefined && "mlPerServing" in data, false);
+    assert.deepEqual(data?.perServing, perServing);
+    assert.equal(data?.name, "Test drink");
+    assert.notEqual(again.isError, true, "null on a Food without a volume is a no-op");
+    assert.equal((await stored())?.mlPerServing, undefined);
+  });
+});
+
 test("log_food takes mlPerServing for a quick entry, and an entry from a Food copies the Food's", async () => {
   const quick = await logAsOwner({
     name: "Protein shake",
