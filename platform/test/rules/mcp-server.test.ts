@@ -418,3 +418,37 @@ test("set_food_nutrition sets a Food's mlPerServing and keeps it when left out; 
     await close();
   }
 });
+
+test("log_food takes mlPerServing for a quick entry, and an entry from a Food copies the Food's", async () => {
+  const quick = await logAsOwner({
+    name: "Protein shake",
+    nutrition: { kcal: 160, proteinG: 25, carbsG: 8, fatG: 2 },
+    mlPerServing: 330,
+    servings: 2,
+  });
+  const plain = await logAsOwner({ name: "Street corn", nutrition: { kcal: 200, proteinG: 5, carbsG: 30, fatG: 8 } });
+  const refused = await logAsOwner({ name: "Water", nutrition: { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 }, mlPerServing: 0 });
+
+  assert.equal(quick.entry?.mlPerServing, 330);
+  assert.equal(plain.entry?.mlPerServing, undefined);
+  assert.equal(refused.isError, true);
+});
+
+test("log_food from a drink Food copies its mlPerServing and ignores one given", async () => {
+  await seedLocalHousehold("owner-with-foods");
+  const { db, close } = await signedInClient("owner@example.com");
+  const { client, close: closeMcp } = await connectedMcpClient(db);
+  try {
+    await client.callTool({
+      name: "set_food_nutrition",
+      arguments: { foodId: "protein-bar", perServing: NEW_PER_SERVING, mlPerServing: 350 },
+    });
+    const result = await client.callTool({ name: "log_food", arguments: { foodId: "protein-bar", servings: 2, mlPerServing: 999 } });
+    const { id } = JSON.parse((result.content as { text: string }[])[0]?.text ?? "{}") as { id: string };
+
+    assert.equal((await storedEntry(db, id))?.mlPerServing, 350, "the Food's volume per serving, not the one passed");
+  } finally {
+    await closeMcp();
+    await close();
+  }
+});

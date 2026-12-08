@@ -14,6 +14,7 @@ import {
   type LogEntryId,
   type LogEntrySource,
 } from "../nutrition/log-entry.ts";
+import { optionalMillilitersSchema, type Milliliters } from "../nutrition/hydration.ts";
 import { guessMealType, guessMealTypeAtClock } from "../nutrition/meal-type.ts";
 import { nutritionSchema, scaleNutrition, type Nutrition } from "../nutrition/nutrition.ts";
 
@@ -24,7 +25,8 @@ import { nutritionSchema, scaleNutrition, type Nutrition } from "../nutrition/nu
  * ignored and the entry takes the Food's own flag. `servings` defaults to 1, `eatenAt` (an ISO
  * 8601 date-time; one with no offset is the machine's local time) to now, and `mealType` to a
  * guess from `eatenAt`'s clock time: the offset it carries, or the machine's local time when it
- * carries none.
+ * carries none. `mlPerServing` is a quick entry's drink volume per serving; with a `foodId` it is
+ * ignored and the entry takes the Food's own.
  */
 export const logFoodInputSchema = z
   .object({
@@ -35,6 +37,7 @@ export const logFoodInputSchema = z
     mealType: mealTypeSchema.optional(),
     eatenAt: z.iso.datetime({ offset: true, local: true }).optional(),
     estimated: z.boolean().optional(),
+    mlPerServing: optionalMillilitersSchema,
   })
   .strict();
 
@@ -52,7 +55,7 @@ export async function logFood(
   input: LogFoodInput,
   now: Date = new Date(),
 ): Promise<LogEntryId> {
-  const { foodId, name, nutrition, servings = 1, mealType, eatenAt: eatenAtInput, estimated } =
+  const { foodId, name, nutrition, servings = 1, mealType, eatenAt: eatenAtInput, estimated, mlPerServing } =
     logFoodInputSchema.parse(input);
   const currentUid = getAuth(db.app).currentUser?.uid;
   if (currentUid === undefined) throw new Error("Not signed in: there is no Member to log for.");
@@ -62,6 +65,7 @@ export async function logFood(
   let entryName: string;
   let perServing: Nutrition;
   let entryEstimated: true | undefined;
+  let entryMl: Milliliters | undefined;
   if (foodId !== undefined) {
     if (name !== undefined || nutrition !== undefined) {
       throw new Error("Give either a foodId or a name with nutrition, not both.");
@@ -75,6 +79,7 @@ export async function logFood(
     entryName = food.name;
     perServing = food.perServing;
     entryEstimated = food.estimated;
+    entryMl = food.mlPerServing;
   } else {
     if (name === undefined || nutrition === undefined) {
       throw new Error("Give a foodId, or a name with nutrition for a quick entry.");
@@ -83,6 +88,7 @@ export async function logFood(
     entryName = name;
     perServing = nutrition;
     entryEstimated = estimated === true ? true : undefined;
+    entryMl = mlPerServing;
   }
 
   const eatenAt = eatenAtInput === undefined ? now : new Date(eatenAtInput);
@@ -93,6 +99,7 @@ export async function logFood(
     name: entryName,
     servings,
     nutrition: scaleNutrition(perServing, servings),
+    ...(entryMl === undefined ? {} : { mlPerServing: entryMl }),
     ...(entryEstimated === undefined ? {} : { estimated: entryEstimated }),
   });
   const created = await addDoc(

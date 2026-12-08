@@ -14,6 +14,8 @@ Redeploy `firestore.rules`: they now accept the hydration fields below.
   `glassMl` and `bottleMl` (`DEFAULT_GLASS_ML` 200, `DEFAULT_BOTTLE_ML` 946); a Member's Water Entries live in
   `waterLogs/{uid}/entries/{id}` (`drankAt`, `amountMl`, Google Health sync state). Every volume is a positive
   `Milliliters`.
+- **MCP**: `add_food` and `set_food_nutrition` take an optional `mlPerServing` (`set_food_nutrition` keeps it when
+  left out), `list_foods` returns it, and `log_food` takes it for a quick entry; an entry from a Food copies the Food's.
 - **Client**: `watchRecipes(db, onChange, onError?)` is exported from `data-platform/client`. It calls `onChange` with the
   live Recipes (`{ id, recipe }`) ordered by title, now and on every change; a soft-deleted Recipe is left out, and a
   document that fails `recipeSchema` is skipped with a `console.warn` naming its id.
