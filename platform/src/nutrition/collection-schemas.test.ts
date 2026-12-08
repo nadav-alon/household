@@ -11,7 +11,7 @@ import {
 import { FOODS_COLLECTION, foodSchema } from "./food.ts";
 import { WATER_ENTRIES_COLLECTION, WATER_LOGS_COLLECTION, waterEntrySchema } from "./water-entry.ts";
 
-test("Targets accept an empty document and any subset of the four", () => {
+test("Targets accept an empty document and any subset of the five", () => {
   assert.equal(targetsSchema.safeParse({}).success, true);
   assert.equal(targetsSchema.safeParse({ kcal: 2000, proteinG: 120.5 }).success, true);
   assert.equal(

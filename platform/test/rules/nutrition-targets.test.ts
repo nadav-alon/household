@@ -31,7 +31,7 @@ async function assertOwnTargets(
 }
 
 test("targets: a Member writing their own valid Targets is accepted", async () => {
-  await assertOwnTargets("all four", { kcal: 2000, proteinG: 120, carbsG: 250, fatG: 70.5 }, "accept");
+  await assertOwnTargets("all five", { hydrationMl: 2500, kcal: 2000, proteinG: 120, carbsG: 250, fatG: 70.5 }, "accept");
   await assertOwnTargets("hydration", { hydrationMl: 2500 }, "accept");
   await assertOwnTargets("one", { proteinG: 120 }, "accept");
 });
