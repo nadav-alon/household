@@ -1,13 +1,15 @@
-import { addDoc, collection, deleteField, doc, runTransaction, type Firestore } from "firebase/firestore";
+import { addDoc, collection, deleteField, doc, getDocs, query, runTransaction, where, type Firestore } from "firebase/firestore";
 import { z } from "zod";
 import { isLive } from "../core/deleted-at.ts";
+import { ITEMS_COLLECTION, itemIdSchema } from "../core/item.ts";
 import { FOODS_COLLECTION, foodId, foodIdSchema, foodSchema, type FoodId } from "../nutrition/food.ts";
 
 /**
  * What a caller supplies to add a Food: a live Food, so never a `deletedAt`, and no key the schema
- * does not name (the stored Food schema is loose; this input is strict).
+ * does not name (the stored Food schema is loose; this input is strict). It has no `itemId`: a link
+ * is made only by `setFoodItem`, which keeps one live Food per Item.
  */
-export const newFoodSchema = foodSchema.omit({ deletedAt: true }).strict();
+export const newFoodSchema = foodSchema.omit({ deletedAt: true, itemId: true }).strict();
 
 export type NewFood = z.input<typeof newFoodSchema>;
 
@@ -54,6 +56,54 @@ export async function setFoodNutrition(db: Firestore, input: SetFoodNutrition): 
     const { estimated: _estimated, ...rest } = data;
     foodSchema.parse({ ...rest, perServing, ...(estimated === undefined ? {} : { estimated }) });
     transaction.update(ref, { perServing, estimated: estimated ?? deleteField() });
+  });
+  return foodId(id);
+}
+
+/**
+ * Which Food links to which Catalogue Item. A `itemId` left out clears the link; no other key is
+ * accepted.
+ */
+export const setFoodItemSchema = z.strictObject({
+  foodId: foodIdSchema,
+  itemId: itemIdSchema.optional(),
+});
+
+export type SetFoodItem = z.input<typeof setFoodItemSchema>;
+
+/**
+ * Links a live Food to the live Item it is made from, or clears the link (`itemId` left out),
+ * keeping its other fields. At most one live Food links to an Item: linking to an Item another live
+ * Food already links to is refused, naming that Food, and linking a Food to its own Item again is a
+ * no-op. The check reads the Foods before the transaction, so two concurrent links to one Item can
+ * both pass it. Throws a `ZodError` for refused input and an `Error` for an unknown or soft-deleted
+ * Food, an id that is not a live Item, or an Item already linked. The write is then checked by
+ * `firestore.rules` as the signed-in Member.
+ */
+export async function setFoodItem(db: Firestore, input: SetFoodItem): Promise<FoodId> {
+  const { foodId: id, itemId } = setFoodItemSchema.parse(input);
+  const ref = doc(db, FOODS_COLLECTION, id);
+  if (itemId !== undefined) {
+    const linked = await getDocs(query(collection(db, FOODS_COLLECTION), where("itemId", "==", itemId)));
+    const other = linked.docs.find((d) => d.id !== id && isLive(d.data()));
+    if (other !== undefined) {
+      throw new Error(`Item ${JSON.stringify(itemId)} already has the Food ${JSON.stringify(other.id)}; see list_foods.`);
+    }
+  }
+  await runTransaction(db, async (transaction) => {
+    const data = (await transaction.get(ref)).data();
+    if (data === undefined || !isLive(data)) {
+      throw new Error(`No live Food ${JSON.stringify(id)}; see list_foods.`);
+    }
+    if (itemId !== undefined) {
+      const item = (await transaction.get(doc(db, ITEMS_COLLECTION, itemId))).data();
+      if (item === undefined || !isLive(item)) {
+        throw new Error(`No live Item ${JSON.stringify(itemId)}; see list_items.`);
+      }
+    }
+    const { itemId: _itemId, ...rest } = data;
+    foodSchema.parse({ ...rest, ...(itemId === undefined ? {} : { itemId }) });
+    transaction.update(ref, { itemId: itemId ?? deleteField() });
   });
   return foodId(id);
 }

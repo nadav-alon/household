@@ -29,7 +29,7 @@ async function callTool(
   }
 }
 
-test("the server lists the four read tools, read only, and the eight write tools, which are not", async () => {
+test("the server lists the four read tools, read only, and the nine write tools, which are not", async () => {
   const { db, close } = await signedInClient("owner@example.com");
   const { client, close: closeMcp } = await connectedMcpClient(db);
   try {
@@ -44,6 +44,7 @@ test("the server lists the four read tools, read only, and the eight write tools
       "list_items",
       "list_recipes",
       "log_food",
+      "set_food_item",
       "set_food_nutrition",
       "set_ingredient_link",
       "set_item_state",

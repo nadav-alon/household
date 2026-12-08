@@ -5,7 +5,7 @@ import { itemIdSchema, itemSchema } from "../core/item.ts";
 import { addCatalogueItem } from "../client/catalogue-item.ts";
 import { setIngredientLink, setIngredientLinkSchema } from "./ingredient-writer.ts";
 import { readCategories, readFoods, readItems, readRecipes } from "./household-reader.ts";
-import { addFood, newFoodSchema, setFoodNutrition, setFoodNutritionSchema } from "./food-writer.ts";
+import { addFood, newFoodSchema, setFoodItem, setFoodItemSchema, setFoodNutrition, setFoodNutritionSchema } from "./food-writer.ts";
 import { logFood, logFoodInputSchema } from "./log-writer.ts";
 import { addRecipe, deleteRecipe, newRecipeSchema } from "./recipe-writer.ts";
 import { recipeId, recipeIdSchema } from "../recipes/recipe.ts";
@@ -31,7 +31,7 @@ function asError(error: unknown): { isError: true; content: [{ type: "text"; tex
 /**
  * The MCP server over one Household's Firestore. Its read tools return raw records: what is
  * makeable, and what to shop for, is left to the model to work out from them. Its writes,
- * `add_catalogue_item`, `add_food`, `set_food_nutrition`, `log_food`, `add_recipe`, `delete_recipe`, `set_item_state` and `set_ingredient_link`, ask for no
+ * `add_catalogue_item`, `add_food`, `set_food_nutrition`, `set_food_item`, `log_food`, `add_recipe`, `delete_recipe`, `set_item_state` and `set_ingredient_link`, ask for no
  * confirmation of their own: the client's tool permission prompt is the only one. Connect it to a
  * transport with `server.connect`.
  */
@@ -59,7 +59,7 @@ export function createHouseholdServer(db: Firestore): McpServer {
     "list_foods",
     {
       description:
-        "Every live Food the Household has saved, with its `place` and `perServing` Nutrition, so an existing Food can be reused instead of adding a duplicate. Soft-deleted Foods are left out.",
+        "Every live Food the Household has saved, with its `place`, `perServing` Nutrition and `itemId` (the Item it is made from, when linked), so an existing Food can be reused instead of adding a duplicate. Soft-deleted Foods are left out.",
       annotations: READ_ONLY,
     },
     async () => asJson(await readFoods(db)),
@@ -110,6 +110,16 @@ export function createHouseholdServer(db: Firestore): McpServer {
       annotations: UPDATES,
     },
     async (input) => asJson({ id: await setFoodNutrition(db, input) }),
+  );
+  server.registerTool(
+    "set_food_item",
+    {
+      description:
+        "Link one live Food, by an id from list_foods, to the live Item it is made from, by an id from list_items, or clear the link by leaving `itemId` out. At most one live Food links to an Item: an Item that already has a Food is refused, naming it, so use that Food instead. Its other fields are kept. Returns the Food's id.",
+      inputSchema: setFoodItemSchema,
+      annotations: UPDATES,
+    },
+    async (input) => asJson({ id: await setFoodItem(db, input) }),
   );
   server.registerTool(
     "log_food",
