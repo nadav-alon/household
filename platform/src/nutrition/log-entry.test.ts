@@ -100,3 +100,10 @@ test("googleHealthStale is true or absent, and only valid alongside googleHealth
   assert.ok(!logEntrySchema.safeParse({ ...food, googleHealthId: "gh-1", googleHealthStale: false }).success);
   assert.ok(!logEntrySchema.safeParse({ ...food, googleHealthStale: true }).success);
 });
+
+test("mlPerServing is optional and, when present, a positive finite number", () => {
+  assert.ok(logEntrySchema.safeParse({ ...quick, mlPerServing: 330 }).success);
+  for (const value of [0, -1, Infinity, "330", null]) {
+    assert.ok(!logEntrySchema.safeParse({ ...quick, mlPerServing: value }).success, String(value));
+  }
+});

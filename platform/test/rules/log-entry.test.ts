@@ -221,3 +221,10 @@ test("collection validation: an infinite nutrition macro is rejected", async () 
 test("collection validation: the largest finite servings are accepted", async () => {
   await assertOwnEntry("max servings", { ...foodEntry, servings: Number.MAX_VALUE }, "accept");
 });
+
+test("collection validation: mlPerServing, where present, must be a positive number", async () => {
+  await assertOwnEntry("drink entry", { ...foodEntry, mlPerServing: 330 }, "accept");
+  for (const [name, value] of [["zero", 0], ["negative", -1], ["string", "330"], ["infinity", Infinity]] as const) {
+    await assertOwnEntry(`mlPerServing ${name}`, { ...foodEntry, mlPerServing: value }, "reject");
+  }
+});

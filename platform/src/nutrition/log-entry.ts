@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { deletedAtSchema, firestoreTimestampSchema } from "../core/index.ts";
 import { foodIdSchema } from "./food.ts";
+import { optionalMillilitersSchema } from "./hydration.ts";
 import { nutritionSchema } from "./nutrition.ts";
 
 /** `nutritionLogs/{uid}`: a Member's log, whose `entries` subcollection holds their Log Entries. */
@@ -69,6 +70,8 @@ export type LogEntrySource = z.infer<typeof logEntrySourceSchema>;
  * `googleHealthStale: true` says that data point no longer matches the entry, and is only valid
  * alongside `googleHealthId`; `false` is spelled as absence. A soft-deleted entry still carrying
  * `googleHealthId` is a pending removal from Google Health.
+ * `mlPerServing` snapshots the drink's volume per serving, as `nutrition` snapshots its macros: the
+ * entry's volume is that times `servings`; absent means it is not a drink.
  * `estimated` says the numbers are an estimate, not a label or source; absent means they are not.
  * `eatenAt` accepts a `Date` as well as a Firestore timestamp, as the client writes it.
  */
@@ -80,6 +83,7 @@ export const logEntrySchema = z
     name: z.string().min(1),
     servings: z.number().positive(),
     nutrition: nutritionSchema,
+    mlPerServing: optionalMillilitersSchema,
     googleHealthId: googleHealthIdSchema.optional(),
     googleHealthStale: z.literal(true).optional(),
     estimated: z.literal(true).optional(),
