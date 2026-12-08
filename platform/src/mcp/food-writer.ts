@@ -33,7 +33,7 @@ export const setFoodNutritionSchema = z.strictObject({
   foodId: foodIdSchema,
   perServing: foodSchema.shape.perServing,
   estimated: foodSchema.shape.estimated,
-  mlPerServing: foodSchema.shape.mlPerServing,
+  mlPerServing: foodSchema.shape.mlPerServing.or(z.null()),
 });
 
 export type SetFoodNutrition = z.input<typeof setFoodNutritionSchema>;
@@ -42,7 +42,7 @@ export type SetFoodNutrition = z.input<typeof setFoodNutritionSchema>;
  * Replaces a live Food's `perServing` Nutrition and its `estimated` flag (left out clears it: the
  * numbers are then taken from a label or source), keeping its other fields. `mlPerServing` sets a
  * drink's volume per serving; left out it keeps the Food's own, so correcting the Nutrition of a
- * drink never drops its volume. Existing Log Entries hold their own snapshot and are not touched.
+ * drink never drops its volume; `null` clears it, turning a drink back into a non-drink. Existing Log Entries hold their own snapshot and are not touched.
  * The input is validated by `setFoodNutritionSchema` and the resulting Food by the Food schema
  * before anything is sent; a `ZodError` is thrown when either is refused (so a legacy Food that no
  * longer passes the schema cannot be fixed here), and an `Error` for an unknown or soft-deleted
@@ -56,19 +56,19 @@ export async function setFoodNutrition(db: Firestore, input: SetFoodNutrition): 
     if (data === undefined || !isLive(data)) {
       throw new Error(`No live Food ${JSON.stringify(id)}; see list_foods.`);
     }
-    const { estimated: _estimated, ...rest } = data;
-    const ml = mlPerServing === undefined ? {} : { mlPerServing };
+    const { estimated: _estimated, mlPerServing: keptMl, ...rest } = data;
+    const nextMl = mlPerServing === undefined ? keptMl : (mlPerServing ?? undefined);
     const next = {
       ...rest,
       perServing,
       ...(estimated === undefined ? {} : { estimated }),
-      ...ml,
+      ...(nextMl === undefined ? {} : { mlPerServing: nextMl }),
     };
     foodSchema.parse(next);
     transaction.update(ref, {
       perServing,
       estimated: estimated ?? deleteField(),
-      ...ml,
+      ...(mlPerServing === undefined ? {} : { mlPerServing: mlPerServing ?? deleteField() }),
     });
   });
   return foodId(id);

@@ -451,6 +451,23 @@ test("set_food_nutrition sets a Food's mlPerServing and keeps it when left out; 
   });
 });
 
+test("set_food_nutrition clears a Food's mlPerServing with null, keeping its other fields", async () => {
+  await seedLocalHousehold("owner-with-foods");
+  await withMcp("owner@example.com", async (client, db) => {
+    const drink = await addDrink(client);
+
+    const cleared = await client.callTool({
+      name: "set_food_nutrition",
+      arguments: { foodId: drink, perServing: NEW_PER_SERVING, mlPerServing: null },
+    });
+    const data = (await getDoc(doc(db, "foods", drink))).data();
+
+    assert.notEqual(cleared.isError, true);
+    assert.equal(data !== undefined && "mlPerServing" in data, false);
+    assert.equal(data?.name, "Test drink");
+  });
+});
+
 test("log_food takes mlPerServing for a quick entry, and an entry from a Food copies the Food's", async () => {
   const quick = await logAsOwner({
     name: "Protein shake",
