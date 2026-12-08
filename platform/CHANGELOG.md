@@ -7,6 +7,13 @@
 - **MCP**: `set_food_item` links a live Food to a live Item or clears the link, refusing an Item that is not live or
   that another live Food already has; `list_foods` returns `itemId` when set; `add_food` takes none.
 
+Redeploy `firestore.rules`: they now accept the hydration fields below.
+
+- **Nutrition**: hydration data. A Food and a Log Entry take an optional `mlPerServing`, a Log Entry also
+  `hydrationGoogleHealthId` / `hydrationGoogleHealthStale`; Targets take `hydrationMl`; Nutrition Settings take
+  `glassMl` and `bottleMl` (`DEFAULT_GLASS_ML` 200, `DEFAULT_BOTTLE_ML` 946); a Member's Water Entries live in
+  `waterLogs/{uid}/entries/{id}` (`drankAt`, `amountMl`, Google Health sync state). Every volume is a positive
+  `Milliliters`.
 - **Client**: `watchRecipes(db, onChange, onError?)` is exported from `data-platform/client`. It calls `onChange` with the
   live Recipes (`{ id, recipe }`) ordered by title, now and on every change; a soft-deleted Recipe is left out, and a
   document that fails `recipeSchema` is skipped with a `console.warn` naming its id.

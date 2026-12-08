@@ -9,6 +9,7 @@ import {
   nutritionSettingsSchema,
 } from "./settings.ts";
 import { FOODS_COLLECTION, foodSchema } from "./food.ts";
+import { WATER_ENTRIES_COLLECTION, WATER_LOGS_COLLECTION, waterEntrySchema } from "./water-entry.ts";
 
 test("Targets accept an empty document and any subset of the four", () => {
   assert.equal(targetsSchema.safeParse({}).success, true);
@@ -70,4 +71,11 @@ test("Nutrition Settings reject googleHealthSync false, non-booleans and unknown
   for (const data of [{ googleHealthSync: false }, { googleHealthSync: "true" }, { other: 1 }]) {
     assert.equal(nutritionSettingsSchema.safeParse(data).success, false, JSON.stringify(data));
   }
+});
+
+test("keys the Water Entry schema by its nested collection name", () => {
+  assert.equal(
+    NUTRITION_COLLECTION_SCHEMAS[`${WATER_LOGS_COLLECTION}/*/${WATER_ENTRIES_COLLECTION}`],
+    waterEntrySchema,
+  );
 });

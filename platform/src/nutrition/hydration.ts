@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const millilitersSchema = z.number().positive().brand<"Milliliters">();
+export const millilitersSchema = z.number().positive().brand<"Milliliters">();
 
 /** A volume of liquid in millilitres, above zero and finite: a volume of 0 means nothing. */
 export type Milliliters = z.infer<typeof millilitersSchema>;

@@ -82,7 +82,7 @@ service cloud.firestore {
 
     /**
      * Soft delete (`deletedAt`) is the only way an app deletes, so items, catalogueItems, categories,
-     * shops, tags, aisles, stores, recipes, foods and nutritionLogs/{uid}/entries all `allow delete: if false`; the console's admin access can still hard delete.
+     * shops, tags, aisles, stores, recipes, foods, nutritionLogs/{uid}/entries and waterLogs/{uid}/entries all `allow delete: if false`; the console's admin access can still hard delete.
      */
     function isDeleted(data) {
       return deletedAtOf(data) != null;
@@ -1063,6 +1063,33 @@ service cloud.firestore {
         && isValidLogEntry(request.resource.data)
         && deletedAtUpdateValid(resource.data, request.resource.data)
         && logEntrySnapshotUnchanged(resource.data, request.resource.data)
+        && deletedLogEntryChangesOnlySyncState(resource.data, request.resource.data);
+      allow delete: if false;
+    }
+
+    /** Matches `waterEntrySchema`: extra fields tolerate additive evolution. */
+    function isValidWaterEntry(data) {
+      return data.drankAt is timestamp
+        && isFinitePositive(data.get('amountMl', null))
+        && (!('googleHealthId' in data) || isNonEmptyString(data.googleHealthId))
+        && (!('googleHealthStale' in data) || (data.googleHealthStale == true && 'googleHealthId' in data))
+        && isValidDeletedAt(data);
+    }
+
+    /**
+     * A Member's Water Entries are private to them, and soft-deleted rather than removed. A deleted
+     * entry changes only its Google Health sync state, as a Log Entry does.
+     */
+    match /waterLogs/{memberUid}/entries/{entryId} {
+      allow read: if isMember() && isSelf(memberUid);
+      allow create: if isMember()
+        && isSelf(memberUid)
+        && isValidWaterEntry(request.resource.data)
+        && isCreatedLive(request.resource.data);
+      allow update: if isMember()
+        && isSelf(memberUid)
+        && isValidWaterEntry(request.resource.data)
+        && deletedAtUpdateValid(resource.data, request.resource.data)
         && deletedLogEntryChangesOnlySyncState(resource.data, request.resource.data);
       allow delete: if false;
     }

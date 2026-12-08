@@ -47,7 +47,7 @@ export function googleHealthId(value: string): GoogleHealthId {
   return value;
 }
 
-const googleHealthIdSchema = z.string().refine(isGoogleHealthId, "GoogleHealthId must not be empty");
+export const googleHealthIdSchema = z.string().refine(isGoogleHealthId, "GoogleHealthId must not be empty");
 
 export const MEAL_TYPES = ["breakfast", "lunch", "dinner", "snack"] as const;
 
