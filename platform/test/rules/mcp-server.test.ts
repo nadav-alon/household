@@ -455,16 +455,27 @@ test("set_food_nutrition clears a Food's mlPerServing with null, keeping its oth
   await seedLocalHousehold("owner-with-foods");
   await withMcp("owner@example.com", async (client, db) => {
     const drink = await addDrink(client);
+    const stored = async () => (await getDoc(doc(db, "foods", drink))).data();
+    const before = await stored();
+    const perServing = { ...NEW_PER_SERVING, kcal: NEW_PER_SERVING.kcal + 1 };
 
     const cleared = await client.callTool({
       name: "set_food_nutrition",
-      arguments: { foodId: drink, perServing: NEW_PER_SERVING, mlPerServing: null },
+      arguments: { foodId: drink, perServing, mlPerServing: null },
     });
-    const data = (await getDoc(doc(db, "foods", drink))).data();
+    const data = await stored();
+    const again = await client.callTool({
+      name: "set_food_nutrition",
+      arguments: { foodId: drink, perServing, mlPerServing: null },
+    });
 
+    assert.equal(before?.mlPerServing, 330, "the seeded drink had a volume");
     assert.notEqual(cleared.isError, true);
     assert.equal(data !== undefined && "mlPerServing" in data, false);
+    assert.deepEqual(data?.perServing, perServing);
     assert.equal(data?.name, "Test drink");
+    assert.notEqual(again.isError, true, "null on a Food without a volume is a no-op");
+    assert.equal((await stored())?.mlPerServing, undefined);
   });
 });
 
