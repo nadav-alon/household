@@ -393,3 +393,28 @@ test("log_food ignores estimated: false, for a quick entry and for a Food", asyn
   assert.equal(fromEstimated.isError, false);
   assert.equal(fromEstimated.entry?.estimated, true);
 });
+
+test("set_food_nutrition sets a Food's mlPerServing and keeps it when left out; a non-positive one is refused", async () => {
+  await seedLocalHousehold("owner-with-foods");
+  const { db, close } = await signedInClient("owner@example.com");
+  const { client, close: closeMcp } = await connectedMcpClient(db);
+  try {
+    const stored = async () => (await getDoc(doc(db, "foods", "protein-bar"))).data();
+    const perServing = NEW_PER_SERVING;
+
+    const refused = await client.callTool({
+      name: "set_food_nutrition",
+      arguments: { foodId: "protein-bar", perServing, mlPerServing: -5 },
+    });
+    await client.callTool({ name: "set_food_nutrition", arguments: { foodId: "protein-bar", perServing, mlPerServing: 350 } });
+    const set = (await stored())?.mlPerServing;
+    await client.callTool({ name: "set_food_nutrition", arguments: { foodId: "protein-bar", perServing } });
+
+    assert.equal(refused.isError, true);
+    assert.equal(set, 350);
+    assert.equal((await stored())?.mlPerServing, 350, "left out keeps the drink's volume");
+  } finally {
+    await closeMcp();
+    await close();
+  }
+});

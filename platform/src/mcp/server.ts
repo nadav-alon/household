@@ -105,7 +105,7 @@ export function createHouseholdServer(db: Firestore): McpServer {
     "set_food_nutrition",
     {
       description:
-        "Change the Nutrition of one live Food, by an id from list_foods. `perServing` replaces its per-serving Nutrition (kcal, proteinG, carbsG, fatG) and is validated as add_food validates it. `estimated` replaces the Food's flag: pass `estimated: true` for a guess, and leave it out for numbers taken from a label or source (which clears the flag). Its other fields are kept, and Log Entries already logged from it keep the Nutrition they were logged with. Returns the Food's id.",
+        "Change the Nutrition of one live Food, by an id from list_foods. `perServing` replaces its per-serving Nutrition (kcal, proteinG, carbsG, fatG) and is validated as add_food validates it. `estimated` replaces the Food's flag: pass `estimated: true` for a guess, and leave it out for numbers taken from a label or source (which clears the flag). `mlPerServing` sets a drink's volume per serving in ml; leave it out to keep the Food's own. Its other fields are kept, and Log Entries already logged from it keep the Nutrition they were logged with. Returns the Food's id.",
       inputSchema: setFoodNutritionSchema,
       annotations: UPDATES,
     },
