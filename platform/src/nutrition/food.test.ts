@@ -73,3 +73,8 @@ test("rejects an infinite perServing macro", () => {
     );
   }
 });
+
+test("accepts a Food with an itemId and rejects an empty one", () => {
+  assert.ok(foodSchema.safeParse({ ...valid, itemId: "protein-drink" }).success);
+  assert.ok(!foodSchema.safeParse({ ...valid, itemId: "" }).success);
+});
