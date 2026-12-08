@@ -20,6 +20,9 @@
     "./ui/*.css": "./src/ui/*.css",
     "./shell/*.tsx": "./src/shell/*.tsx",
     "./shell/*.css": "./src/shell/*.css",
+    "./scan/*.tsx": "./src/scan/*.tsx",
+    "./scan/*.ts": "./src/scan/*.ts",
+    "./scan/*.css": "./src/scan/*.css",
     "./testing/dialog.ts": "./src/testing/dialog.ts",
     "./testing/snackbar.ts": "./src/testing/snackbar.ts",
     "./testing/pendingPop.ts": "./src/testing/pendingPop.ts"

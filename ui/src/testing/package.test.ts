@@ -30,6 +30,14 @@ describe('the package ships its test helpers', () => {
   })
 })
 
+describe('the package ships the scanner', () => {
+  it('exports household-ui/scan/* as source', () => {
+    for (const ext of ['tsx', 'ts', 'css']) {
+      expect(pkg.exports[`./scan/*.${ext}`]).toBe(`./src/scan/*.${ext}`)
+    }
+  })
+})
+
 describe('the package ships its fonts', () => {
   it('packs every woff2 file in src/ui/fonts, with its licence', () => {
     const root = join(import.meta.dirname, '..', '..')
