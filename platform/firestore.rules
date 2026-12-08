@@ -1021,11 +1021,11 @@ service cloud.firestore {
     }
 
     /**
-     * A soft-deleted Log Entry that stays soft-deleted changes only its Google Health sync state
+     * A soft-deleted Log Entry or Water Entry that stays soft-deleted changes only its Google Health sync state
      * (`googleHealthId`, `googleHealthStale` and their `hydrationGoogleHealth…` twins): a deleted entry still carrying `googleHealthId` is
      * a pending removal there, and the push clears it once done. A live entry, or a restore, is free.
      */
-    function deletedLogEntryChangesOnlySyncState(oldData, newData) {
+    function deletedEntryChangesOnlySyncState(oldData, newData) {
       return !isDeleted(oldData)
         || !isDeleted(newData)
         || newData.diff(oldData).affectedKeys().hasOnly([
@@ -1039,12 +1039,13 @@ service cloud.firestore {
     }
 
     /**
-     * A Log Entry's `name` and per-serving Nutrition (each `nutrition` total divided by `servings`)
+     * A Log Entry's `name`, `mlPerServing` and per-serving Nutrition (each `nutrition` total divided by `servings`)
      * are a snapshot of what was eaten and never change after logging. A `servings` edit rescales the
      * stored totals, so the per-serving values may differ by at most 0.01 (rounding), never more.
      */
     function logEntrySnapshotUnchanged(oldData, newData) {
       return oldData.name == newData.name
+        && oldData.get('mlPerServing', null) == newData.get('mlPerServing', null)
         && perServingWithin(oldData, newData, 'kcal')
         && perServingWithin(oldData, newData, 'proteinG')
         && perServingWithin(oldData, newData, 'carbsG')
@@ -1063,7 +1064,7 @@ service cloud.firestore {
         && isValidLogEntry(request.resource.data)
         && deletedAtUpdateValid(resource.data, request.resource.data)
         && logEntrySnapshotUnchanged(resource.data, request.resource.data)
-        && deletedLogEntryChangesOnlySyncState(resource.data, request.resource.data);
+        && deletedEntryChangesOnlySyncState(resource.data, request.resource.data);
       allow delete: if false;
     }
 
@@ -1090,7 +1091,7 @@ service cloud.firestore {
         && isSelf(memberUid)
         && isValidWaterEntry(request.resource.data)
         && deletedAtUpdateValid(resource.data, request.resource.data)
-        && deletedLogEntryChangesOnlySyncState(resource.data, request.resource.data);
+        && deletedEntryChangesOnlySyncState(resource.data, request.resource.data);
       allow delete: if false;
     }
 

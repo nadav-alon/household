@@ -67,7 +67,7 @@ test("collection validation: googleHealthStale without googleHealthId, or false,
 });
 
 test("collection validation: the hydration data point id mirrors googleHealthId", async () => {
-  await assertOwnEntry("hydration synced", { ...foodEntry, mlPerServing: 330, hydrationGoogleHealthId: "gh-h1" }, "accept");
+  await assertOwnEntry("hydration synced", { ...foodEntry, hydrationGoogleHealthId: "gh-h1" }, "accept");
   await assertOwnEntry(
     "hydration stale",
     { ...foodEntry, hydrationGoogleHealthId: "gh-h1", hydrationGoogleHealthStale: true },
@@ -153,6 +153,22 @@ test("update: the owner cannot rename an entry, but can resend its name unchange
   const doc = entryDoc(rulesTestEnv.env.authenticatedContext(alice));
   await assertFails(doc.update({ name: "Pizza" }));
   await assertSucceeds(doc.update({ name: "Schnitzel plate", mealType: "dinner" }));
+});
+
+test("update: the owner cannot add, change or remove an entry's mlPerServing, but can resend it unchanged", async () => {
+  await seedHousehold(rulesTestEnv.env, alice);
+  await seedEntry(alice, { mlPerServing: 330 });
+  const doc = entryDoc(rulesTestEnv.env.authenticatedContext(alice));
+  await assertFails(doc.update({ mlPerServing: 500 }));
+  await assertFails(doc.update({ mlPerServing: deleteField() }));
+  await assertSucceeds(doc.update({ mlPerServing: 330, mealType: "dinner" }));
+});
+
+test("update: the owner cannot add mlPerServing to an entry that has none", async () => {
+  await seedHousehold(rulesTestEnv.env, alice);
+  await seedEntry(alice);
+  const doc = entryDoc(rulesTestEnv.env.authenticatedContext(alice));
+  await assertFails(doc.update({ mlPerServing: 330 }));
 });
 
 test("update: the owner cannot change an entry's per-serving nutrition, but can rescale it with servings", async () => {
