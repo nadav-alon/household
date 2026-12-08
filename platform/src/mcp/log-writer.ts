@@ -55,8 +55,16 @@ export async function logFood(
   input: LogFoodInput,
   now: Date = new Date(),
 ): Promise<LogEntryId> {
-  const { foodId, name, nutrition, servings = 1, mealType, eatenAt: eatenAtInput, estimated, mlPerServing } =
-    logFoodInputSchema.parse(input);
+  const {
+    foodId,
+    name,
+    nutrition,
+    servings = 1,
+    mealType,
+    eatenAt: eatenAtInput,
+    estimated,
+    mlPerServing,
+  } = logFoodInputSchema.parse(input);
   const currentUid = getAuth(db.app).currentUser?.uid;
   if (currentUid === undefined) throw new Error("Not signed in: there is no Member to log for.");
   const owner = uid(currentUid);
@@ -65,7 +73,7 @@ export async function logFood(
   let entryName: string;
   let perServing: Nutrition;
   let entryEstimated: true | undefined;
-  let entryMl: Milliliters | undefined;
+  let entryMlPerServing: Milliliters | undefined;
   if (foodId !== undefined) {
     if (name !== undefined || nutrition !== undefined) {
       throw new Error("Give either a foodId or a name with nutrition, not both.");
@@ -79,7 +87,7 @@ export async function logFood(
     entryName = food.name;
     perServing = food.perServing;
     entryEstimated = food.estimated;
-    entryMl = food.mlPerServing;
+    entryMlPerServing = food.mlPerServing;
   } else {
     if (name === undefined || nutrition === undefined) {
       throw new Error("Give a foodId, or a name with nutrition for a quick entry.");
@@ -88,7 +96,7 @@ export async function logFood(
     entryName = name;
     perServing = nutrition;
     entryEstimated = estimated === true ? true : undefined;
-    entryMl = mlPerServing;
+    entryMlPerServing = mlPerServing;
   }
 
   const eatenAt = eatenAtInput === undefined ? now : new Date(eatenAtInput);
@@ -99,7 +107,7 @@ export async function logFood(
     name: entryName,
     servings,
     nutrition: scaleNutrition(perServing, servings),
-    ...(entryMl === undefined ? {} : { mlPerServing: entryMl }),
+    ...(entryMlPerServing === undefined ? {} : { mlPerServing: entryMlPerServing }),
     ...(entryEstimated === undefined ? {} : { estimated: entryEstimated }),
   });
   const created = await addDoc(
