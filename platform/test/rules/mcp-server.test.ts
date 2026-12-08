@@ -139,6 +139,20 @@ test("add_food adds a Food that list_foods then returns, with estimated kept; a 
   assert.deepEqual(saved?.perServing, perServing);
 });
 
+test("add_food takes an optional mlPerServing for a drink, which list_foods then returns; a non-positive one is refused", async () => {
+  await seedLocalHousehold("owner-with-foods");
+  const perServing = { kcal: 160, proteinG: 25, carbsG: 8, fatG: 2 };
+
+  const refused = await callTool("owner@example.com", "add_food", { name: "Coffee drink", perServing, mlPerServing: 0 });
+  const added = await callTool("owner@example.com", "add_food", { name: "Coffee drink", perServing, mlPerServing: 350 });
+  const foods = await callTool("owner@example.com", "list_foods");
+
+  assert.equal(refused.isError, true);
+  const { id } = added.json as { id: string };
+  const saved = (foods.json as { id: string; mlPerServing?: number }[]).find((food) => food.id === id);
+  assert.equal(saved?.mlPerServing, 350);
+});
+
 test("set_food_nutrition changes a Food's Nutrition and estimated flag, which list_foods then shows, and leaves its Log Entries alone", async () => {
   await seedLocalHousehold("owner-with-foods");
   const { db, close } = await signedInClient("owner@example.com");
