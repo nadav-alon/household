@@ -989,10 +989,12 @@ service cloud.firestore {
       allow delete: if isMember() && isSelf(memberUid);
     }
 
-    /** Matches `nutritionSettingsSchema`: `googleHealthSync` only, and only ever `true`. */
+    /** Matches `nutritionSettingsSchema`: `googleHealthSync` (only ever `true`), and a positive `glassMl` and `bottleMl`. */
     function isValidNutritionSettings(data) {
-      return data.keys().hasOnly(['googleHealthSync'])
-        && (!('googleHealthSync' in data) || data.googleHealthSync == true);
+      return data.keys().hasOnly(['googleHealthSync', 'glassMl', 'bottleMl'])
+        && (!('googleHealthSync' in data) || data.googleHealthSync == true)
+        && (!('glassMl' in data) || isFinitePositive(data.glassMl))
+        && (!('bottleMl' in data) || isFinitePositive(data.bottleMl));
     }
 
     /** A Member's Nutrition Settings are private to them, and never hard-deleted. */

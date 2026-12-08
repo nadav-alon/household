@@ -34,6 +34,16 @@ test("nutrition settings: a doc with googleHealthSync is accepted", async () => 
   await assertOwnSettings("switch on", { googleHealthSync: true }, "accept");
 });
 
+test("nutrition settings: glass and bottle sizes above zero are accepted, others rejected", async () => {
+  await assertOwnSettings("sizes", { glassMl: 250, bottleMl: 1000 }, "accept");
+  await assertOwnSettings("sizes beside switch", { googleHealthSync: true, glassMl: 200 }, "accept");
+  for (const field of ["glassMl", "bottleMl"]) {
+    for (const [name, value] of [["zero", 0], ["negative", -1], ["string", "200"], ["infinity", Infinity]] as const) {
+      await assertOwnSettings(`${field} ${name}`, { [field]: value }, "reject");
+    }
+  }
+});
+
 test("nutrition settings: an empty doc is accepted", async () => {
   await assertOwnSettings("switch off", {}, "accept");
 });
