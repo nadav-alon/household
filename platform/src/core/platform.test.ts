@@ -114,6 +114,10 @@ test("MIN_REQUIRED_PLATFORM: never above this build's own PLATFORM_VERSION, so t
   assert.equal(checkPlatform({ version: PLATFORM_VERSION, minRequiredPlatform: MIN_REQUIRED_PLATFORM }, PLATFORM_VERSION), "ok");
 });
 
+test("MIN_REQUIRED_PLATFORM: an app built against the floor itself reads ok", () => {
+  assert.equal(checkPlatform({ version: PLATFORM_VERSION, minRequiredPlatform: MIN_REQUIRED_PLATFORM }, MIN_REQUIRED_PLATFORM), "ok");
+});
+
 test("MIN_REQUIRED_PLATFORM: an app built against 0.32.0, before the itemFoods rules, reads appOutdated", () => {
   assert.equal(checkPlatform({ version: PLATFORM_VERSION, minRequiredPlatform: MIN_REQUIRED_PLATFORM }, semver("0.32.0")), "appOutdated");
 });

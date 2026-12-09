@@ -31,8 +31,8 @@ export const PLATFORM_VERSION = semver(packageJson.version);
 /**
  * The oldest platform version an app may be built against, written to `meta/platform` by deploy.
  * Raised by hand when a release breaks apps built against an older one (`RELEASING.md`).
- * 0.32.1 is the last release whose rules tightened what an older app could write: a Food written with
- * an `itemId` must write its `itemFoods` claim in the same batch.
+ * 0.32.1 is the first release whose rules require an `itemFoods` claim in the same batch as a Food
+ * written with an `itemId`.
  */
 export const MIN_REQUIRED_PLATFORM = semver("0.32.1");
 
