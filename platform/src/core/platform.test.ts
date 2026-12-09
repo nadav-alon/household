@@ -113,3 +113,7 @@ test("checkPlatform: missing wins over minRequiredPlatform", () => {
 test("MIN_REQUIRED_PLATFORM: never above this build's own PLATFORM_VERSION, so the build passes its own gate", () => {
   assert.equal(checkPlatform({ version: PLATFORM_VERSION, minRequiredPlatform: MIN_REQUIRED_PLATFORM }, PLATFORM_VERSION), "ok");
 });
+
+test("MIN_REQUIRED_PLATFORM: an app built against 0.32.0, before the itemFoods rules, reads appOutdated", () => {
+  assert.equal(checkPlatform({ version: PLATFORM_VERSION, minRequiredPlatform: MIN_REQUIRED_PLATFORM }, semver("0.32.0")), "appOutdated");
+});
