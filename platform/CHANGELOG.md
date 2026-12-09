@@ -5,7 +5,7 @@
 ## v0.32.0
 
 - **Schema**: a Food gains an optional `itemId`, the Item it is made from; the rules accept writing and
-  clearing it. `set_food_item` checks at most one live Food per Item before writing; the rules do not enforce it, so concurrent links can race (#557). Redeploy the rules.
+  clearing it. A new collection `itemFoods/{itemId}` (`{ foodId }`) claims an Item for its one live Food: `set_food_item` writes it in the same transaction as the link, and the rules refuse linking a Food (or a restore) without it. Foods linked before it existed keep working but hold no claim. Redeploy the rules.
 - **MCP**: `set_food_item` links a live Food to a live Item or clears the link, refusing an Item that is not live or
   that another live Food already has; `list_foods` returns `itemId` when set; `add_food` takes none.
 - **MCP**: `set_food_nutrition` takes `mlPerServing: null` to clear it, so a Food saved as a drink can be turned

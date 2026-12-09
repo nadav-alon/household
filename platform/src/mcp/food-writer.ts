@@ -1,7 +1,7 @@
 import { addDoc, collection, deleteField, doc, getDocs, query, runTransaction, where, type Firestore } from "firebase/firestore";
 import { z } from "zod";
 import { isLive } from "../core/deleted-at.ts";
-import { ITEMS_COLLECTION, itemIdSchema } from "../core/item.ts";
+import { ITEMS_COLLECTION, ITEM_FOODS_COLLECTION, itemIdSchema } from "../core/item.ts";
 import { FOODS_COLLECTION, foodId, foodIdSchema, foodSchema, type FoodId } from "../nutrition/food.ts";
 
 /**
@@ -98,8 +98,8 @@ export type SetFoodItem = z.input<typeof setFoodItemSchema>;
 export async function setFoodItem(db: Firestore, input: SetFoodItem): Promise<FoodId> {
   const { foodId: id, itemId } = setFoodItemSchema.parse(input);
   const ref = doc(db, FOODS_COLLECTION, id);
-  // TODO[#557]: this read is outside the transaction, so two concurrent links to one Item can both pass.
   if (itemId !== undefined) {
+    // Covers Foods that hold no claim; this read is not atomic.
     const linked = await getDocs(query(collection(db, FOODS_COLLECTION), where("itemId", "==", itemId)));
     const other = linked.docs.find((d) => d.id !== id && isLive(d.data()));
     if (other !== undefined) {
@@ -111,16 +111,33 @@ export async function setFoodItem(db: Firestore, input: SetFoodItem): Promise<Fo
     if (data === undefined || !isLive(data)) {
       throw new Error(`No live Food ${JSON.stringify(id)}; see list_foods.`);
     }
+    const previous = typeof data.itemId === "string" && data.itemId !== "" ? data.itemId : undefined;
+    // All reads come before the writes: the claim on the new Item, the Food holding it, and the claim on the old one.
+    let claimed = false;
     if (itemId !== undefined) {
       const item = (await transaction.get(doc(db, ITEMS_COLLECTION, itemId))).data();
       if (item === undefined || !isLive(item)) {
         throw new Error(`No live Item ${JSON.stringify(itemId)}; see list_items.`);
       }
+      const holderId = (await transaction.get(doc(db, ITEM_FOODS_COLLECTION, itemId))).data()?.foodId;
+      if (typeof holderId === "string" && holderId !== id) {
+        const holder = (await transaction.get(doc(db, FOODS_COLLECTION, holderId))).data();
+        if (holder !== undefined && isLive(holder) && holder.itemId === itemId) {
+          throw new Error(`Item ${JSON.stringify(itemId)} already has the Food ${JSON.stringify(holderId)}; see list_foods.`);
+        }
+      }
+      claimed = true;
     }
+    const released =
+      previous !== undefined &&
+      previous !== itemId &&
+      (await transaction.get(doc(db, ITEM_FOODS_COLLECTION, previous))).data()?.foodId === id;
     const { itemId: _itemId, ...rest } = data;
     // Guard only: the parse result is discarded; a stored Food that is already invalid must not be relinked.
     foodSchema.parse({ ...rest, ...(itemId === undefined ? {} : { itemId }) });
     transaction.update(ref, { itemId: itemId ?? deleteField() });
+    if (released && previous !== undefined) transaction.delete(doc(db, ITEM_FOODS_COLLECTION, previous));
+    if (claimed && itemId !== undefined) transaction.set(doc(db, ITEM_FOODS_COLLECTION, itemId), { foodId: id });
   });
   return foodId(id);
 }

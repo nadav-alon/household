@@ -135,10 +135,13 @@ A dish or product the Household has saved for the nutrition app that is not a Re
 `foods/{id}` shared by every Member: a name, optionally where it is eaten or bought (`place`), the
 Nutrition of one serving (`perServing`) with an optional label for it (`servingLabel`, "1 plate"), and
 `estimated` when the numbers are a guess rather than a label or source, optionally `itemId`, the
-Item it is made from (at most one live Food per Item; the link is ignored once the Item is soft-deleted),
+Item it is made from (at most one live Food per Item, held by the claim `itemFoods/{itemId}` written with the link; the link is ignored once the Item is soft-deleted),
 and `mlPerServing`, the volume in ml of one serving when it is a drink (positive; absent means it is not
 one). Soft-deletable and never
 hard-deleted.
+
+**Item claim**:
+The document `itemFoods/{itemId}`, holding only the `foodId` of the one live Food (its holder) linked to that Item. It is written in the same batch as the link, which is what makes "at most one live Food per Item" atomic. Any Member may create it for a Food that links to the Item, and take it over or release it once its holder no longer links (soft-deleted, or relinked elsewhere). Released claims are hard-deleted: bookkeeping, not data.
 
 **Targets**:
 A Member's daily nutrition goals: optional `kcal`, `proteinG`, `carbsG` and `fatG`, and a daily

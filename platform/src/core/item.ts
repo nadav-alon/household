@@ -5,6 +5,9 @@ import { stateSchema } from "./state.ts";
 
 export const ITEMS_COLLECTION = "items";
 
+/** One doc per Item, `{ foodId }`: the claim that keeps at most one live Food per Item atomic. */
+export const ITEM_FOODS_COLLECTION = "itemFoods";
+
 declare const itemIdBrand: unique symbol;
 
 export type ItemId = string & { readonly [itemIdBrand]: true };

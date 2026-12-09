@@ -88,3 +88,53 @@ test("a soft-deleted Food does not hold its Item, and add_food takes no itemId",
     await close();
   }
 });
+
+async function claimOf(db: Firestore, itemId: string): Promise<unknown> {
+  return (await getDoc(doc(db, "itemFoods", itemId))).data()?.foodId;
+}
+
+test("set_food_item claims the Item in the same transaction, moves and releases it, and takes over a stale claim", async () => {
+  await seedLocalHousehold("owner-with-items");
+  const { db, close } = await signedInClient("owner@example.com");
+  try {
+    await seed();
+
+    await callMcpTool(db, "set_food_item", { foodId: "yotvata", itemId: "protein-drink" });
+    assert.equal(await claimOf(db, "protein-drink"), "yotvata");
+
+    await callMcpTool(db, "set_food_item", { foodId: "yotvata", itemId: "dishSoap" });
+    assert.equal(await claimOf(db, "protein-drink"), undefined, "moving off an Item releases its claim");
+    assert.equal(await claimOf(db, "dishSoap"), "yotvata");
+
+    await callMcpTool(db, "set_food_item", { foodId: "yotvata" });
+    assert.equal(await claimOf(db, "dishSoap"), undefined, "clearing the link releases the claim");
+
+    await callMcpTool(db, "set_food_item", { foodId: "yotvata", itemId: "protein-drink" });
+    await withEmulatorWriter(
+      async (writer) => writer.set("foods/yotvata", { name: "Yotvata PRO", perServing, itemId: "protein-drink", deletedAt: Timestamp.now() }),
+      { projectId: process.env.GCLOUD_PROJECT!, host: process.env.FIRESTORE_EMULATOR_HOST! },
+    );
+    const taken = await callMcpTool(db, "set_food_item", { foodId: "other", itemId: "protein-drink" });
+    assert.equal(taken.isError, undefined, "a claim held by a soft-deleted Food is taken over");
+    assert.equal(await claimOf(db, "protein-drink"), "other");
+  } finally {
+    await close();
+  }
+});
+
+test("two concurrent links to one Item leave exactly one Food linked", async () => {
+  await seedLocalHousehold("owner-with-items");
+  const { db, close } = await signedInClient("owner@example.com");
+  try {
+    await seed();
+    const results = await Promise.all([
+      callMcpTool(db, "set_food_item", { foodId: "yotvata", itemId: "protein-drink" }),
+      callMcpTool(db, "set_food_item", { foodId: "other", itemId: "protein-drink" }),
+    ]);
+    assert.equal(results.filter((r) => r.isError === true).length, 1);
+    const linked = [await itemIdOf(db, "yotvata"), await itemIdOf(db, "other")].filter((v) => v === "protein-drink");
+    assert.equal(linked.length, 1);
+  } finally {
+    await close();
+  }
+});

@@ -181,7 +181,12 @@ test("collection validation: a Food with an infinite macro is rejected", async (
 });
 
 test("collection validation: a Food with an itemId is accepted, an empty or non-string one rejected", async () => {
-  await assertMemberWrite("itemId", { ...validFood, itemId: "protein-drink" }, "accept");
+  await seedHousehold(rulesTestEnv.env, alice);
+  const db = rulesTestEnv.env.authenticatedContext(alice).firestore();
+  const batch = db.batch();
+  batch.set(db.doc(`${FOODS_COLLECTION}/schnitzel`), { ...validFood, itemId: "protein-drink" });
+  batch.set(db.doc("itemFoods/protein-drink"), { foodId: "schnitzel" });
+  await assertSucceeds(batch.commit());
   await assertMemberWrite("empty itemId", { ...validFood, itemId: "" }, "reject");
   await assertMemberWrite("numeric itemId", { ...validFood, itemId: 3 }, "reject");
 });
@@ -189,10 +194,52 @@ test("collection validation: a Food with an itemId is accepted, an empty or non-
 test("update: a Member can set and clear a Food's itemId", async () => {
   await seedHousehold(rulesTestEnv.env, alice);
   await seedFood(rulesTestEnv.env, foodId("schnitzel"));
-  const ref = foodDoc(rulesTestEnv.env.authenticatedContext(alice));
+  const context = rulesTestEnv.env.authenticatedContext(alice);
+  const ref = foodDoc(context);
+  const db = context.firestore();
 
-  await assertSucceeds(ref.set({ ...validFood, itemId: "protein-drink" }));
-  await assertSucceeds(ref.set(validFood));
+  const link = db.batch();
+  link.set(ref, { ...validFood, itemId: "protein-drink" });
+  link.set(db.doc("itemFoods/protein-drink"), { foodId: "schnitzel" });
+  await assertSucceeds(link.commit());
+
+  const clear = db.batch();
+  clear.set(ref, validFood);
+  clear.delete(db.doc("itemFoods/protein-drink"));
+  await assertSucceeds(clear.commit());
+});
+
+test("itemFoods: a Food is linked only with the claim, and a held claim is not taken from a live Food", async () => {
+  await seedHousehold(rulesTestEnv.env, alice);
+  await seedFood(rulesTestEnv.env, foodId("schnitzel"));
+  await seedFood(rulesTestEnv.env, foodId("falafel"));
+  const db = rulesTestEnv.env.authenticatedContext(alice).firestore();
+  const schnitzel = db.doc(`${FOODS_COLLECTION}/schnitzel`);
+  const falafel = db.doc(`${FOODS_COLLECTION}/falafel`);
+  const claim = db.doc("itemFoods/protein-drink");
+
+  await assertFails(schnitzel.set({ ...validFood, itemId: "protein-drink" }));
+  await assertFails(claim.set({ foodId: "schnitzel" }));
+
+  const first = db.batch();
+  first.set(schnitzel, { ...validFood, itemId: "protein-drink" });
+  first.set(claim, { foodId: "schnitzel" });
+  await assertSucceeds(first.commit());
+
+  const second = db.batch();
+  second.set(falafel, { ...validFood, itemId: "protein-drink" });
+  second.set(claim, { foodId: "falafel" });
+  await assertFails(second.commit());
+  await assertFails(falafel.set({ ...validFood, itemId: "protein-drink" }));
+  await assertFails(claim.delete());
+
+  await assertSucceeds(schnitzel.set({ ...validFood, itemId: "protein-drink", name: "Renamed" }));
+
+  await assertSucceeds(schnitzel.set({ ...validFood, itemId: "protein-drink", deletedAt: serverTimestamp() }));
+  const takeOver = db.batch();
+  takeOver.set(falafel, { ...validFood, itemId: "protein-drink" });
+  takeOver.set(claim, { foodId: "falafel" });
+  await assertSucceeds(takeOver.commit());
 });
 
 test("collection validation: mlPerServing, where present, must be a positive number", async () => {
