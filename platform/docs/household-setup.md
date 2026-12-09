@@ -38,7 +38,7 @@ argument or a repo variable, never writing it into the repo itself.
    key secures deploy-on-release, so it needs both roles too.
 5. **Deploy.** This checks that the service account key from step 4 has the roles above, runs the data
    migrations `meta/platform` doesn't list as applied (`scripts/deploy/migrations/`, numbered and
-   idempotent; `001-reference-count-backfill` backfills `referenceCount` onto every existing Shop and Category; `002-item-foods-backfill` writes `itemFoods/{itemId}` for every live linked Food, logging Items with several live Foods), deploys `firestore.rules`, then writes
+   idempotent; `001-reference-count-backfill` backfills `referenceCount` onto every existing Shop and Category; `002-item-foods-backfill` writes `itemFoods/{itemId}` for every live linked Food, failing, before the rules ship, while any Item has several live Foods), deploys `firestore.rules`, then writes
    `meta/platform` with this repo's version and its `minRequiredPlatform` (the oldest platform version an app may be built against), so apps can tell what's live — in that order, so the
    migrations always finish before the rules that require `referenceCount` go live, and a failure
    never leaves `meta/platform` claiming a version whose rules aren't live. Each migration is recorded in `meta/platform`'s `appliedMigrations` as it finishes, so a
