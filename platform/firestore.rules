@@ -1093,7 +1093,9 @@ service cloud.firestore {
      * whole numbers are stored as integers, and the rules refuse to divide those.
      */
     function perServingWithin(oldData, newData, field) {
-      return math.abs(float(newData.nutrition[field]) / float(newData.servings) - float(oldData.nutrition[field]) / float(oldData.servings)) <= 0.01;
+      let newPerServing = float(newData.nutrition[field]) / float(newData.servings);
+      let oldPerServing = float(oldData.nutrition[field]) / float(oldData.servings);
+      return math.abs(newPerServing - oldPerServing) <= 0.01;
     }
 
     /**
