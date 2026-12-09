@@ -199,6 +199,14 @@ test("update: a rescaled entry's per-serving nutrition may differ by rounding on
   await assertFails(doc.update({ servings: 2, nutrition: { ...twoServings, kcal: 1302 } }));
 });
 
+test("update: a servings edit to a whole number with whole-number totals is accepted", async () => {
+  await seedHousehold(rulesTestEnv.env, alice);
+  await seedEntry(alice);
+  const doc = entryDoc(rulesTestEnv.env.authenticatedContext(alice));
+  await assertFails(doc.update({ servings: 3, nutrition: { kcal: 1951, proteinG: 90, carbsG: 210, fatG: 75 } }));
+  await assertSucceeds(doc.update({ servings: 3, nutrition: { kcal: 1950, proteinG: 90, carbsG: 210, fatG: 75 } }));
+});
+
 test("soft delete: the owner soft-deletes and restores an entry", async () => {
   await seedHousehold(rulesTestEnv.env, alice);
   await seedEntry(alice);

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Rules**: a Log Entry edit that changes `servings` to a whole number with whole-number totals is no longer refused; per-serving Nutrition is compared as floats. Redeploy `firestore.rules`.
+
 ## v0.32.0
 
 - **Schema**: a Food gains an optional `itemId`, the Item it is made from; the rules accept writing and

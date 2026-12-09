@@ -1088,9 +1088,14 @@ service cloud.firestore {
         ]);
     }
 
-    /** One Nutrition field per serving: the total divided by the entry's `servings`. */
+    /**
+     * One Nutrition field per serving: the total divided by the entry's `servings`. Operands go through `float()` because
+     * whole numbers are stored as integers, and the rules refuse to divide those.
+     */
     function perServingWithin(oldData, newData, field) {
-      return math.abs(newData.nutrition[field] / newData.servings - oldData.nutrition[field] / oldData.servings) <= 0.01;
+      let newPerServing = float(newData.nutrition[field]) / float(newData.servings);
+      let oldPerServing = float(oldData.nutrition[field]) / float(oldData.servings);
+      return math.abs(newPerServing - oldPerServing) <= 0.01;
     }
 
     /**
