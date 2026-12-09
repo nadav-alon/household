@@ -265,3 +265,24 @@ test("collection validation: mlPerServing, where present, must be a positive num
     await assertMemberWrite(`mlPerServing ${name}`, { ...validFood, mlPerServing: value }, "reject");
   }
 });
+
+test("itemFoods: an unclaimed linked Food can still be soft-deleted, and relinking needs the new Item's claim", async () => {
+  await seedHousehold(rulesTestEnv.env, alice);
+  await seedFood(rulesTestEnv.env, foodId("schnitzel"));
+  await rulesTestEnv.env.withSecurityRulesDisabled(async (context) => {
+    await context.firestore().doc(`${FOODS_COLLECTION}/schnitzel`).set({ ...validFood, itemId: "protein-drink" });
+  });
+  const db = rulesTestEnv.env.authenticatedContext(alice).firestore();
+  const schnitzel = db.doc(`${FOODS_COLLECTION}/schnitzel`);
+
+  await assertFails(schnitzel.set({ ...validFood, itemId: "oat-milk" }));
+  const relink = db.batch();
+  relink.set(schnitzel, { ...validFood, itemId: "oat-milk" });
+  relink.set(db.doc("itemFoods/oat-milk"), { foodId: "schnitzel" });
+  await assertSucceeds(relink.commit());
+
+  await rulesTestEnv.env.withSecurityRulesDisabled(async (context) => {
+    await context.firestore().doc(`${FOODS_COLLECTION}/schnitzel`).set({ ...validFood, itemId: "protein-drink" });
+  });
+  await assertSucceeds(schnitzel.set({ ...validFood, itemId: "protein-drink", deletedAt: serverTimestamp() }));
+});
