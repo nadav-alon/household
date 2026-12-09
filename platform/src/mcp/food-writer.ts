@@ -1,4 +1,4 @@
-import { addDoc, collection, deleteField, doc, getDocs, query, runTransaction, where, type Firestore } from "firebase/firestore";
+import { addDoc, collection, deleteField, doc, runTransaction, type Firestore } from "firebase/firestore";
 import { z } from "zod";
 import { isLive } from "../core/deleted-at.ts";
 import { ITEMS_COLLECTION, ITEM_FOODS_COLLECTION, itemIdSchema } from "../core/item.ts";
@@ -98,14 +98,6 @@ export type SetFoodItem = z.input<typeof setFoodItemSchema>;
 export async function setFoodItem(db: Firestore, input: SetFoodItem): Promise<FoodId> {
   const { foodId: id, itemId } = setFoodItemSchema.parse(input);
   const ref = doc(db, FOODS_COLLECTION, id);
-  if (itemId !== undefined) {
-    // Covers Foods that hold no claim; this read is not atomic.
-    const linked = await getDocs(query(collection(db, FOODS_COLLECTION), where("itemId", "==", itemId)));
-    const other = linked.docs.find((d) => d.id !== id && isLive(d.data()));
-    if (other !== undefined) {
-      throw new Error(`Item ${JSON.stringify(itemId)} already has the Food ${JSON.stringify(other.id)}; see list_foods.`);
-    }
-  }
   await runTransaction(db, async (transaction) => {
     const data = (await transaction.get(ref)).data();
     if (data === undefined || !isLive(data)) {

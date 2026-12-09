@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Rules**: every live linked Food must hold its `itemFoods` claim; the exemption for Foods linked before claims existed is gone (#573). Deploy runs the new `002-item-foods-backfill` migration first, which writes the missing claims and logs Items with several live Foods (it leaves those unclaimed; resolve them, then redeploy). `set_food_item` drops its non-atomic pre-check.
+
 ## v0.32.1
 
 - **Rules**: a Log Entry edit that changes `servings` to a whole number with whole-number totals is no longer refused; per-serving Nutrition is compared as floats. Redeploy `firestore.rules`.
