@@ -135,7 +135,7 @@ A dish or product the Household has saved for the nutrition app that is not a Re
 `foods/{id}` shared by every Member: a name, optionally where it is eaten or bought (`place`), the
 Nutrition of one serving (`perServing`) with an optional label for it (`servingLabel`, "1 plate"), and
 `estimated` when the numbers are a guess rather than a label or source, optionally `itemId`, the
-Item it is made from (at most one live Food per Item, held by the claim `itemFoods/{itemId}` written with the link; the link is ignored once the Item is soft-deleted),
+Item it is made from (at most one live Food per Item, held by the claim `itemFoods/{itemId}` written with the link; every live linked Food holds its claim, enforced by the rules),
 and `mlPerServing`, the volume in ml of one serving when it is a drink (positive; absent means it is not
 one). Soft-deletable and never
 hard-deleted.

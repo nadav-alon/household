@@ -1056,11 +1056,6 @@ service cloud.firestore {
           && getAfter(/databases/$(database)/documents/itemFoods/$(data.itemId)).data.foodId == foodId);
     }
 
-    /** A live Food that keeps its `itemId` is not re-checked against the claim. */
-    function foodKeepsItsLink(oldData, newData) {
-      return !isDeleted(oldData) && oldData.get('itemId', null) == newData.get('itemId', null);
-    }
-
     match /foods/{foodId} {
       allow read: if isMember();
       allow create: if isMember()
@@ -1070,8 +1065,7 @@ service cloud.firestore {
       allow update: if isMember()
         && isValidFood(request.resource.data)
         && deletedAtUpdateValid(resource.data, request.resource.data)
-        && (foodKeepsItsLink(resource.data, request.resource.data)
-          || foodHoldsItsItem(foodId, request.resource.data));
+        && foodHoldsItsItem(foodId, request.resource.data);
       allow delete: if false;
     }
 
