@@ -9,6 +9,7 @@
   padding-block: 0;
   padding-inline-start: var(--shell-top-bar-padding-start);
   padding-inline-end: var(--md-sys-spacing-4);
+  --shell-top-bar-end: var(--md-sys-spacing-4);
   background: var(--md-sys-color-surface);
   color: var(--md-sys-color-on-surface);
 }
@@ -31,6 +32,7 @@
 
 .shell-top-bar:has(.shell-top-bar__actions:not(:empty)) {
   padding-inline-end: var(--md-sys-spacing-1);
+  --shell-top-bar-end: var(--md-sys-spacing-1);
 }
 
 .shell-top-bar__title {
@@ -66,9 +68,22 @@
 @media (min-width: 840px) {
   .shell-top-bar {
     padding-inline-end: var(--md-sys-spacing-6);
+    --shell-top-bar-end: var(--md-sys-spacing-6);
   }
 
   .shell-top-bar:has(.shell-top-bar__actions:not(:empty)) {
     padding-inline-end: var(--md-sys-spacing-3);
+    --shell-top-bar-end: var(--md-sys-spacing-3);
   }
+}
+
+/* `contentWidth`: the bar's background still spans the window, but its content is held to the content column (--shell-content-width, centred) by padding each end in by the space beside the column. --shell-top-bar-end mirrors each rule's end padding so the gutter adds to it. */
+.shell-top-bar[data-content-width] {
+  --shell-top-bar-gutter: max(0px, (100% - var(--shell-content-width)) / 2);
+  padding-inline-start: calc(var(--shell-top-bar-padding-start) + var(--shell-top-bar-gutter));
+  padding-inline-end: calc(var(--shell-top-bar-end) + var(--shell-top-bar-gutter));
+}
+
+.shell-top-bar[data-content-width]:has(.shell-top-bar__navigation:not(:empty)) {
+  padding-inline-start: calc(var(--shell-top-bar-padding-start-with-navigation) + var(--shell-top-bar-gutter));
 }

@@ -201,3 +201,29 @@ describe('TopAppBar on scroll', () => {
     expect(declaration(css, scrolled, 'box-shadow') ?? 'none').toBe('none')
   })
 })
+
+describe('TopAppBar contentWidth', () => {
+  const bar = '.shell-top-bar[data-content-width]'
+
+  it('spans the window by default', () => {
+    render(<TopAppBar title="Items" />)
+    expect(screen.getByRole('banner')).not.toHaveAttribute('data-content-width')
+  })
+
+  it('marks the bar when asked to follow the content column', () => {
+    render(<TopAppBar title="Items" contentWidth />)
+    expect(screen.getByRole('banner')).toHaveAttribute('data-content-width')
+  })
+
+  it('pads each end in by the space beside a centred content column, the background still spanning the window', () => {
+    expect(declaration(css, bar, '--shell-top-bar-gutter')).toBe('max(0px, (100% - var(--shell-content-width)) / 2)')
+    expect(declaration(css, bar, 'padding-inline-start')).toBe(
+      'calc(var(--shell-top-bar-padding-start) + var(--shell-top-bar-gutter))',
+    )
+    expect(declaration(css, `${bar}:has(.shell-top-bar__navigation:not(:empty))`, 'padding-inline-start')).toBe(
+      'calc(var(--shell-top-bar-padding-start-with-navigation) + var(--shell-top-bar-gutter))',
+    )
+    expect(declaration(css, bar, 'padding-inline-end')).toBe('calc(var(--shell-top-bar-end) + var(--shell-top-bar-gutter))')
+    expect(declaration(css, bar, 'background')).toBeUndefined()
+  })
+})
