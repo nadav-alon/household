@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { act, fireEvent, render, screen, within } from '@testing-library/preact'
 import { TopAppBar, TopAppBarActions, TopAppBarBack, TopAppBarNavigation } from './TopAppBar.tsx'
-import { declaration, read, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
+import { declaration, mediaBlock, outsideMediaBlock, read, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
 const css = 'src/shell/TopAppBar.css'
 
@@ -79,17 +79,37 @@ describe('TopAppBar padding', () => {
   })
 
   it('starts the title 16dp from the start edge, and the navigation slot 4dp from it when the slot has content', () => {
-    expect(declaration(css, '.shell-top-bar', 'padding-inline-start')).toBe('var(--shell-top-bar-padding-start)')
-    expect(declaration(css, withNavigation, 'padding-inline-start')).toBe(
+    expect(declaration(css, '.shell-top-bar', 'padding-inline-start')).toContain('var(--shell-top-bar-padding-start)')
+    expect(declaration(css, withNavigation, 'padding-inline-start')).toContain(
       'var(--shell-top-bar-padding-start-with-navigation)',
     )
     expect(read('src/ui/tokens.css')).toContain('--shell-top-bar-padding-start: var(--md-sys-spacing-4);')
     expect(read('src/ui/tokens.css')).toContain('--shell-top-bar-padding-start-with-navigation: var(--md-sys-spacing-1);')
   })
 
-  it('ends 16dp from the end edge, and the actions slot 4dp from it when the slot has content', () => {
-    expect(declaration(css, '.shell-top-bar', 'padding-inline-end')).toBe('var(--md-sys-spacing-4)')
-    expect(declaration(css, withActions, 'padding-inline-end')).toBe('var(--md-sys-spacing-1)')
+  it('ends 16dp from the end edge below 840px, and the actions slot 4dp from it when the slot has content', () => {
+    const base = outsideMediaBlock(css, '(min-width: 840px)')
+    expect(base).toMatch(/\.shell-top-bar\s*{[^}]*--shell-top-bar-padding-end:\s*var\(--md-sys-spacing-4\)/)
+    expect(base).toMatch(/__actions:not\(:empty\)\)\s*{[^}]*--shell-top-bar-padding-end:\s*var\(--md-sys-spacing-1\)/)
+  })
+})
+
+describe('TopAppBar margins in the expanded window class', () => {
+  const expanded = '(min-width: 840px)'
+
+  it('moves the start inset to 24dp from 840px, the navigation slot 12dp in so its icon sits on the margin', () => {
+    const tokens = mediaBlock('src/ui/tokens.css', expanded)
+    expect(tokens).toContain('--shell-top-bar-padding-start: var(--md-sys-spacing-6);')
+    expect(tokens).toContain('--shell-top-bar-padding-start-with-navigation: var(--md-sys-spacing-3);')
+    expect(outsideMediaBlock('src/ui/tokens.css', expanded)).toContain(
+      '--shell-top-bar-padding-start: var(--md-sys-spacing-4);',
+    )
+  })
+
+  it('ends 24dp from the end edge from 840px, the actions slot 12dp in', () => {
+    const block = mediaBlock(css, expanded)
+    expect(block).toMatch(/\.shell-top-bar\s*{[^}]*--shell-top-bar-padding-end:\s*var\(--md-sys-spacing-6\)/)
+    expect(block).toMatch(/__actions:not\(:empty\)\)\s*{[^}]*--shell-top-bar-padding-end:\s*var\(--md-sys-spacing-3\)/)
   })
 })
 
@@ -179,5 +199,69 @@ describe('TopAppBar on scroll', () => {
   it('casts no shadow in either state', () => {
     expect(declaration(css, '.shell-top-bar', 'box-shadow') ?? 'none').toBe('none')
     expect(declaration(css, scrolled, 'box-shadow') ?? 'none').toBe('none')
+  })
+})
+
+describe('TopAppBar contentWidth', () => {
+  const bar = '.shell-top-bar[data-content-width]'
+
+  it('spans the window by default', () => {
+    render(<TopAppBar title="Items" />)
+    expect(screen.getByRole('banner')).not.toHaveAttribute('data-content-width')
+  })
+
+  it('marks the bar when asked to follow the content column', () => {
+    render(<TopAppBar title="Items" contentWidth />)
+    expect(screen.getByRole('banner')).toHaveAttribute('data-content-width')
+  })
+
+  it('writes each end padding once, so a rule that sets the end padding cannot leave contentWidth behind', () => {
+    expect(declaration(css, '.shell-top-bar', 'padding-inline-end')).toBe(
+      'max(var(--shell-top-bar-padding-end), var(--shell-top-bar-column-inset, 0px))',
+    )
+    expect(declaration(css, '.shell-top-bar', 'padding-inline-start')).toBe(
+      'max(var(--shell-top-bar-padding-start), var(--shell-top-bar-column-inset, 0px))',
+    )
+    expect(declaration(css, '.shell-top-bar:has(.shell-top-bar__navigation:not(:empty))', 'padding-inline-start')).toBe(
+      'max(var(--shell-top-bar-padding-start-with-navigation), var(--shell-top-bar-column-inset, 0px))',
+    )
+    expect(read(css).match(/padding-inline-end:/g)).toHaveLength(1)
+    expect(declaration(css, bar, 'background')).toBeUndefined()
+  })
+
+  describe('at 1280px', () => {
+    const tokens = read('src/ui/tokens.css') + mediaBlock('src/ui/tokens.css', '(min-width: 840px)')
+    const px = (expression: string, overrides: Record<string, string> = {}): number => {
+      let text = expression
+      for (let i = 0; i < 20 && text.includes('var('); i++) {
+        text = text.replace(/var\((--[\w-]+)(?:,\s*[^)]*)?\)/g, (_, name: string) => {
+          if (name in overrides) return overrides[name]!
+          const match = [...tokens.matchAll(new RegExp(`${name}:\\s*([^;]+);`, 'g'))].at(-1)
+          if (!match) throw new Error(`no token ${name}`)
+          return match[1]!.replace(/\s+/g, ' ')
+        })
+      }
+      const numeric = text.replace(/(-?[\d.]+)rem/g, (_, n: string) => `(${Number(n) * 16})`).replace(/([\d.]+)px/g, '$1')
+      return Function(`const calc = (x) => x; const max = Math.max; return (${numeric})`)() as number
+    }
+
+    it('puts the title and the last action on the column content, 16dp inside the column, not the bar margin', () => {
+      const viewport = 1280
+      const inset = declaration(css, bar, '--shell-top-bar-column-inset')!.replaceAll('100%', String(viewport))
+      const columnStart = (viewport - px('var(--shell-content-width)')) / 2
+      const columnEnd = columnStart + px('var(--shell-content-width)')
+      const overrides = { '--shell-top-bar-column-inset': String(px(inset)) }
+      expect(px('var(--shell-top-bar-padding-start)')).toBe(24)
+      expect(px(declaration(css, '.shell-top-bar', 'padding-inline-start')!, overrides)).toBe(columnStart + 16)
+      expect(viewport - px(declaration(css, '.shell-top-bar', 'padding-inline-end')!, { ...overrides, '--shell-top-bar-padding-end': '12' })).toBe(
+        columnEnd - 16,
+      )
+    })
+
+    it('keeps the bar margin where the window is narrower than the column', () => {
+      const inset = declaration(css, bar, '--shell-top-bar-column-inset')!.replaceAll('100%', '600')
+      const overrides = { '--shell-top-bar-column-inset': String(px(inset)) }
+      expect(px(declaration(css, '.shell-top-bar', 'padding-inline-start')!, overrides)).toBe(24)
+    })
   })
 })

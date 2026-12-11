@@ -7,8 +7,10 @@
   gap: var(--md-sys-spacing-2);
   min-height: var(--shell-top-bar-height);
   padding-block: 0;
-  padding-inline-start: var(--shell-top-bar-padding-start);
-  padding-inline-end: var(--md-sys-spacing-4);
+  --shell-top-bar-padding-end: var(--md-sys-spacing-4);
+  /* `contentWidth` sets --shell-top-bar-column-inset; without it, 0px leaves the padding as it is. */
+  padding-inline-start: max(var(--shell-top-bar-padding-start), var(--shell-top-bar-column-inset, 0px));
+  padding-inline-end: max(var(--shell-top-bar-padding-end), var(--shell-top-bar-column-inset, 0px));
   background: var(--md-sys-color-surface);
   color: var(--md-sys-color-on-surface);
 }
@@ -18,7 +20,7 @@
 }
 
 .shell-top-bar:has(.shell-top-bar__navigation:not(:empty)) {
-  padding-inline-start: var(--shell-top-bar-padding-start-with-navigation);
+  padding-inline-start: max(var(--shell-top-bar-padding-start-with-navigation), var(--shell-top-bar-column-inset, 0px));
 }
 
 /* With a navigation button the title sits past it: the bar's padding, the button and the bar's gap. */
@@ -30,7 +32,7 @@
 }
 
 .shell-top-bar:has(.shell-top-bar__actions:not(:empty)) {
-  padding-inline-end: var(--md-sys-spacing-1);
+  --shell-top-bar-padding-end: var(--md-sys-spacing-1);
 }
 
 .shell-top-bar__title {
@@ -60,4 +62,20 @@
 /* The arrow points toward the start edge, so it flips under rtl. A data attribute, since IconButton takes no class. */
 .shell-top-bar__navigation [data-top-bar-back]:dir(rtl) svg {
   transform: scaleX(-1);
+}
+
+/* The end margin follows the start one in the expanded window class; an actions slot with content sits 12dp in so its icon is on the 24dp margin. */
+@media (min-width: 840px) {
+  .shell-top-bar {
+    --shell-top-bar-padding-end: var(--md-sys-spacing-6);
+  }
+
+  .shell-top-bar:has(.shell-top-bar__actions:not(:empty)) {
+    --shell-top-bar-padding-end: var(--md-sys-spacing-3);
+  }
+}
+
+/* `contentWidth`: the bar's background still spans the window, but its content is held to the centred content column (--shell-content-width). Each end is padded in to where the column's content begins: the space beside the column plus the column's own 16dp of padding, so the title and actions line up with the content (and the FAB), whatever the bar's margin. Where the bar's own padding is larger, that wins. */
+.shell-top-bar[data-content-width] {
+  --shell-top-bar-column-inset: calc((100% - var(--shell-content-width)) / 2 + var(--md-sys-spacing-4));
 }
