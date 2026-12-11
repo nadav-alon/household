@@ -61,3 +61,14 @@
 .shell-top-bar__navigation [data-top-bar-back]:dir(rtl) svg {
   transform: scaleX(-1);
 }
+
+/* The end margin follows the start one in the expanded window class; an actions slot with content sits 12dp in so its icon is on the 24dp margin. */
+@media (min-width: 840px) {
+  .shell-top-bar {
+    padding-inline-end: var(--md-sys-spacing-6);
+  }
+
+  .shell-top-bar:has(.shell-top-bar__actions:not(:empty)) {
+    padding-inline-end: var(--md-sys-spacing-3);
+  }
+}

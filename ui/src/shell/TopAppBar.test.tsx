@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { act, fireEvent, render, screen, within } from '@testing-library/preact'
 import { TopAppBar, TopAppBarActions, TopAppBarBack, TopAppBarNavigation } from './TopAppBar.tsx'
-import { declaration, read, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
+import { declaration, mediaBlock, outsideMediaBlock, read, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
 const css = 'src/shell/TopAppBar.css'
 
@@ -87,9 +87,29 @@ describe('TopAppBar padding', () => {
     expect(read('src/ui/tokens.css')).toContain('--shell-top-bar-padding-start-with-navigation: var(--md-sys-spacing-1);')
   })
 
-  it('ends 16dp from the end edge, and the actions slot 4dp from it when the slot has content', () => {
-    expect(declaration(css, '.shell-top-bar', 'padding-inline-end')).toBe('var(--md-sys-spacing-4)')
-    expect(declaration(css, withActions, 'padding-inline-end')).toBe('var(--md-sys-spacing-1)')
+  it('ends 16dp from the end edge below 840px, and the actions slot 4dp from it when the slot has content', () => {
+    const base = outsideMediaBlock(css, '(min-width: 840px)')
+    expect(base).toMatch(/\.shell-top-bar\s*{[^}]*padding-inline-end:\s*var\(--md-sys-spacing-4\)/)
+    expect(base).toMatch(/__actions:not\(:empty\)\)\s*{[^}]*padding-inline-end:\s*var\(--md-sys-spacing-1\)/)
+  })
+})
+
+describe('TopAppBar margins in the expanded window class', () => {
+  const expanded = '(min-width: 840px)'
+
+  it('moves the start inset to 24dp from 840px, the navigation slot 12dp in so its icon sits on the margin', () => {
+    const tokens = mediaBlock('src/ui/tokens.css', expanded)
+    expect(tokens).toContain('--shell-top-bar-padding-start: var(--md-sys-spacing-6);')
+    expect(tokens).toContain('--shell-top-bar-padding-start-with-navigation: var(--md-sys-spacing-3);')
+    expect(outsideMediaBlock('src/ui/tokens.css', expanded)).toContain(
+      '--shell-top-bar-padding-start: var(--md-sys-spacing-4);',
+    )
+  })
+
+  it('ends 24dp from the end edge from 840px, the actions slot 12dp in', () => {
+    const block = mediaBlock(css, expanded)
+    expect(block).toMatch(/\.shell-top-bar\s*{[^}]*padding-inline-end:\s*var\(--md-sys-spacing-6\)/)
+    expect(block).toMatch(/__actions:not\(:empty\)\)\s*{[^}]*padding-inline-end:\s*var\(--md-sys-spacing-3\)/)
   })
 })
 

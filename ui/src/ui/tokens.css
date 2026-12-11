@@ -115,3 +115,11 @@
     --shell-bottom-clearance: env(safe-area-inset-bottom, 0px);
   }
 }
+
+/* The expanded window class (840px and up) uses 24dp margins; the navigation button sits 12dp in so its icon is on the margin. */
+@media (min-width: 840px) {
+  :root {
+    --shell-top-bar-padding-start: var(--md-sys-spacing-6);
+    --shell-top-bar-padding-start-with-navigation: var(--md-sys-spacing-3);
+  }
+}
