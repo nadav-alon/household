@@ -13,7 +13,7 @@ export interface TopAppBarProps {
   title: string
   /** The screen; anything in it can put controls in the bar with `TopAppBarActions` and `TopAppBarNavigation`. */
   children?: ComponentChildren
-  /** Holds the bar’s content to the content column (`--shell-content-width`), centred, instead of spanning the window; the bar’s background still spans it. */
+  /** Holds the bar’s content to the content column (`--shell-content-width`), centred, instead of spanning the window; the bar’s background still spans it. Only a centred column is supported: a start-aligned one (`shell-content-start`) is not followed. */
   contentWidth?: boolean
 }
 /** The screen's title between a leading navigation slot and a trailing slot for the current screen's actions, and the screen below it. */
@@ -24,7 +24,9 @@ export function TopAppBar({ title, children, contentWidth = false }: TopAppBarPr
   return (
     <ActionsSlot.Provider value={actionsSlot}>
       <NavigationSlot.Provider value={navigationSlot}>
-        <header class="shell-top-bar" data-scrolled={scrolled ? '' : undefined}
+        <header
+          class="shell-top-bar"
+          data-scrolled={scrolled ? '' : undefined}
           data-content-width={contentWidth ? '' : undefined}
         >
           <div class="shell-top-bar__navigation" ref={setNavigationSlot} />
