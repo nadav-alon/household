@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `ui/SegmentedButton` icon-only segments are 48dp wide (were 44dp), so the three-segment control is 144dp wide (was 130dp) and each segment meets the 48dp touch-target width. Height is unchanged at 40dp with a 48dp target. Apps change nothing.
+
 ## 0.35.0
 
 - New `scan/ScanEntry`, the barcode scanner moved out of home-catalogue: `<ScanEntry onScan={(barcode) => …} />` puts a "Scan barcode" icon in the top app bar (inside `shell/TopAppBar`), opens a full-screen camera dialog from it, and calls `onScan` once with the `Barcode` read from the camera or typed in; a refused or unavailable camera shows a `role="alert"` line. The icon is absent where the browser has no `BarcodeDetector`. The parts are exported too: `scan/ScanButton`, `scan/ScannerDialog` (with `scan/ScannerDialog.css`), and `scan/barcode` (`Barcode`, `isBarcode`, `barcode`: a GTIN of 8, 12, 13 or 14 digits). Nothing in it knows the Catalogue. Apps change nothing until they adopt it.

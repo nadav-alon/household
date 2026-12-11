@@ -176,10 +176,10 @@ describe('SegmentedButton icon-only size', () => {
   const iconOption = `.ui-segmented--icon-only ${option}`
 
   it('is 48dp wide and 40dp tall with a 48dp target', () => {
-    expect(declaration(stylesheet, iconOption, 'width')).toBe('3rem')
+    // Three boxes of 3rem + 2px/3, overlapping by the 1px margin twice, make 144dp; each segment is 48dp wide past the overlap.
+    expect(declaration(stylesheet, iconOption, 'width')).toBe('calc(3rem + 2px / 3)')
+    expect(declaration(stylesheet, `${option} + ${option}`, 'margin-inline-start')).toBe('-1px')
     expect(declaration(stylesheet, iconOption, 'padding')).toBe('0')
-    expect(declaration(stylesheet, `${iconOption}::after`, 'inset-inline')).toBe('min(0px, (100% - 3rem) / 2)')
-    expect(declaration(stylesheet, `${iconOption}::after`, 'width')).toBe('auto')
     expect(declaration(stylesheet, option, 'height')).toBe('2.5rem')
     expect(declaration(stylesheet, iconOption, 'height')).toBeUndefined()
   })
