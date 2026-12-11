@@ -26,7 +26,7 @@ interface SegmentedButtonBaseProps<Value extends string> {
 export type SegmentedButtonProps<Value extends string> =
   | (SegmentedButtonBaseProps<Value> & { iconOnly?: false; options: readonly SegmentedOption<Value>[] })
   | (SegmentedButtonBaseProps<Value> & {
-      /** Shows each option's icon alone, 44dp wide, so the group fits a one-line row. */
+      /** Shows each option's icon alone, 48dp wide (the control 144dp), so the group fits a one-line row. */
       iconOnly: true
       options: readonly IconSegmentedOption<Value>[]
     })

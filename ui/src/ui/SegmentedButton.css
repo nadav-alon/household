@@ -72,12 +72,7 @@
 
 .ui-segmented--icon-only .ui-segmented__option {
   flex: none;
-  width: 2.75rem;
+  /* Three 48dp-wide segments overlapping by the 1px borders make a 144dp control: 3 × (3rem + 2px / 3) − 2px. */
+  width: calc(3rem + 2px / 3);
   padding: 0;
-}
-
-.ui-segmented--icon-only .ui-segmented__option::after {
-  /* As in Button.css: the insets leave an auto width of max(100%, 3rem), centred under any direction. */
-  inset-inline: min(0px, (100% - 3rem) / 2);
-  width: auto;
 }
