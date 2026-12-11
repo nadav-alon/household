@@ -2,6 +2,7 @@
   display: inline-flex;
   /* Centres the 3rem close button on the 2rem chip: its overflow splits evenly above and below. */
   align-items: center;
+  box-sizing: border-box;
   height: 2rem;
   padding-inline: var(--md-sys-spacing-3) 0;
   border: 1px solid var(--md-sys-color-outline);

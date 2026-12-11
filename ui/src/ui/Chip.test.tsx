@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/preact'
 import { Chip } from './Chip.tsx'
-import { read, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
+import { declaration, read, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
 describe('Chip', () => {
   it('shows its label beside a close button named by dismissLabel', () => {
@@ -28,6 +28,13 @@ describe('Chip', () => {
 
   it('centres its close button by aligning items on the chip', () => {
     expect(read('src/ui/Chip.css')).toMatch(/\.ui-chip\s*\{[^}]*align-items:\s*center/)
+  })
+})
+
+describe('Chip height', () => {
+  it('is 32dp including its border', () => {
+    expect(declaration('src/ui/Chip.css', '.ui-chip', 'height')).toBe('2rem')
+    expect(declaration('src/ui/Chip.css', '.ui-chip', 'box-sizing')).toBe('border-box')
   })
 })
 

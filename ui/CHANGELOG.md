@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `ui/Chip` is 32dp tall, border included (was 34dp: the 1px outline was added to the 32dp height). Apps change nothing.
 - `ui/SegmentedButton` icon-only segments are 48dp wide (were 44dp), so the three-segment control is 144dp wide (was 130dp) and each segment meets the 48dp touch-target width. Height is unchanged at 40dp with a 48dp target. Apps change nothing.
 - `shell/TopAppBar` takes an opt-in `contentWidth`: `<TopAppBar title="Items" contentWidth />` holds the bar's content (title, navigation and actions) to the centred content column (`--shell-content-width`), 16dp inside it so it lines up with the column's content, while the bar's background still spans the window. Only a centred column is followed, not a `shell-content-start` one. Without it the bar is unchanged.
 - From 840px (the expanded window class) the top app bar uses 24dp margins instead of 16dp: the title starts 24dp in, the navigation button 12dp in so its icon sits on the margin, and the actions 12dp from the end. `--shell-title-start` and `--shell-column-start` move with it, so a `shell-content-start` column and `ui/Fab` follow 8dp further in from 840px. Below 840px nothing changes.
