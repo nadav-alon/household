@@ -175,8 +175,8 @@ describe('SegmentedButton icon-only', () => {
 describe('SegmentedButton icon-only size', () => {
   const iconOption = `.ui-segmented--icon-only ${option}`
 
-  it('is 44dp wide and 40dp tall with a 48dp target', () => {
-    expect(declaration(stylesheet, iconOption, 'width')).toBe('2.75rem')
+  it('is 48dp wide and 40dp tall with a 48dp target', () => {
+    expect(declaration(stylesheet, iconOption, 'width')).toBe('3rem')
     expect(declaration(stylesheet, iconOption, 'padding')).toBe('0')
     expect(declaration(stylesheet, `${iconOption}::after`, 'inset-inline')).toBe('min(0px, (100% - 3rem) / 2)')
     expect(declaration(stylesheet, `${iconOption}::after`, 'width')).toBe('auto')
