@@ -90,14 +90,15 @@ describe('Fab', () => {
   })
 
   describe('at 1280px with the 80dp rail', () => {
-    const tokens = read('src/ui/tokens.css')
+    // 1280px is in the expanded window class, whose overrides come last and win.
+    const tokens = read('src/ui/tokens.css') + mediaBlock('src/ui/tokens.css', '(min-width: 840px)')
     const px = (expression: string, overrides: Record<string, string> = {}): number => {
       const percent = overrides['100%'] ?? '100'
       let text = expression.replace(/100%/g, percent)
       for (let i = 0; i < 20 && text.includes('var('); i++) {
         text = text.replace(/var\((--[\w-]+)\)/g, (_, name: string) => {
           if (name in overrides) return overrides[name]
-          const match = tokens.match(new RegExp(`${name}:\\s*([^;]+);`))
+          const match = [...tokens.matchAll(new RegExp(`${name}:\\s*([^;]+);`, 'g'))].at(-1)
           if (!match) throw new Error(`no token ${name}`)
           return match[1].replace(/\s+/g, ' ')
         })
@@ -119,7 +120,7 @@ describe('Fab', () => {
       const contentStart = columnStart + 16
       const contentEnd = columnStart + columnWidth - 16
       const inset = Math.max(16, px(distance('\\.shell-content-start \\.ui-fab'), overrides) + 16)
-      expect(titleStart).toBe(96)
+      expect(titleStart).toBe(104)
       expect(contentStart).toBe(titleStart)
       expect(viewport - inset).toBe(contentEnd)
     })
