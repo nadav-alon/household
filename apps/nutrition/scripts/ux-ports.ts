@@ -28,8 +28,8 @@ export const PORT_VARIABLES = {
   hub: 'DATA_PLATFORM_HUB_PORT',
 } as const satisfies Record<keyof UxPorts, string>
 
-/** The ports the kit uses when nothing else holds them. */
-const DEFAULT_PORTS = { auth: port(9099), firestore: port(8090), hub: port(4400) } as const satisfies UxPorts
+/** The ports this app's `firebase.json` gives the emulators, taken when nothing else holds them. */
+export const DEFAULT_PORTS = { auth: port(9499), firestore: port(8490), hub: port(4800) } as const satisfies UxPorts
 
 /** Asks the OS for a port nothing listens on. */
 export function freePort(): Promise<Port> {

@@ -9,11 +9,11 @@ type PortVariable = (typeof PORT_VARIABLES)[number]
 /** The emulator ports one `npm run ux` run uses, named as the kit's environment variables. */
 export type UxPorts = Record<PortVariable, Port>
 
-/** The kit's own defaults, which a run takes when they are free so an uncontended run keeps the well-known ports. */
-const PREFERRED: UxPorts = {
-  DATA_PLATFORM_AUTH_PORT: port(9099),
-  DATA_PLATFORM_FIRESTORE_PORT: port(8090),
-  DATA_PLATFORM_HUB_PORT: port(4400),
+/** This app's `firebase.json` ports, which a run takes when they are free so an uncontended run keeps the well-known ports. */
+export const PREFERRED: UxPorts = {
+  DATA_PLATFORM_AUTH_PORT: port(9299),
+  DATA_PLATFORM_FIRESTORE_PORT: port(8290),
+  DATA_PLATFORM_HUB_PORT: port(4600),
 }
 
 /**

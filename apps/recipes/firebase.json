@@ -3,8 +3,14 @@
     "rules": "firestore.rules"
   },
   "emulators": {
+    "auth": {
+      "port": 9399
+    },
     "firestore": {
-      "port": 8090
+      "port": 8390
+    },
+    "hub": {
+      "port": 4700
     }
   }
 }
