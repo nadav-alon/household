@@ -46,7 +46,7 @@
     inset-inline-end: max(var(--shell-column-padding), calc(var(--ui-fab-column-end-distance) + var(--shell-column-padding)));
   }
 
-  /* An app that starts its content column 16dp before the top app bar's title (--shell-column-start) puts `shell-content-start` on an ancestor of the FAB; the column then ends one content width past that start. Below 600px nothing changes. */
+  /* An app that starts its content column one column padding before the top app bar's title (--shell-column-start) puts `shell-content-start` on an ancestor of the FAB; the column then ends one content width past that start. Below 600px nothing changes. */
   .shell-content-start .ui-fab {
     --ui-fab-column-end-distance: calc(100% - var(--shell-column-start) - var(--shell-content-width));
   }
