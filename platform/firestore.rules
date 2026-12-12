@@ -1,0 +1,1156 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** Whether the signed-in caller is `uid` themselves. */
+    function isSelf(uid) {
+      return isSignedIn() && uid == request.auth.uid;
+    }
+
+    /** A Household's gate: signed in, and recorded as `members/{uid}`. */
+    function isMember() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/members/$(request.auth.uid));
+    }
+
+    /**
+     * First-claim: while `meta/household` doesn't exist, a signed-in user may create it as
+     * long as the same batch also creates their own `members/{uid}` doc — see
+     * `claimsOwnMembership()`. `allow create` alone already restricts this to a Household
+     * that doesn't yet exist.
+     */
+    function claimsHousehold() {
+      return isSignedIn()
+        && request.resource.data.owner == request.auth.uid
+        && existsAfter(/databases/$(database)/documents/members/$(request.auth.uid));
+    }
+
+    /**
+     * The other half of first-claim: `uid`'s own doc, recording their verified token email,
+     * batched with `claimsHousehold()`.
+     */
+    function claimsOwnMembership(uid) {
+      return isSelf(uid)
+        && hasVerifiedEmail()
+        && recordsOwnEmail()
+        && !exists(/databases/$(database)/documents/meta/household)
+        && existsAfter(/databases/$(database)/documents/meta/household)
+        && getAfter(/databases/$(database)/documents/meta/household).data.owner == request.auth.uid;
+    }
+
+    /** Whether `uid` is recorded as the Household's owner in `meta/household`. */
+    function isRecordedOwner(uid) {
+      return get(/databases/$(database)/documents/meta/household).data.owner == uid;
+    }
+
+    /** The Member who claimed the Household; same data access as any Member. */
+    function isOwner() {
+      return isMember() && isRecordedOwner(request.auth.uid);
+    }
+
+    function isNonEmptyString(value) {
+      return value is string && value.size() > 0;
+    }
+
+    function isState(value) {
+      return value in ['enough', 'running low', 'out'];
+    }
+
+    /** Matches `barcodeSchema`: a GTIN, digits only, length 8, 12, 13 or 14. */
+    function isBarcode(value) {
+      return value is string && value.matches('^([0-9]{8}|[0-9]{12}|[0-9]{13}|[0-9]{14})$');
+    }
+
+    /** Matches `z.array(barcodeSchema)`. Only the first element is checked: rules can't loop over a list. */
+    function isValidBarcodes(value) {
+      return value is list && (value.size() == 0 || isBarcode(value[0]));
+    }
+
+    /** Matches `deletedAtSchema`: absent, or a timestamp. A `null` is neither, so it never gets through. */
+    function isValidDeletedAt(data) {
+      return !('deletedAt' in data) || data.deletedAt is timestamp;
+    }
+
+    /** When `data` was soft-deleted, or `null` while it is live (no `deletedAt`). */
+    function deletedAtOf(data) {
+      return ('deletedAt' in data) ? data.deletedAt : null;
+    }
+
+    /**
+     * Soft delete (`deletedAt`) is the only way an app deletes, so items, catalogueItems, categories,
+     * shops, tags, aisles, stores, recipes, foods, nutritionLogs/{uid}/entries and waterLogs/{uid}/entries all `allow delete: if false`; the console's admin access can still hard delete.
+     */
+    function isDeleted(data) {
+      return deletedAtOf(data) != null;
+    }
+
+    /**
+     * A doc is created live: a soft delete is an update, so the counts a live doc holds are
+     * released by one write that can be checked against them.
+     */
+    function isCreatedLive(data) {
+      return !isDeleted(data);
+    }
+
+    /**
+     * An update leaves `deletedAt` as it was, or clears it (a restore), or, on a live doc, sets
+     * it to the server's own commit time. A doc that stays soft-deleted keeps its original time.
+     */
+    function deletedAtUpdateValid(oldData, newData) {
+      return deletedAtOf(oldData) == deletedAtOf(newData)
+        || !isDeleted(newData)
+        || (isSoftDeleting(oldData, newData) && newData.deletedAt == request.time);
+    }
+
+    /** Whether an update sets `deletedAt` on a live doc. */
+    function isSoftDeleting(oldData, newData) {
+      return !isDeleted(oldData) && isDeleted(newData);
+    }
+
+    /** Whether an update clears `deletedAt` on a soft-deleted doc. */
+    function isRestoring(oldData, newData) {
+      return isDeleted(oldData) && !isDeleted(newData);
+    }
+
+    /** Matches `itemSchema`: extra fields tolerate additive evolution. */
+    function isValidItem(data) {
+      return isNonEmptyString(data.name)
+        && isState(data.state)
+        && isValidDeletedAt(data)
+        && (!('brandNote' in data) || data.brandNote is string)
+        && (!('barcodes' in data) || isValidBarcodes(data.barcodes));
+    }
+
+    /** Matches `stateHistoryEntrySchema`; `at` must be the server's own commit time. */
+    function isValidStateHistoryEntry(data) {
+      return isState(data.state) && data.at == request.time;
+    }
+
+    function isNecessity(value) {
+      return value in ['essential', 'important', 'optional'];
+    }
+
+    /** How many other documents reference this one; never negative. */
+    function isReferenceCount(value) {
+      return value is int && value >= 0;
+    }
+
+    function shopPath(id) {
+      return /databases/$(database)/documents/shops/$(id);
+    }
+
+    function categoryPath(id) {
+      return /databases/$(database)/documents/categories/$(id);
+    }
+
+    function memberPath(uid) {
+      return /databases/$(database)/documents/members/$(uid);
+    }
+
+    function invitePath(id) {
+      return /databases/$(database)/documents/invites/$(id);
+    }
+
+    function itemPath(id) {
+      return /databases/$(database)/documents/items/$(id);
+    }
+
+    function catalogueItemPath(id) {
+      return /databases/$(database)/documents/catalogueItems/$(id);
+    }
+
+    /**
+     * Whether the doc at `path`'s `referenceCount` moves by exactly `delta` in this write's
+     * batch, comparing its state before (`get`) and after (`getAfter`) the whole batch commits.
+     * The doc that adds, removes, or changes a reference must carry this adjustment for the
+     * doc(s) it references, in the same batch — never the referenced doc's own rule, which has
+     * no way to tell which referencing write is responsible for a given change.
+     *
+     * `get`/`getAfter` see the whole batch's before/after state, so this only holds for a batch
+     * that touches `path` through one reference change. A batch that adds, removes, or moves two
+     * references to the same target in one go (two new CatalogueItems in one Category, say) needs
+     * a net delta this check can't express, and is denied — one write per referencing change per
+     * target, per batch.
+     */
+    function referenceCountAdjustedBy(path, delta) {
+      return getAfter(path).data.referenceCount == get(path).data.referenceCount + delta;
+    }
+
+    /**
+     * Whether the doc at `path` is live before this batch. A write that points at a Shop or
+     * Category needs it live then, not merely after the batch: restoring a Category and the Shop
+     * it names takes one batch each.
+     */
+    function isLiveAt(path) {
+      return !isDeleted(get(path).data);
+    }
+
+    /**
+     * Whether an update leaves a reference needing no liveness check: it names nothing, or it is
+     * unchanged on a doc that isn't being restored, so its target already holds a count a
+     * Category or Shop can't be soft-deleted under.
+     */
+    function referenceKept(oldData, newData, oldId, newId) {
+      return newId == null || (!isRestoring(oldData, newData) && oldId == newId);
+    }
+
+    /**
+     * Whether a Category update leaves its default Shop live: a soft-deleted Category references
+     * nothing, and a live one that keeps its Shop already holds a count on it, which a Shop can't
+     * be soft-deleted under. Only a new or restored reference, or a moved one, is checked.
+     */
+    function categoryUpdateNamesLiveShop(oldData, newData) {
+      return isDeleted(newData)
+        || referenceKept(oldData, newData, oldData.defaultShopId, newData.defaultShopId)
+        || isLiveAt(shopPath(newData.defaultShopId));
+    }
+
+    /** Whether a new CatalogueItem's Category, and Shop override when set, are live. */
+    function catalogueItemNamesLiveTargets(data) {
+      return isLiveAt(categoryPath(data.categoryId))
+        && (catalogueItemShopId(data) == null || isLiveAt(shopPath(catalogueItemShopId(data))));
+    }
+
+    /**
+     * `categoryUpdateNamesLiveShop` for a CatalogueItem's Category and Shop override: each is
+     * checked only when it is new, moved, or restored.
+     */
+    function catalogueItemUpdateNamesLiveTargets(oldData, newData) {
+      return isDeleted(newData)
+        || ((referenceKept(oldData, newData, oldData.categoryId, newData.categoryId)
+            || isLiveAt(categoryPath(newData.categoryId)))
+          && (referenceKept(oldData, newData, catalogueItemShopId(oldData), catalogueItemShopId(newData))
+            || isLiveAt(shopPath(catalogueItemShopId(newData)))));
+    }
+
+    /**
+     * Whether a Category update correctly moves its `defaultShopId` reference: when it's
+     * unchanged, the Shop's referenceCount must not move, or must move by the same amount as the
+     * Category's own referenceCount (a CatalogueItem in the batch references the Category, and
+     * names the same Shop as its override); otherwise the old Shop's referenceCount must drop by
+     * 1 and the new Shop's must rise by 1, in the same batch. So a CatalogueItem that moves
+     * between two Categories sharing a default Shop can't also add or remove that Shop as its
+     * override in the same batch: the old Category's move and the Shop's would disagree. That
+     * takes two writes.
+     */
+    function categoryShopReferenceAdjusted(oldData, newData) {
+      return oldData.defaultShopId == newData.defaultShopId
+        ? (referenceCountAdjustedBy(shopPath(oldData.defaultShopId), 0)
+          || referenceCountAdjustedBy(shopPath(oldData.defaultShopId),
+            newData.referenceCount - oldData.referenceCount))
+        : (referenceCountAdjustedBy(shopPath(oldData.defaultShopId), -1)
+          && referenceCountAdjustedBy(shopPath(newData.defaultShopId), 1));
+    }
+
+    /**
+     * Whether a Category update, live or soft-deleted on either side, keeps its reference to its
+     * default Shop counted exactly while it is live. A live Category holds one count on its
+     * default Shop; a soft-deleted one holds none, so:
+     *
+     * - live to live: `categoryShopReferenceAdjusted`;
+     * - soft delete: only at `referenceCount == 0`, with the default Shop unchanged and dropped by 1;
+     * - restore: the default Shop it names afterwards (possibly a new one) rises by 1;
+     * - soft-deleted to soft-deleted: the default Shop stays as it was, with nothing to adjust.
+     */
+    function categoryReferencesValid(oldData, newData) {
+      return (!isDeleted(oldData) && !isDeleted(newData)
+          && categoryShopReferenceAdjusted(oldData, newData))
+        || (isSoftDeleting(oldData, newData)
+          && oldData.referenceCount == 0
+          && newData.referenceCount == 0
+          && oldData.defaultShopId == newData.defaultShopId
+          && referenceCountAdjustedBy(shopPath(oldData.defaultShopId), -1))
+        || (isRestoring(oldData, newData)
+          && referenceCountAdjustedBy(shopPath(newData.defaultShopId), 1))
+        || (isDeleted(oldData) && isDeleted(newData)
+          && oldData.defaultShopId == newData.defaultShopId);
+    }
+
+    /** The Shop a CatalogueItem overrides its Category's default with, or `null` when unset. */
+    function catalogueItemShopId(data) {
+      return ('shopId' in data) ? data.shopId : null;
+    }
+
+    /**
+     * Whether a CatalogueItem's Shop override has its Shop's referenceCount move by `delta`
+     * in the same batch; vacuously true when `data` has no override to adjust.
+     */
+    function catalogueItemShopReferenceAdjustedBy(data, delta) {
+      return catalogueItemShopId(data) == null
+        || referenceCountAdjustedBy(shopPath(catalogueItemShopId(data)), delta);
+    }
+
+    /**
+     * Whether a CatalogueItem update correctly moves its `categoryId` reference: when it's
+     * unchanged, the Category's referenceCount must not move; otherwise the old Category's
+     * referenceCount must drop by 1 and the new Category's must rise by 1, in the same batch.
+     */
+    function catalogueItemCategoryReferenceAdjusted(oldData, newData) {
+      return oldData.categoryId == newData.categoryId
+        ? referenceCountAdjustedBy(categoryPath(oldData.categoryId), 0)
+        : (referenceCountAdjustedBy(categoryPath(oldData.categoryId), -1)
+          && referenceCountAdjustedBy(categoryPath(newData.categoryId), 1));
+    }
+
+    /**
+     * Whether a CatalogueItem update correctly moves its optional `shopId` override: no
+     * adjustment for whichever end (old, new, or both) has no Shop set, otherwise that end's
+     * Shop referenceCount must move by 1 in the corresponding direction, in the same batch. An
+     * override that is unchanged leaves its Shop's referenceCount where it was.
+     */
+    function catalogueItemShopReferenceAdjusted(oldData, newData) {
+      return catalogueItemShopId(oldData) == catalogueItemShopId(newData)
+        ? catalogueItemShopReferenceAdjustedBy(oldData, 0)
+        : (catalogueItemShopReferenceAdjustedBy(oldData, -1)
+          && catalogueItemShopReferenceAdjustedBy(newData, 1));
+    }
+
+    /**
+     * Whether a CatalogueItem update, live or soft-deleted on either side, keeps its references
+     * to its Category and optional Shop override counted exactly while it is live. As with a
+     * Category (`categoryReferencesValid`): a live one holds a count on each, a soft-deleted one
+     * holds none.
+     *
+     * - live to live: the old and new references are moved with `catalogueItemCategoryReferenceAdjusted`
+     *   and `catalogueItemShopReferenceAdjusted`;
+     * - soft delete: both references unchanged, and each dropped by 1;
+     * - restore: each reference it names afterwards (possibly new ones) rises by 1;
+     * - soft-deleted to soft-deleted: both references stay as they were, with nothing to adjust.
+     */
+    function catalogueItemReferencesValid(oldData, newData) {
+      return (!isDeleted(oldData) && !isDeleted(newData)
+          && catalogueItemCategoryReferenceAdjusted(oldData, newData)
+          && catalogueItemShopReferenceAdjusted(oldData, newData))
+        || (isSoftDeleting(oldData, newData)
+          && catalogueItemReferencesUnchanged(oldData, newData)
+          && referenceCountAdjustedBy(categoryPath(oldData.categoryId), -1)
+          && catalogueItemShopReferenceAdjustedBy(oldData, -1))
+        || (isRestoring(oldData, newData)
+          && referenceCountAdjustedBy(categoryPath(newData.categoryId), 1)
+          && catalogueItemShopReferenceAdjustedBy(newData, 1))
+        || (isDeleted(oldData) && isDeleted(newData)
+          && catalogueItemReferencesUnchanged(oldData, newData));
+    }
+
+    function catalogueItemReferencesUnchanged(oldData, newData) {
+      return oldData.categoryId == newData.categoryId
+        && catalogueItemShopId(oldData) == catalogueItemShopId(newData);
+    }
+
+    /** Whether the doc at `path`, when it exists after the batch, has the same `deletedAt` as `data`. */
+    function deletedAtMatchesAt(path, data) {
+      return !existsAfter(path) || deletedAtOf(getAfter(path).data) == deletedAtOf(data);
+    }
+
+    /**
+     * A CatalogueItem and the Item it extends are soft-deleted together: when the `items` doc
+     * exists after the batch, its `deletedAt` is the CatalogueItem's own.
+     */
+    function itemDeletedAtMatches(itemId, catalogueItemData) {
+      return deletedAtMatchesAt(itemPath(itemId), catalogueItemData);
+    }
+
+    /** The other half of `itemDeletedAtMatches`: an Item's `deletedAt` follows its CatalogueItem's. */
+    function catalogueItemDeletedAtMatches(itemId, itemData) {
+      return deletedAtMatchesAt(catalogueItemPath(itemId), itemData);
+    }
+
+    /** Matches `z.array(tagIdSchema)`. Only the first element is checked: rules can't loop over a list. */
+    function isValidTagIds(value) {
+      return value is list && (value.size() == 0 || isNonEmptyString(value[0]));
+    }
+
+    /** Matches `catalogueItemSchema`. */
+    function isValidCatalogueItem(data) {
+      return isNonEmptyString(data.categoryId)
+        && isNecessity(data.necessity)
+        && isValidDeletedAt(data)
+        && (!('shopId' in data) || isNonEmptyString(data.shopId))
+        && (!('aisleId' in data) || isNonEmptyString(data.aisleId))
+        && (!('tagIds' in data) || isValidTagIds(data.tagIds));
+    }
+
+    /** Matches `categorySchema`. */
+    function isValidCategory(data) {
+      return isNonEmptyString(data.name)
+        && isNonEmptyString(data.defaultShopId)
+        && isReferenceCount(data.referenceCount)
+        && isValidDeletedAt(data);
+    }
+
+    function tagPath(id) {
+      return /databases/$(database)/documents/tags/$(id);
+    }
+
+    function tagNamePath(key) {
+      return /databases/$(database)/documents/tagNames/$(key);
+    }
+
+    /** Matches `tagNameKey` and `aisleNameKey`: the name trimmed and lowercased, with `%` and `/` escaped. */
+    function nameKey(name) {
+      return name.trim().lower().replace('%', '%25').replace('/', '%2F');
+    }
+
+    /** The reservation doc for `data`'s name. */
+    function tagNameReservationPath(data) {
+      return tagNamePath(nameKey(data.name));
+    }
+
+    /** The Tag `id` as it stands after the batch; callers check `existsAfter(tagPath(id))` first. */
+    function tagAfter(id) {
+      return getAfter(tagPath(id)).data;
+    }
+
+    /** Matches `isTagNameKey` and `isAisleNameKey`: a key Firestore accepts as a doc id. */
+    function isStorableNameKey(key) {
+      return key.size() > 0
+        && key.size() <= 100
+        && key != '.'
+        && key != '..'
+        && !key.matches('(?s)__.*__');
+    }
+
+    /** Matches `tagSchema`: a name that isn't blank and whose key is storable. */
+    function isValidTag(data) {
+      return data.name is string
+        && isStorableNameKey(nameKey(data.name))
+        && isValidDeletedAt(data);
+    }
+
+    /**
+     * Whether the reservation on `data`'s name is held by `tagId` after the batch. Rules can't search
+     * for another live Tag with the same name, so a Tag's name is unique because only one
+     * `tagNames/{tagNameKey(name)}` doc can exist: a Tag takes it on create and on restore, moves
+     * it on rename, and releases it on soft delete, always in the same batch.
+     */
+    function tagNameReservedBy(tagId, data) {
+      return existsAfter(tagNameReservationPath(data))
+        && getAfter(tagNameReservationPath(data)).data.tagId == tagId;
+    }
+
+    /** Whether the reservation on `data`'s name is taken by this batch, not by an earlier write. */
+    function tagNameReservationTaken(tagId, data) {
+      return !exists(tagNameReservationPath(data)) && tagNameReservedBy(tagId, data);
+    }
+
+    /** Whether the reservation on `data`'s name is gone after the batch. */
+    function tagNameReleased(data) {
+      return !existsAfter(tagNameReservationPath(data));
+    }
+
+    /**
+     * Whether a Tag update keeps its name reserved exactly while it is live (`tagNameReservedBy`):
+     *
+     * - live to live, same key: the reservation stays; a different key moves it, releasing the old and
+     *   taking the new;
+     * - soft delete: the name is unchanged and its reservation released;
+     * - restore: the name it has afterwards is taken, so a live Tag that took it meanwhile
+     *   blocks the restore;
+     * - soft-deleted to soft-deleted: holds no reservation, so nothing to adjust.
+     */
+    function tagNameReservationsValid(tagId, oldData, newData) {
+      return (!isDeleted(oldData) && !isDeleted(newData)
+          && (nameKey(oldData.name) == nameKey(newData.name)
+            ? tagNameReservedBy(tagId, newData)
+            : (tagNameReleased(oldData) && tagNameReservationTaken(tagId, newData))))
+        || (isSoftDeleting(oldData, newData)
+          && oldData.name == newData.name
+          && tagNameReleased(oldData))
+        || (isRestoring(oldData, newData)
+          && tagNameReservationTaken(tagId, newData))
+        || (isDeleted(oldData) && isDeleted(newData));
+    }
+
+    function aislePath(id) {
+      return /databases/$(database)/documents/aisles/$(id);
+    }
+
+    function aisleNamePath(key) {
+      return /databases/$(database)/documents/aisleNames/$(key);
+    }
+
+    /** The reservation doc for `data`'s name. */
+    function aisleNameReservationPath(data) {
+      return aisleNamePath(nameKey(data.name));
+    }
+
+    /** The Aisle `id` as it stands after the batch; callers check `existsAfter(aislePath(id))` first. */
+    function aisleAfter(id) {
+      return getAfter(aislePath(id)).data;
+    }
+
+    /** Matches `aisleSchema`: a name that isn't blank and whose key is storable. */
+    function isValidAisle(data) {
+      return data.name is string
+        && isStorableNameKey(nameKey(data.name))
+        && isValidDeletedAt(data);
+    }
+
+    /** Whether the reservation on `data`'s name is held by `aisleId` after the batch; see `tagNameReservedBy`. */
+    function aisleNameReservedBy(aisleId, data) {
+      return existsAfter(aisleNameReservationPath(data))
+        && getAfter(aisleNameReservationPath(data)).data.aisleId == aisleId;
+    }
+
+    /** Whether the reservation on `data`'s name is taken by this batch, not by an earlier write. */
+    function aisleNameReservationTaken(aisleId, data) {
+      return !exists(aisleNameReservationPath(data)) && aisleNameReservedBy(aisleId, data);
+    }
+
+    /** Whether the reservation on `data`'s name is gone after the batch. */
+    function aisleNameReleased(data) {
+      return !existsAfter(aisleNameReservationPath(data));
+    }
+
+    /** Whether an Aisle update keeps its name reserved exactly while it is live; see `tagNameReservationsValid`. */
+    function aisleNameReservationsValid(aisleId, oldData, newData) {
+      return (!isDeleted(oldData) && !isDeleted(newData)
+          && (nameKey(oldData.name) == nameKey(newData.name)
+            ? aisleNameReservedBy(aisleId, newData)
+            : (aisleNameReleased(oldData) && aisleNameReservationTaken(aisleId, newData))))
+        || (isSoftDeleting(oldData, newData)
+          && oldData.name == newData.name
+          && aisleNameReleased(oldData))
+        || (isRestoring(oldData, newData)
+          && aisleNameReservationTaken(aisleId, newData))
+        || (isDeleted(oldData) && isDeleted(newData));
+    }
+
+    /**
+     * Matches `storeSchema`'s `aisleOrder`: a list that repeats no id. Only the first element is
+     * checked as a non-empty string: rules can't loop over a list.
+     */
+    function isValidAisleOrder(value) {
+      return value is list
+        && value.toSet().size() == value.size()
+        && (value.size() == 0 || isNonEmptyString(value[0]));
+    }
+
+    /** Matches `storeSchema`; whether its `shopId` names a Shop is checked per write. */
+    function isValidStore(data) {
+      return data.name is string
+        && nameKey(data.name).size() > 0
+        && isNonEmptyString(data.shopId)
+        && (!('aisleOrder' in data) || isValidAisleOrder(data.aisleOrder))
+        && isValidDeletedAt(data);
+    }
+
+    /** A Shop is soft-deleted only while nothing references it. */
+    function shopSoftDeleteAllowed(oldData, newData) {
+      return !isSoftDeleting(oldData, newData)
+        || (oldData.referenceCount == 0 && newData.referenceCount == 0);
+    }
+
+    /** Matches `shopSchema`. */
+    function isValidShop(data) {
+      return isNonEmptyString(data.name)
+        && isReferenceCount(data.referenceCount)
+        && isValidDeletedAt(data);
+    }
+
+    /**
+     * Matches `ingredientSchema`: `assumed` never beside `itemId`, `unit` only beside `quantity`,
+     * `quantity` a finite positive number.
+     * `isValidIngredients` runs it on the first Ingredient only, so an infinite `quantity` at a later
+     * position is refused by the schema but not by these rules.
+     */
+    function isValidIngredient(ingredient) {
+      return ingredient is map
+        && isNonEmptyString(ingredient.name)
+        && (!('itemId' in ingredient) || isNonEmptyString(ingredient.itemId))
+        && (!('assumed' in ingredient) || (ingredient.assumed == true && !('itemId' in ingredient)))
+        && (!('quantity' in ingredient) || isFinitePositive(ingredient.quantity))
+        && (!('unit' in ingredient)
+          || (ingredient.unit in ['g', 'kg', 'ml', 'l', 'tsp', 'tbsp', 'cup', 'piece']
+            && 'quantity' in ingredient))
+        && (!('prepNote' in ingredient) || ingredient.prepNote is string);
+    }
+
+    /** Matches `z.array(ingredientSchema)`. Only the first element is checked: rules can't loop over a list. */
+    function isValidIngredients(value) {
+      return value is list && (value.size() == 0 || isValidIngredient(value[0]));
+    }
+
+    /** Matches `z.array(z.string().min(1))`. Only the first element is checked, as in `isValidBarcodes`. */
+    function isValidSteps(value) {
+      return value is list && (value.size() == 0 || isNonEmptyString(value[0]));
+    }
+
+    /**
+     * Matches `recipeSchema`'s `boughtIngredients`: every value `true`, and none at all unless the
+     * Recipe is Wanted. A name is refused when it is the first Ingredient's and that Ingredient names an
+     * Item or is assumed; rules can't loop over the list, so a later Ingredient's name is not checked
+     * (the schema checks it).
+     */
+    function isValidBought(data) {
+      return !('boughtIngredients' in data)
+        || (data.boughtIngredients is map
+          && data.boughtIngredients.values().hasOnly([true])
+          && (data.boughtIngredients.size() == 0 || ('wanted' in data && data.wanted == true))
+          && !(data.ingredients is list
+            && data.ingredients.size() > 0
+            && data.ingredients[0] is map
+            && ('itemId' in data.ingredients[0] || 'assumed' in data.ingredients[0])
+            && data.boughtIngredients.keys().hasAny([data.ingredients[0].name])));
+    }
+
+    /** Matches `recipeSchema`: extra fields tolerate additive evolution. */
+    function isValidRecipe(data) {
+      return isNonEmptyString(data.title)
+        && isValidIngredients(data.ingredients)
+        && isValidSteps(data.prepSteps)
+        && isValidSteps(data.steps)
+        && (!('servings' in data) || (data.servings is int && data.servings > 0))
+        && (!('sourceUrl' in data) || data.sourceUrl is string)
+        && (!('notes' in data) || data.notes is string)
+        && (!('wanted' in data) || data.wanted == true)
+        && isValidBought(data)
+        && isValidDeletedAt(data);
+    }
+
+    /**
+     * A finite number above zero. The rules runtime has no `math.isInfinite` (function not found),
+     * and only a finite positive number is below its double.
+     */
+    function isFinitePositive(value) {
+      return value is number && value > 0 && value < value * 2;
+    }
+
+    /** A finite number from zero up: `0 < 0 * 2` is false, so zero is matched explicitly. */
+    function isFiniteNonNegative(value) {
+      return value is number && (value == 0 || isFinitePositive(value));
+    }
+
+    /** Matches `nutritionSchema`: extra fields tolerate additive evolution. */
+    function isValidNutrition(data) {
+      return data is map
+        && isFiniteNonNegative(data.kcal)
+        && isFiniteNonNegative(data.proteinG)
+        && isFiniteNonNegative(data.carbsG)
+        && isFiniteNonNegative(data.fatG);
+    }
+
+    /** An optional `estimated` flag: absent, or `true` (`false` is spelled as absence). */
+    function isValidEstimated(data) {
+      return !('estimated' in data) || data.estimated == true;
+    }
+
+    /** An optional `mlPerServing`: absent, or a finite number above zero. */
+    function isValidMlPerServing(data) {
+      return !('mlPerServing' in data) || isFinitePositive(data.mlPerServing);
+    }
+
+    /** Matches `foodSchema`: extra fields tolerate additive evolution. */
+    function isValidFood(data) {
+      return isNonEmptyString(data.name)
+        && (!('place' in data) || data.place is string)
+        && 'perServing' in data
+        && isValidNutrition(data.perServing)
+        && (!('servingLabel' in data) || data.servingLabel is string)
+        && isValidMlPerServing(data)
+        && isValidEstimated(data)
+        && (!('itemId' in data) || isNonEmptyString(data.itemId))
+        && isValidDeletedAt(data);
+    }
+
+    /** Matches `logEntrySourceSchema`: a saved Food (with its id), or a one-off `quick` entry. */
+    function isValidLogEntrySource(source) {
+      return source is map
+        && 'kind' in source
+        && ((source.kind == 'food' && 'foodId' in source && source.foodId is string && source.foodId.size() > 0)
+          || source.kind == 'quick');
+    }
+
+    /** Matches `logEntrySchema`: extra fields tolerate additive evolution. */
+    function isValidLogEntry(data) {
+      return data.eatenAt is timestamp
+        && data.mealType in ['breakfast', 'lunch', 'dinner', 'snack']
+        && 'source' in data
+        && isValidLogEntrySource(data.source)
+        && isNonEmptyString(data.name)
+        && isFinitePositive(data.servings)
+        && 'nutrition' in data
+        && isValidNutrition(data.nutrition)
+        && isValidMlPerServing(data)
+        && (!('googleHealthId' in data) || isNonEmptyString(data.googleHealthId))
+        && (!('googleHealthStale' in data) || (data.googleHealthStale == true && 'googleHealthId' in data))
+        && (!('hydrationGoogleHealthId' in data) || isNonEmptyString(data.hydrationGoogleHealthId))
+        && (!('hydrationGoogleHealthStale' in data)
+          || (data.hydrationGoogleHealthStale == true && 'hydrationGoogleHealthId' in data))
+        && isValidEstimated(data)
+        && isValidDeletedAt(data);
+    }
+
+    /**
+     * Approximates `memberSchema`'s `email`: a non-empty string, not the full `z.email()`
+     * format check, which `firestore.rules` can't express.
+     */
+    function isValidMember(data) {
+      return isNonEmptyString(data.email);
+    }
+
+    /**
+     * `isValidMember` plus `addedAt`'s create-only contract: like `stateHistory`'s `at`
+     * (`isValidStateHistoryEntry`), it must be the server's own commit time.
+     */
+    function isValidNewMember(data) {
+      return isValidMember(data) && data.addedAt == request.time;
+    }
+
+    /** Whether the caller's token carries a Google-verified email. */
+    function hasVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    /** The caller's own token email, lowercased. */
+    function ownLowercasedEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    /** The invite id the caller's own token email addresses: lowercased, as invites are keyed. */
+    function ownInviteId() {
+      return ownLowercasedEmail();
+    }
+
+    /** Whether the Member doc being created records the caller's own token email, lowercased. */
+    function recordsOwnEmail() {
+      return request.resource.data.email == ownLowercasedEmail();
+    }
+
+    /**
+     * Joining, the Member-create half: `uid`'s own doc, recording their token email, allowed
+     * while an invite for that verified email exists and only in a batch that spends it, so an
+     * invite joins once. The other half is the invite's own delete rule.
+     */
+    function joinsWithInvite(uid) {
+      return isSelf(uid)
+        && hasVerifiedEmail()
+        && recordsOwnEmail()
+        && exists(invitePath(ownInviteId()))
+        && !existsAfter(invitePath(ownInviteId()));
+    }
+
+    /**
+     * Joining, the invite-delete half: the invitee spends their own invite, and only once the
+     * same batch leaves them a Member.
+     */
+    function spendsOwnInvite(inviteId) {
+      return hasVerifiedEmail()
+        && inviteId == ownInviteId()
+        && existsAfter(memberPath(request.auth.uid));
+    }
+
+    /** Matches `inviteSchema`; `invitedAt` must be the server's own commit time. */
+    function isValidNewInvite(inviteId, data) {
+      return inviteId == inviteId.lower() && data.invitedAt == request.time;
+    }
+
+    match /meta/{doc} {
+      allow get, list: if isMember();
+    }
+
+    /** Matches `householdSettingsSchema`; whether the Shop it names is live is checked per write. */
+    function isValidHouseholdSettings(data) {
+      return !('recipeIngredientShopId' in data) || isNonEmptyString(data.recipeIngredientShopId);
+    }
+
+    /** Whether the settings name no Shop for Recipe Ingredients, or a live Shop of this Household. */
+    function settingsShopIsLive(data) {
+      return !('recipeIngredientShopId' in data) || isLiveAt(shopPath(data.recipeIngredientShopId));
+    }
+
+    /** A missing doc reads as no settings set; any Member sets or clears the Shop for Recipe Ingredients. */
+    match /meta/settings {
+      allow create, update: if isMember()
+        && isValidHouseholdSettings(request.resource.data)
+        && settingsShopIsLive(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /meta/household {
+      /** A missing doc (unclaimed Household) reads as not-exists. */
+      allow get: if isSignedIn();
+      allow create: if claimsHousehold();
+      allow update, delete: if false;
+    }
+
+    match /meta/platform {
+      /** A missing doc (`meta/platform` not yet written) reads as not-exists. */
+      allow get: if isSignedIn();
+      /** Written by household deploy using Admin SDK credentials, which bypass this rule entirely. */
+      allow write: if false;
+    }
+
+    match /members/{uid} {
+      /** A non-member may only `get` their own doc, so they can tell whether they've been added. */
+      allow get: if isMember() || isSelf(uid);
+      allow list: if isMember();
+      allow create: if (claimsOwnMembership(uid) || isOwner() || joinsWithInvite(uid)) && isValidNewMember(request.resource.data);
+      /** `addedAt` is set once, on create; an update may not change it. */
+      allow update: if isOwner()
+        && isValidMember(request.resource.data)
+        && request.resource.data.addedAt == resource.data.addedAt;
+      /**
+       * Never the Owner's own doc: meta/household is immutable, so its loss would leave the
+       * Household without an Owner for good.
+       */
+      allow delete: if isOwner() && !isRecordedOwner(uid);
+    }
+
+    match /invites/{inviteId} {
+      /** `get` is limited to the invite keyed by the caller's own email; any Member can `list`. */
+      allow get: if isSignedIn() && inviteId == ownInviteId();
+      allow list: if isMember();
+      allow create: if isOwner() && isValidNewInvite(inviteId, request.resource.data);
+      allow delete: if isOwner() || spendsOwnInvite(inviteId);
+    }
+
+    match /items/{itemId} {
+      allow read: if isMember();
+      allow create: if isMember()
+        && isValidItem(request.resource.data)
+        && isCreatedLive(request.resource.data);
+      allow update: if isMember()
+        && isValidItem(request.resource.data)
+        && deletedAtUpdateValid(resource.data, request.resource.data)
+        && catalogueItemDeletedAtMatches(itemId, request.resource.data);
+      allow delete: if false;
+
+      match /stateHistory/{entryId} {
+        allow read: if isMember();
+        allow create: if isMember() && isValidStateHistoryEntry(request.resource.data);
+        allow update, delete: if false;
+      }
+    }
+
+    match /catalogueItems/{itemId} {
+      allow read: if isMember();
+      /**
+       * A new CatalogueItem's `categoryId` must bump that Category's referenceCount in the same
+       * batch; its optional `shopId` override, when set, must likewise bump that Shop's.
+       */
+      allow create: if isMember()
+        && isValidCatalogueItem(request.resource.data)
+        && isCreatedLive(request.resource.data)
+        && catalogueItemNamesLiveTargets(request.resource.data)
+        && referenceCountAdjustedBy(categoryPath(request.resource.data.categoryId), 1)
+        && catalogueItemShopReferenceAdjustedBy(request.resource.data, 1);
+      allow update: if isMember()
+        && isValidCatalogueItem(request.resource.data)
+        && deletedAtUpdateValid(resource.data, request.resource.data)
+        && catalogueItemUpdateNamesLiveTargets(resource.data, request.resource.data)
+        && catalogueItemReferencesValid(resource.data, request.resource.data)
+        && itemDeletedAtMatches(itemId, request.resource.data);
+      allow delete: if false;
+    }
+
+    match /categories/{categoryId} {
+      allow read: if isMember();
+      /**
+       * A new Category starts unreferenced: nothing has had the chance to point at it yet. Its
+       * own `defaultShopId` reference must bump that Shop's referenceCount in the same batch.
+       */
+      allow create: if isMember()
+        && isValidCategory(request.resource.data)
+        && isCreatedLive(request.resource.data)
+        && isLiveAt(shopPath(request.resource.data.defaultShopId))
+        && request.resource.data.referenceCount == 0
+        && referenceCountAdjustedBy(shopPath(request.resource.data.defaultShopId), 1);
+      allow update: if isMember()
+        && isValidCategory(request.resource.data)
+        && deletedAtUpdateValid(resource.data, request.resource.data)
+        && categoryUpdateNamesLiveShop(resource.data, request.resource.data)
+        && categoryReferencesValid(resource.data, request.resource.data);
+      allow delete: if false;
+    }
+
+    match /shops/{shopId} {
+      allow read: if isMember();
+      /** A new Shop starts unreferenced: nothing has had the chance to point at it yet. */
+      allow create: if isMember()
+        && isValidShop(request.resource.data)
+        && isCreatedLive(request.resource.data)
+        && request.resource.data.referenceCount == 0;
+      allow update: if isMember()
+        && isValidShop(request.resource.data)
+        && deletedAtUpdateValid(resource.data, request.resource.data)
+        && shopSoftDeleteAllowed(resource.data, request.resource.data);
+      allow delete: if false;
+    }
+
+    match /tags/{tagId} {
+      allow read: if isMember();
+      /** A new Tag takes its name's reservation in the same batch, so no live Tag already holds it. */
+      allow create: if isMember()
+        && isValidTag(request.resource.data)
+        && isCreatedLive(request.resource.data)
+        && tagNameReservationTaken(tagId, request.resource.data);
+      allow update: if isMember()
+        && isValidTag(request.resource.data)
+        && deletedAtUpdateValid(resource.data, request.resource.data)
+        && tagNameReservationsValid(tagId, resource.data, request.resource.data);
+      allow delete: if false;
+    }
+
+    match /tagNames/{key} {
+      allow read: if isMember();
+      /**
+       * A reservation is created only for a live Tag that has this name after the batch; creating
+       * over an existing doc is an update, which is denied, so a taken name stays taken.
+       */
+      allow create: if isMember()
+        && request.resource.data.tagId is string
+        && existsAfter(tagPath(request.resource.data.tagId))
+        && isCreatedLive(tagAfter(request.resource.data.tagId))
+        && nameKey(tagAfter(request.resource.data.tagId).name) == key;
+      /**
+       * A reservation is released only once its Tag no longer holds the name: renamed,
+       * soft-deleted, or removed outright from the console, which would otherwise strand the name.
+       */
+      allow delete: if isMember()
+        && (!existsAfter(tagPath(resource.data.tagId))
+          || isDeleted(tagAfter(resource.data.tagId))
+          || nameKey(tagAfter(resource.data.tagId).name) != key);
+    }
+
+    match /aisles/{aisleId} {
+      allow read: if isMember();
+      /** A new Aisle takes its name's reservation in the same batch, so no live Aisle already holds it. */
+      allow create: if isMember()
+        && isValidAisle(request.resource.data)
+        && isCreatedLive(request.resource.data)
+        && aisleNameReservationTaken(aisleId, request.resource.data);
+      allow update: if isMember()
+        && isValidAisle(request.resource.data)
+        && deletedAtUpdateValid(resource.data, request.resource.data)
+        && aisleNameReservationsValid(aisleId, resource.data, request.resource.data);
+      allow delete: if false;
+    }
+
+    match /aisleNames/{key} {
+      allow read: if isMember();
+      /** Created only for a live Aisle that has this name after the batch, as `tagNames` is. */
+      allow create: if isMember()
+        && request.resource.data.aisleId is string
+        && existsAfter(aislePath(request.resource.data.aisleId))
+        && isCreatedLive(aisleAfter(request.resource.data.aisleId))
+        && nameKey(aisleAfter(request.resource.data.aisleId).name) == key;
+      /** Released only once its Aisle no longer holds the name, as `tagNames` is. */
+      allow delete: if isMember()
+        && (!existsAfter(aislePath(resource.data.aisleId))
+          || isDeleted(aisleAfter(resource.data.aisleId))
+          || nameKey(aisleAfter(resource.data.aisleId).name) != key);
+    }
+
+    match /stores/{storeId} {
+      allow read: if isMember();
+      /** Nothing references a Store, so it carries no count; its Shop must exist and be live. */
+      allow create: if isMember()
+        && isValidStore(request.resource.data)
+        && isCreatedLive(request.resource.data)
+        && isLiveAt(shopPath(request.resource.data.shopId));
+      /** A Store that moves to another Shop, or is restored, needs a live Shop, as a CatalogueItem does. */
+      allow update: if isMember()
+        && isValidStore(request.resource.data)
+        && deletedAtUpdateValid(resource.data, request.resource.data)
+        && ((request.resource.data.shopId == resource.data.shopId
+            && !isRestoring(resource.data, request.resource.data))
+          || isLiveAt(shopPath(request.resource.data.shopId)));
+      allow delete: if false;
+    }
+
+    match /recipes/{recipeId} {
+      allow read: if isMember();
+      allow create: if isMember()
+        && isValidRecipe(request.resource.data)
+        && isCreatedLive(request.resource.data);
+      allow update: if isMember()
+        && isValidRecipe(request.resource.data)
+        && deletedAtUpdateValid(resource.data, request.resource.data);
+      allow delete: if false;
+    }
+
+    /** Matches `targetsSchema`: each Target (including the daily `hydrationMl`), where present, a positive finite number. */
+    function isValidTargets(data) {
+      return (!('kcal' in data) || isFinitePositive(data.kcal))
+        && (!('proteinG' in data) || isFinitePositive(data.proteinG))
+        && (!('carbsG' in data) || isFinitePositive(data.carbsG))
+        && (!('fatG' in data) || isFinitePositive(data.fatG))
+        && (!('hydrationMl' in data) || isFinitePositive(data.hydrationMl));
+    }
+
+    /** A Member's Targets are private to them: no other Member reads or writes them. */
+    match /nutritionTargets/{memberUid} {
+      allow read: if isMember() && isSelf(memberUid);
+      allow create, update: if isMember()
+        && isSelf(memberUid)
+        && isValidTargets(request.resource.data);
+      allow delete: if isMember() && isSelf(memberUid);
+    }
+
+    /** Matches `nutritionSettingsSchema`: `googleHealthSync` (only ever `true`), and a positive `glassMl` and `bottleMl`. */
+    function isValidNutritionSettings(data) {
+      return data.keys().hasOnly(['googleHealthSync', 'glassMl', 'bottleMl'])
+        && (!('googleHealthSync' in data) || data.googleHealthSync == true)
+        && (!('glassMl' in data) || isFinitePositive(data.glassMl))
+        && (!('bottleMl' in data) || isFinitePositive(data.bottleMl));
+    }
+
+    /** A Member's Nutrition Settings are private to them, and never hard-deleted. */
+    match /nutritionSettings/{memberUid} {
+      allow read: if isMember() && isSelf(memberUid);
+      allow create, update: if isMember()
+        && isSelf(memberUid)
+        && isValidNutritionSettings(request.resource.data);
+      allow delete: if false;
+    }
+
+    /** Whether the Food at `path` is live and linked to `itemId`, before the write. */
+    function foodLinksTo(path, itemId) {
+      return exists(path) && !isDeleted(get(path).data) && get(path).data.get('itemId', null) == itemId;
+    }
+
+    /** Whether the Food at `path` is live and linked to `itemId`, once the whole batch commits. */
+    function foodLinksToAfter(path, itemId) {
+      return existsAfter(path) && !isDeleted(getAfter(path).data) && getAfter(path).data.get('itemId', null) == itemId;
+    }
+
+    function foodPath(id) {
+      return /databases/$(database)/documents/foods/$(id);
+    }
+
+    /** An Item's claim: only the `foodId` of the one Food holding it. */
+    function isValidItemFood(data) {
+      return data.keys().hasOnly(['foodId']) && isNonEmptyString(data.foodId);
+    }
+
+    /**
+     * `itemFoods/{itemId}` is the claim that makes "at most one live Food per Item" atomic: a Food is
+     * linked to an Item only in a batch that also writes the claim naming it, and a claim is created
+     * or taken over only for a Food that links to that Item once the batch commits. A claim whose
+     * Food no longer links (soft-deleted, or relinked elsewhere) may be taken over or released. Claims
+     * are bookkeeping, not data, so they are hard-deleted when released.
+     */
+    match /itemFoods/{itemId} {
+      allow read: if isMember();
+      allow create: if isMember()
+        && isValidItemFood(request.resource.data)
+        && foodLinksToAfter(foodPath(request.resource.data.foodId), itemId);
+      allow update: if isMember()
+        && isValidItemFood(request.resource.data)
+        && foodLinksToAfter(foodPath(request.resource.data.foodId), itemId)
+        && (resource.data.foodId == request.resource.data.foodId
+          || !foodLinksTo(foodPath(resource.data.foodId), itemId));
+      allow delete: if isMember() && !foodLinksToAfter(foodPath(resource.data.foodId), itemId);
+    }
+
+    /** A live Food with an `itemId` holds that Item's claim once the batch commits. */
+    function foodHoldsItsItem(foodId, data) {
+      return !('itemId' in data)
+        || isDeleted(data)
+        || (existsAfter(/databases/$(database)/documents/itemFoods/$(data.itemId))
+          && getAfter(/databases/$(database)/documents/itemFoods/$(data.itemId)).data.foodId == foodId);
+    }
+
+    match /foods/{foodId} {
+      allow read: if isMember();
+      allow create: if isMember()
+        && isValidFood(request.resource.data)
+        && isCreatedLive(request.resource.data)
+        && foodHoldsItsItem(foodId, request.resource.data);
+      allow update: if isMember()
+        && isValidFood(request.resource.data)
+        && deletedAtUpdateValid(resource.data, request.resource.data)
+        && foodHoldsItsItem(foodId, request.resource.data);
+      allow delete: if false;
+    }
+
+    /**
+     * A soft-deleted Log Entry or Water Entry that stays soft-deleted changes only its Google Health sync state
+     * (`googleHealthId`, `googleHealthStale` and their `hydrationGoogleHealth…` twins): a deleted entry still carrying `googleHealthId` is
+     * a pending removal there, and the push clears it once done. A live entry, or a restore, is free.
+     */
+    function deletedEntryChangesOnlySyncState(oldData, newData) {
+      return !isDeleted(oldData)
+        || !isDeleted(newData)
+        || newData.diff(oldData).affectedKeys().hasOnly([
+          'googleHealthId', 'googleHealthStale', 'hydrationGoogleHealthId', 'hydrationGoogleHealthStale'
+        ]);
+    }
+
+    /**
+     * One Nutrition field per serving: the total divided by the entry's `servings`. Operands go through `float()` because
+     * whole numbers are stored as integers, and the rules refuse to divide those.
+     */
+    function perServingWithin(oldData, newData, field) {
+      let newPerServing = float(newData.nutrition[field]) / float(newData.servings);
+      let oldPerServing = float(oldData.nutrition[field]) / float(oldData.servings);
+      return math.abs(newPerServing - oldPerServing) <= 0.01;
+    }
+
+    /**
+     * A Log Entry's `name`, `mlPerServing` and per-serving Nutrition (each `nutrition` total divided by `servings`)
+     * are a snapshot of what was eaten and never change after logging. A `servings` edit rescales the
+     * stored totals, so the per-serving values may differ by at most 0.01 (rounding), never more.
+     */
+    function logEntrySnapshotUnchanged(oldData, newData) {
+      return oldData.name == newData.name
+        && oldData.get('mlPerServing', null) == newData.get('mlPerServing', null)
+        && perServingWithin(oldData, newData, 'kcal')
+        && perServingWithin(oldData, newData, 'proteinG')
+        && perServingWithin(oldData, newData, 'carbsG')
+        && perServingWithin(oldData, newData, 'fatG');
+    }
+
+    /** A Member's Log Entries are private to them, and soft-deleted rather than removed. */
+    match /nutritionLogs/{memberUid}/entries/{entryId} {
+      allow read: if isMember() && isSelf(memberUid);
+      allow create: if isMember()
+        && isSelf(memberUid)
+        && isValidLogEntry(request.resource.data)
+        && isCreatedLive(request.resource.data);
+      allow update: if isMember()
+        && isSelf(memberUid)
+        && isValidLogEntry(request.resource.data)
+        && deletedAtUpdateValid(resource.data, request.resource.data)
+        && logEntrySnapshotUnchanged(resource.data, request.resource.data)
+        && deletedEntryChangesOnlySyncState(resource.data, request.resource.data);
+      allow delete: if false;
+    }
+
+    /** Matches `waterEntrySchema`: extra fields tolerate additive evolution. */
+    function isValidWaterEntry(data) {
+      return data.drankAt is timestamp
+        && isFinitePositive(data.get('amountMl', null))
+        && (!('googleHealthId' in data) || isNonEmptyString(data.googleHealthId))
+        && (!('googleHealthStale' in data) || (data.googleHealthStale == true && 'googleHealthId' in data))
+        && isValidDeletedAt(data);
+    }
+
+    /**
+     * A Member's Water Entries are private to them, and soft-deleted rather than removed. A deleted
+     * entry changes only its Google Health sync state, as a Log Entry does.
+     */
+    match /waterLogs/{memberUid}/entries/{entryId} {
+      allow read: if isMember() && isSelf(memberUid);
+      allow create: if isMember()
+        && isSelf(memberUid)
+        && isValidWaterEntry(request.resource.data)
+        && isCreatedLive(request.resource.data);
+      allow update: if isMember()
+        && isSelf(memberUid)
+        && isValidWaterEntry(request.resource.data)
+        && deletedAtUpdateValid(resource.data, request.resource.data)
+        && deletedEntryChangesOnlySyncState(resource.data, request.resource.data);
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
