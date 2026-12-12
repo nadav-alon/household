@@ -28,9 +28,26 @@ export interface SyncedStores {
   readonly water: WaterLog
 }
 
+declare const entryKeyBrand: unique symbol
+
+/** Names one entry across both logs, so a Log Entry id can never collide with a Water Entry id: `log:<id>` or `water:<id>`. */
+type EntryKey = string & { readonly [entryKeyBrand]: true }
+
+/** The guard: whether `value` is a `log:` or `water:` key with an id. */
+function isEntryKey(value: string): value is EntryKey {
+  return /^(log|water):.+$/.test(value)
+}
+
+/** The constructor: the key of the Log Entry or Water Entry with this id. */
+function entryKey(kind: 'log' | 'water', id: string): EntryKey {
+  const key = `${kind}:${id}`
+  if (!isEntryKey(key)) throw new Error(`Not an EntryKey: ${JSON.stringify(key)}`)
+  return key
+}
+
 /** One piece of push work: a data point to create, replace or remove, for the entry `entryKey` names. */
 interface Task {
-  readonly entryKey: string
+  readonly entryKey: EntryKey
   readonly run: () => Promise<void>
 }
 
@@ -97,11 +114,11 @@ const isGoogleHealthError = (error: unknown): error is GoogleHealthError =>
  */
 export async function syncToGoogleHealth({ log, water }: SyncedStores, googleHealth: GoogleHealth): Promise<SyncResult> {
   const tasks: Task[] = [
-    ...(await log.unsynced()).map((item): Task => ({ entryKey: `log:${item.entry.id}`, run: () => push(item, log, googleHealth) })),
+    ...(await log.unsynced()).map((item): Task => ({ entryKey: entryKey('log', item.entry.id), run: () => push(item, log, googleHealth) })),
     ...(await log.unsyncedHydration()).map(
-      (item): Task => ({ entryKey: `log:${item.entry.id}`, run: () => pushHydration(item, log, googleHealth) }),
+      (item): Task => ({ entryKey: entryKey('log', item.entry.id), run: () => pushHydration(item, log, googleHealth) }),
     ),
-    ...(await water.unsynced()).map((item): Task => ({ entryKey: `water:${item.entry.id}`, run: () => pushWater(item, water, googleHealth) })),
+    ...(await water.unsynced()).map((item): Task => ({ entryKey: entryKey('water', item.entry.id), run: () => pushWater(item, water, googleHealth) })),
   ]
   if (!googleHealth.isConnected()) return { status: 'not-connected', queued: entriesOf(tasks) }
   let pushed = 0
