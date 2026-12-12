@@ -14,9 +14,10 @@
   ],
   "scripts": {
     "typecheck": "npm run typecheck --workspaces",
-    "test": "npm test --workspaces",
+    "test": "node --test 'scripts/**/*.test.ts' && npm test --workspaces",
     "test:rules": "npm run test:rules --workspaces --if-present",
     "test:e2e": "npm run test:e2e -w recipes",
-    "build": "npm run build -w home-catalogue -w recipes -w nutrition && node scripts/pages.ts"
+    "build": "npm run build -w home-catalogue -w recipes -w nutrition && node scripts/pages.ts",
+    "ux": "node scripts/ux.ts"
   }
 }
