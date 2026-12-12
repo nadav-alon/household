@@ -8,7 +8,7 @@ const sequence = (...ports: number[]) => {
 }
 
 describe('pickUxPorts', () => {
-  it('takes the kit defaults, the hub included, when nothing holds them', async () => {
+  it('takes the app's own ports, the hub included, when nothing holds them', async () => {
     const ports = await pickUxPorts({}, { free: sequence(), available: async () => true })
     expect(ports).toEqual({ ...DEFAULT_PORTS })
   })
