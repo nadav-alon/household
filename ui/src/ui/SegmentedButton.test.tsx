@@ -95,6 +95,10 @@ describe('SegmentedButton check icon', () => {
     expect(declaration(stylesheet, option, 'justify-content')).toBe('center')
     expect(declaration(stylesheet, option, 'gap')).toBe('var(--md-sys-spacing-2)')
   })
+
+  it('pads each segment 12dp inline', () => {
+    expect(declaration(stylesheet, option, 'padding')).toBe('0 var(--md-sys-spacing-3)')
+  })
 })
 
 describe('SegmentedButton joined edges', () => {
@@ -118,14 +122,14 @@ describe('SegmentedButton fill', () => {
     expect(screen.getByRole('group')).toHaveClass('ui-segmented--fill')
   })
 
-  it('below 600px spans the container with equal-width segments', () => {
+  it('below 600px spans the container, growing each segment from its content width', () => {
     const block = mediaBlock(stylesheet, compact)
     expect(block).toMatch(/\.ui-segmented--fill\s*{[^}]*display:\s*flex/)
     expect(block).toMatch(/\.ui-segmented--fill\s*{[^}]*inline-size:\s*100%/)
-    expect(block).toMatch(/\.ui-segmented--fill \.ui-segmented__option\s*{[^}]*flex:\s*1 1 0/)
+    expect(block).toMatch(/\.ui-segmented--fill \.ui-segmented__option\s*{[^}]*flex:\s*1 1 auto/)
   })
 
-  it('truncates a label longer than its segment instead of overflowing it', () => {
+  it('clips a label as a last resort when the content widths exceed the container', () => {
     const block = mediaBlock(stylesheet, compact)
     expect(block).toMatch(/\.ui-segmented--fill \.ui-segmented__option\s*{[^}]*min-width:\s*0/)
     expect(block).toMatch(/\.ui-segmented--fill \.ui-segmented__label\s*{[^}]*min-width:\s*0/)

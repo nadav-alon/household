@@ -10,7 +10,7 @@
   gap: var(--md-sys-spacing-2);
   box-sizing: border-box;
   height: 2.5rem;
-  padding: 0 var(--md-sys-spacing-4);
+  padding: 0 var(--md-sys-spacing-3);
   border: 1px solid var(--md-sys-color-outline);
   background: transparent;
   color: var(--md-sys-color-on-surface);
@@ -58,7 +58,7 @@
   }
 
   .ui-segmented--fill .ui-segmented__option {
-    flex: 1 1 0;
+    flex: 1 1 auto;
     min-width: 0;
   }
 
