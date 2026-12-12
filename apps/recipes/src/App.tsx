@@ -15,6 +15,7 @@ import { HomeScreen } from './home/HomeScreen.tsx'
 import { CookMode } from './cook/CookMode.tsx'
 import { RecipeView } from './recipes/RecipeView.tsx'
 import { IngredientNotLinkableError, type Recipe, type RecipeEntry, type RecipeId, type RecipeStore } from './recipes/recipe-store.ts'
+import { readShare, sharedUrl, stubRecipe } from './share.ts'
 import { cookRecipeHref, editRecipeHref, HOME_HREF, NEW_RECIPE_HREF, navigate, navigateInPlace, recipeHref, replaceRoutes, returnTo, useRoute } from './routes.ts'
 
 export interface AppProps {
@@ -52,6 +53,8 @@ export function App({ recipeStore, itemsPort }: AppProps) {
       return [...all, entry]
     })
   const release = (entry: HeldSave) => setHeld((all) => all.filter((h) => h.key !== entry.key))
+
+  useSharedRecipe(recipeStore)
 
   const screen = (() => {
     switch (route.screen) {
@@ -130,6 +133,46 @@ export function App({ recipeStore, itemsPort }: AppProps) {
       <SnackbarHost />
     </>
   )
+}
+
+/**
+ * Handles the share the app was opened with, once the Recipes have arrived (it watches them only when there is one): a live Recipe that already has the
+ * shared source URL is opened, otherwise the share is saved as a Wanted stub Recipe and that is opened; a snackbar
+ * says which.
+ */
+function useSharedRecipe(recipeStore: RecipeStore) {
+  useEffect(() => {
+    const share = readShare(location.search)
+    if (share === null) return
+    // The share leaves the query before anything is saved, so a reload saves nothing again.
+    history.replaceState(history.state, '', `${location.pathname}${location.hash}`)
+    let stop = () => {}
+    let handled = false
+    stop = recipeStore.watch(
+      (entries) => {
+        if (handled) return
+        handled = true
+        queueMicrotask(() => stop())
+        const sourceUrl = sharedUrl(share)
+        const existing = sourceUrl === null ? undefined : entries.find((e) => e.recipe.sourceUrl === sourceUrl)
+        if (existing !== undefined) {
+          navigateInPlace(recipeHref(existing.id))
+          return showSnackbar({ text: `Already saved: ${existing.recipe.title}` })
+        }
+        const stub = stubRecipe(share)
+        if (stub === null) return showSnackbar({ text: 'The share had nothing to save.' })
+        recipeStore.create(stub).then(
+          (id) => {
+            navigateInPlace(recipeHref(id))
+            showSnackbar({ text: `Saved ${stub.title} as a Wanted Recipe` })
+          },
+          (error: Error) => showSnackbar({ text: `The share was not saved: ${error.message}` }),
+        )
+      },
+      (error) => showSnackbar({ text: `The share was not saved: ${error.message}` }),
+    )
+    return () => stop()
+  }, [recipeStore])
 }
 
 /**

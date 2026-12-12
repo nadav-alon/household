@@ -903,3 +903,36 @@ describe('App offline banner', () => {
     await waitFor(() => expect(itemsPort.stateHistory(egg)).toEqual(['out']))
   })
 })
+
+describe('App opened by a share', () => {
+  const SHARE = '?title=Soup&text=Warm&url=https%3A%2F%2Fa.example%2Fsoup'
+  const shared = (query: string) => history.replaceState(null, '', `${location.pathname}${query}`)
+
+  it('saves a Wanted Recipe, shows it with a snackbar, and clears the query so a reload saves nothing', async () => {
+    shared(SHARE)
+    const s = store()
+    const { unmount } = render(<App recipeStore={s} itemsPort={fakeItemsPort([])} />)
+    expect(await screen.findByText('Saved Soup as a Wanted Recipe')).toBeInTheDocument()
+    expect(location.search).toBe('')
+    expect(await screen.findByRole('heading', { name: 'Soup' })).toBeInTheDocument()
+    unmount()
+    render(<App recipeStore={s} itemsPort={fakeItemsPort([])} />)
+    await screen.findByRole('heading', { name: 'Soup' })
+    let saved: readonly RecipeEntry[] = []
+    s.watch((e) => (saved = e))()
+    expect(saved.filter((e) => e.recipe.title === 'Soup')).toHaveLength(1)
+    expect(saved.find((e) => e.recipe.title === 'Soup')!.recipe).toMatchObject({ wanted: true, notes: 'Warm', sourceUrl: 'https://a.example/soup', ingredients: [], steps: [] })
+  })
+
+  it('opens the live Recipe that has the shared source URL instead of saving a second', async () => {
+    shared(SHARE)
+    const s = fakeRecipeStore([{ id: r1, recipe: { title: 'My soup', ingredients: [], prepSteps: [], steps: [], sourceUrl: 'https://a.example/soup' } }])
+    render(<App recipeStore={s} itemsPort={fakeItemsPort([])} />)
+    expect(await screen.findByText('Already saved: My soup')).toBeInTheDocument()
+    expect(location.hash).toBe(recipeHref(r1))
+    expect(location.search).toBe('')
+    let count = 0
+    s.watch((e) => (count = e.length))()
+    expect(count).toBe(1)
+  })
+})
