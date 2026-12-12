@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { IconButton } from 'household-ui/ui/IconButton.tsx'
 import Add from '~icons/material-symbols/add'
-import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { SearchBar } from 'household-ui/ui/SearchBar.tsx'
@@ -11,19 +10,18 @@ import { ScanEntry } from 'household-ui/scan/ScanEntry.tsx'
 import { type Day } from '../day.ts'
 import type { EstimateLink } from '../estimate-link.ts'
 import type { Foods, SavedFood } from '../foods/foods.ts'
-import { nextStockAction, type Items, type SavedItem } from '../items/items.ts'
+import { type Items, type SavedItem } from '../items/items.ts'
 import { BackArrow } from '../BackArrow.tsx'
 import { estimatedMark } from '../foods/EstimatedMark.tsx'
 import { byName, matches } from '../foods/matches.ts'
 import { supportingLine } from '../foods/supporting-line.ts'
 import { errorMessage } from '../error-message.ts'
-import { undoAction } from '../undo-action.ts'
 import type { LogEntry, LogStore } from '../log/log-store.ts'
 import { guessMealType } from '../meal-type.ts'
 import { recents, type Recent } from '../log/recents.ts'
 import { ConfirmStep, type Picked } from './ConfirmStep.tsx'
 import { defaultConfirmValues } from './confirm-fields.tsx'
-import { loggedText, logPicked } from './log-picked.ts'
+import { logPicked, showLogged, type Stock } from './log-picked.ts'
 import type { ProductLookup } from '../open-food-facts/open-food-facts.ts'
 import { QuickEntryForm } from './QuickEntryForm.tsx'
 import { useStepHistory } from './use-step-history.ts'
@@ -78,6 +76,7 @@ function pickedFood(food: SavedFood): Picked {
     servingLabel: food.servingLabel,
     ...(food.mlPerServing !== undefined && { mlPerServing: food.mlPerServing }),
     ...(food.estimated && { estimated: true as const }),
+    ...(food.itemId !== undefined && { itemId: food.itemId }),
   }
 }
 
@@ -119,6 +118,7 @@ export function LogScreen({ log, foods, items, day, now, onDone, onSaved, estima
   // The latest Items, for the snackbar action, which outlives the render that offered it.
   const liveItems = useRef<readonly SavedItem[]>([])
   liveItems.current = savedItems
+  const stock: Stock = { items, current: () => liveItems.current }
   const [recentEntries, setRecentEntries] = useState<readonly LogEntry[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -199,27 +199,7 @@ export function LogScreen({ log, foods, items, day, now, onDone, onSaved, estima
     try {
       const values = defaultConfirmValues(day, now)
       const id = await logPicked(log, row.picked, values)
-      const text = loggedText(row.name, values.mealType)
-      // The snackbar holds one action: the linked Item's next State when it has one, otherwise Undo.
-      const itemId = row.picked.source.kind === 'food' ? foodsById.get(row.picked.source.foodId)?.itemId : undefined
-      const item = itemId === undefined ? undefined : savedItems.find((candidate) => candidate.id === itemId)
-      const next = item === undefined ? undefined : nextStockAction(item.state)
-      // The snackbar outlives this screen, so a failure is reported on the snackbar, not in screen state.
-      const reportFailure = (fallback: string) => (err: unknown) => showSnackbar({ text: errorMessage(err, fallback) })
-      showSnackbar({
-        text,
-        action:
-          item !== undefined && next !== undefined
-            ? {
-                label: next.label,
-                onAction: () => {
-                  // The Item may have moved since the snackbar was offered; a stale transition is not written.
-                  if (liveItems.current.find((candidate) => candidate.id === item.id)?.state !== item.state) return
-                  void items.setState(item.id, next.state).catch(reportFailure('Could not update stock.'))
-                },
-              }
-            : undoAction(() => log.softDelete(id)),
-      })
+      showLogged(log, stock, row.picked, values, id)
     } catch (err) {
       setActionError(errorMessage(err, 'Could not save.'))
     } finally {
@@ -251,10 +231,10 @@ export function LogScreen({ log, foods, items, day, now, onDone, onSaved, estima
   const backToChoosing = stepHistory.back
   const saved = stepHistory.finish
   if (mode.kind === 'confirm') {
-    return <ConfirmStep log={log} picked={mode.picked} day={day} now={now} onSaved={saved} onBack={backToChoosing} />
+    return <ConfirmStep log={log} stock={stock} picked={mode.picked} day={day} now={now} onSaved={saved} onBack={backToChoosing} />
   }
   if (mode.kind === 'quick') {
-    return <QuickEntryForm log={log} foods={foods} day={day} now={now} estimate={estimate} onSaved={saved} onBack={backToChoosing} initialName={mode.name} itemId={mode.itemId} barcode={mode.barcode} lookUpProduct={lookUpProduct} />
+    return <QuickEntryForm log={log} stock={stock} foods={foods} day={day} now={now} estimate={estimate} onSaved={saved} onBack={backToChoosing} initialName={mode.name} itemId={mode.itemId} barcode={mode.barcode} lookUpProduct={lookUpProduct} />
   }
   if (mode.kind === 'unknown-barcode') {
     const { barcode } = mode

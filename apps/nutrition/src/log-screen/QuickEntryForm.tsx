@@ -14,7 +14,7 @@ import { parseMlPerServing } from '../ml-per-serving.ts'
 import type { ProductLookup } from '../open-food-facts/open-food-facts.ts'
 import { useLeaveGuard } from '../use-leave-guard.tsx'
 import { newEntryInitial, useConfirmFields } from './confirm-fields.tsx'
-import { logPicked, showLoggedWithUndo, type LogStepProps, type Picked } from './log-picked.ts'
+import { logPicked, showLogged, type LogStepProps, type Picked } from './log-picked.ts'
 
 type MacroText = Record<MacroKey, string>
 
@@ -79,7 +79,7 @@ export type QuickEntryFormProps = LogStepProps & {
  * A name and per-Serving Nutrition typed once, with the confirm fields, logged as a Quick Entry; or,
  * with "Save as Food", saved as a Food first and logged as an entry of that Food.
  */
-export function QuickEntryForm({ log, foods, day, now, estimate, initialName, itemId, barcode, lookUpProduct, onSaved, onBack }: QuickEntryFormProps) {
+export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialName, itemId, barcode, lookUpProduct, onSaved, onBack }: QuickEntryFormProps) {
   const { values, dirty: confirmDirty, fields } = useConfirmFields(newEntryInitial(day, now, estimate?.servings))
   const [name, setName] = useState(estimate?.name ?? initialName ?? '')
   const [macroText, setMacroText] = useState<MacroText>({
@@ -208,6 +208,8 @@ export function QuickEntryForm({ log, foods, day, now, estimate, initialName, it
             // A Food with no volume of its own takes the one typed here, so the entry is still a Drink.
             ...((existing.mlPerServing ?? mlPerServing) !== undefined && { mlPerServing: existing.mlPerServing ?? mlPerServing }),
             ...(existing.estimated && { estimated: true as const }),
+            // Only the Food's own link: an existing Food with no Item has no stock actions to offer, whatever Item this form was started from.
+            ...(existing.itemId !== undefined && { itemId: existing.itemId }),
           }
         } else if (created === null) {
           foodId = await foods.add(foodFields)
@@ -225,13 +227,13 @@ export function QuickEntryForm({ log, foods, day, now, estimate, initialName, it
             createdFood.current = { id: foodId, fields: foodFields }
           }
         }
-        if (existing === undefined) picked = { name: trimmedName, source: { kind: 'food', foodId }, perServing, ...drink, ...(estimated && { estimated: true as const }) }
+        if (existing === undefined) picked = { name: trimmedName, source: { kind: 'food', foodId }, perServing, ...drink, ...(estimated && { estimated: true as const }), ...(itemId !== undefined && { itemId }) }
       } else if (createdFood.current !== null) {
         // A first attempt saved a Food that the Member has since opted out of: drop it, so it is not left behind unlogged.
         await foods.softDelete(createdFood.current.id)
         createdFood.current = null
       }
-      showLoggedWithUndo(log, picked, values, await logPicked(log, picked, values))
+      showLogged(log, stock, picked, values, await logPicked(log, picked, values))
       onSaved()
     } catch (err) {
       setError(errorMessage(err, 'Could not save.'))

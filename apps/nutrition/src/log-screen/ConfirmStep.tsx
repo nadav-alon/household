@@ -7,7 +7,7 @@ import { errorMessage } from '../error-message.ts'
 import { rescaleNutrition } from '../log/rescale.ts'
 import { servings as toServings } from '../log/servings.ts'
 import { newEntryInitial, useConfirmFields } from './confirm-fields.tsx'
-import { logPicked, showLoggedWithUndo, type LogStepProps, type Picked } from './log-picked.ts'
+import { logPicked, showLogged, type LogStepProps, type Picked } from './log-picked.ts'
 
 export type { Picked }
 
@@ -15,7 +15,7 @@ export type ConfirmStepProps = LogStepProps & { picked: Picked }
 
 
 /** Confirms a picked Food or Recent: servings, Meal Type and eaten time, then logs it. */
-export function ConfirmStep({ log, picked, day, now, onSaved, onBack }: ConfirmStepProps) {
+export function ConfirmStep({ log, stock, picked, day, now, onSaved, onBack }: ConfirmStepProps) {
   const { values, servings, fields } = useConfirmFields(newEntryInitial(day, now))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -28,7 +28,7 @@ export function ConfirmStep({ log, picked, day, now, onSaved, onBack }: ConfirmS
     setSaving(true)
     setError(null)
     try {
-      showLoggedWithUndo(log, picked, values, await logPicked(log, picked, values))
+      showLogged(log, stock, picked, values, await logPicked(log, picked, values))
       onSaved()
     } catch (err) {
       setError(errorMessage(err, 'Could not save.'))

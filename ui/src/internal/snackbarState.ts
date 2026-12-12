@@ -6,6 +6,8 @@ export interface SnackbarMessage {
   text: string
   /** An optional button beside the text, for example Undo. Pressing it runs `onAction` and dismisses the snackbar. */
   action?: ButtonAction
+  /** An optional second button after `action`, for example a stock update beside Undo. Pressing it behaves as pressing `action` does. */
+  secondaryAction?: ButtonAction
   /** Called once when the message ends without its action pressed: timed out, dismissed, or replaced by another message. */
   onDismiss?: () => void
 }

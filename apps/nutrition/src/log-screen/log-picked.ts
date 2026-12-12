@@ -1,6 +1,8 @@
-import type { nutrition } from 'data-platform'
+import type { core, nutrition } from 'data-platform'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { undoAction } from '../undo-action.ts'
+import { errorMessage } from '../error-message.ts'
+import { nextStockAction, type Items, type SavedItem } from '../items/items.ts'
 import { mealTypeLabel } from '../log/meal-type-label.ts'
 import type { Day } from '../day.ts'
 import type { LogStore } from '../log/log-store.ts'
@@ -18,11 +20,21 @@ export interface Picked {
   readonly mlPerServing?: nutrition.Milliliters
   /** The Nutrition is an estimate: a Food's Estimated flag, or a Quick Entry's own. The Log Entry keeps it. */
   readonly estimated?: true
+  /** The Catalogue Item the Food being logged is linked to; its stock actions are offered once the entry is logged. */
+  readonly itemId?: core.ItemId
+}
+
+/** Where the snackbar after logging finds the Items it offers stock actions for. */
+export interface Stock {
+  items: Items
+  /** The Items as they are now: the snackbar outlives the render that offered it. */
+  current: () => readonly SavedItem[]
 }
 
 /** What both steps after choosing take: where to log, and how to leave. */
 export interface LogStepProps {
   log: LogStore
+  stock: Stock
   day: Day
   now: Date
   /** Called once the entry is saved. */
@@ -49,12 +61,25 @@ export function loggedText(name: string, mealType: ConfirmValues['mealType']): s
 }
 
 /**
- * Tells the user `picked` was logged under `values`' Meal Type, with an Undo that soft-deletes entry `id`. The
- * snackbar outlives the step that logged, so an undo failure is reported on the snackbar, not in screen state.
+ * Tells the user `picked` was logged under `values`' Meal Type, with an Undo that soft-deletes entry `id`. When
+ * `picked` is a Food linked to an Item that is not out, the Item's next stock action is offered beside Undo. The
+ * snackbar outlives the step that logged, so a failure is reported on the snackbar, not in screen state.
  */
-export function showLoggedWithUndo(log: LogStore, picked: Picked, values: ConfirmValues, id: nutrition.LogEntryId): void {
+export function showLogged(log: LogStore, stock: Stock, picked: Picked, values: ConfirmValues, id: nutrition.LogEntryId): void {
+  const item = picked.itemId === undefined ? undefined : stock.current().find((candidate) => candidate.id === picked.itemId)
+  const next = item === undefined ? undefined : nextStockAction(item.state)
   showSnackbar({
     text: loggedText(picked.name, values.mealType),
     action: undoAction(() => log.softDelete(id)),
+    ...(item !== undefined && next !== undefined && {
+      secondaryAction: {
+        label: next.label,
+        onAction: () => {
+          // The Item may have moved since the snackbar was offered; a stale transition is not written.
+          if (stock.current().find((candidate) => candidate.id === item.id)?.state !== item.state) return
+          void stock.items.setState(item.id, next.state).catch((err: unknown) => showSnackbar({ text: errorMessage(err, 'Could not update stock.') }))
+        },
+      },
+    }),
   })
 }

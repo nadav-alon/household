@@ -41,6 +41,18 @@ describe('Snackbar', () => {
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
   })
 
+  it('shows a secondary action beside the action, and pressing either runs only it and disappears', () => {
+    const onAction = vi.fn()
+    const onSecondary = vi.fn()
+    render(<SnackbarHost />)
+    act(() => showSnackbar({ text: 'Logged', action: { label: 'Undo', onAction }, secondaryAction: { label: 'Out', onAction: onSecondary } }))
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Undo', 'Out'])
+    fireEvent.click(screen.getByRole('button', { name: 'Out' }))
+    expect(onSecondary).toHaveBeenCalledOnce()
+    expect(onAction).not.toHaveBeenCalled()
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+  })
+
   it('never calls onDismiss when the action is pressed', () => {
     vi.useFakeTimers()
     const onDismiss = vi.fn()
