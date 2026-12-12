@@ -17,6 +17,8 @@ interface ListRowBaseProps {
   stackTrailing?: boolean
   /** De-emphasises the row visually. */
   muted?: boolean
+  /** Sets the headline in the error colour, for a row whose action is destructive. */
+  destructive?: boolean
 }
 
 export type ListRowProps = ListRowBaseProps &
@@ -45,7 +47,7 @@ export type ListRowProps = ListRowBaseProps &
   )
 
 /** A native `<li>`; render inside a `<ul>` or `<ol>`. */
-export function ListRow({ headline, leading, supporting, supportingIcon, trailing, control, muted = false, stackTrailing = false, onActivate, href, onFollow }: ListRowProps) {
+export function ListRow({ headline, leading, supporting, supportingIcon, trailing, control, muted = false, destructive = false, stackTrailing = false, onActivate, href, onFollow }: ListRowProps) {
   const id = useUniqueId()
   const headlineId = `${id}-headline`
   const supportingId = `${id}-supporting`
@@ -85,6 +87,7 @@ export function ListRow({ headline, leading, supporting, supportingIcon, trailin
   const classes = [
     'ui-list-row',
     muted && 'ui-list-row--muted',
+    destructive && 'ui-list-row--destructive',
     (control || href !== undefined) && 'ui-list-row--labelled',
     stackTrailing && 'ui-list-row--stack-trailing',
     activatable && 'ui-list-row--bleed',

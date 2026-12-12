@@ -210,6 +210,16 @@ describe('ListRow', () => {
     expect(declaration(stylesheet, '.ui-list-row', 'background')).toBe('transparent')
   })
 
+  it("sets a destructive row's headline in the error colour", () => {
+    render(
+      <ul>
+        <ListRow headline="Reset this device" destructive onActivate={() => {}} />
+      </ul>,
+    )
+    expect(screen.getByRole('listitem')).toHaveClass('ui-list-row--destructive')
+    expect(declaration(stylesheet, '.ui-list-row--destructive .ui-list-row__headline', 'color')).toBe('var(--md-sys-color-error)')
+  })
+
   it('sets a muted headline in on-surface-variant, never italic', () => {
     const selector = '.ui-list-row--muted .ui-list-row__headline'
     expect(declaration(stylesheet, selector, 'color')).toBe('var(--md-sys-color-on-surface-variant)')
