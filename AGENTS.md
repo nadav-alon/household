@@ -28,7 +28,7 @@ The rules and emulator tests need Java 21. Run one workspace's checks with `-w <
 
 ## Coding standards
 
-The rules every project shares are in `docs/agents/coding-standards.md`.
+The rules every project shares are in `docs/agents/coding-standards.md`; the rules every package follows, branded primitives among them, are in `docs/project-standards.md`.
 
 ## Issue tracker
 

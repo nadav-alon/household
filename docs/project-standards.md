@@ -1,5 +1,7 @@
 # Project standards
 
+These rules apply to every package in the repo, on top of the shared ones in `docs/agents/coding-standards.md`. The `/code-review` standards axis reads this file. A rule applies to code written from now on; it does not ask for existing code, recipes' included, to be swept.
+
 ## Brand your primitives
 
 **Prefer a branded primitive over a bare `string` or `number` whenever the value has a shape,
