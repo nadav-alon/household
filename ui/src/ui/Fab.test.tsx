@@ -122,14 +122,15 @@ describe('Fab', () => {
       expect(viewport - inset).toBe(columnStart + columnWidth - padding)
     })
 
-    it('lines the content start up with the title and the FAB end up with the content end, with the 16dp column padding', () => {
+    it('lines the content start up with the title and the FAB end up with the content end, with the column padding', () => {
       const overrides = { ...rail, '100%': String(viewport) }
       const columnStart = px('var(--shell-column-start)', rail)
       const titleStart = px('var(--shell-title-start)', rail)
       const columnWidth = px('var(--shell-content-width)')
-      const contentStart = columnStart + 16
-      const contentEnd = columnStart + columnWidth - 16
-      const inset = Math.max(16, px(distance('\\.shell-content-start \\.ui-fab'), overrides) + 16)
+      const padding = px('var(--shell-column-padding)')
+      const contentStart = columnStart + padding
+      const contentEnd = columnStart + columnWidth - padding
+      const inset = Math.max(padding, px(distance('\\.shell-content-start \\.ui-fab'), overrides) + padding)
       expect(titleStart).toBe(104)
       expect(contentStart).toBe(titleStart)
       expect(viewport - inset).toBe(contentEnd)
