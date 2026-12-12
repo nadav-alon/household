@@ -208,6 +208,7 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
             // A Food with no volume of its own takes the one typed here, so the entry is still a Drink.
             ...((existing.mlPerServing ?? mlPerServing) !== undefined && { mlPerServing: existing.mlPerServing ?? mlPerServing }),
             ...(existing.estimated && { estimated: true as const }),
+            ...((existing.itemId ?? itemId) !== undefined && { itemId: existing.itemId ?? itemId }),
           }
         } else if (created === null) {
           foodId = await foods.add(foodFields)
@@ -225,7 +226,7 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
             createdFood.current = { id: foodId, fields: foodFields }
           }
         }
-        if (existing === undefined) picked = { name: trimmedName, source: { kind: 'food', foodId }, perServing, ...drink, ...(estimated && { estimated: true as const }) }
+        if (existing === undefined) picked = { name: trimmedName, source: { kind: 'food', foodId }, perServing, ...drink, ...(estimated && { estimated: true as const }), ...(itemId !== undefined && { itemId }) }
       } else if (createdFood.current !== null) {
         // A first attempt saved a Food that the Member has since opted out of: drop it, so it is not left behind unlogged.
         await foods.softDelete(createdFood.current.id)

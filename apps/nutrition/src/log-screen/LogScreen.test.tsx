@@ -1362,6 +1362,96 @@ describe('LogScreen stock actions after logging a Food linked to an Item', () =>
   })
 })
 
+describe('LogScreen stock actions on every path that logs a linked Food', () => {
+  const BARCODE = core.barcode('7290000000042')
+  const search = (text: string) => fireEvent.input(screen.getByLabelText('Search foods'), { target: { value: text } })
+  /** A screen whose Protein drink Food is linked to an Item in `state` and has never been logged. */
+  const linkedNeverLogged = async (state: ItemState = 'enough') => {
+    const view = await setup({ withRecents: false })
+    const item = view.items.seed('Protein drink', BARCODE, state)
+    await view.foods.add({ ...schnitzelFields, name: 'Protein drink', itemId: item })
+    return view
+  }
+  const expectStockAndUndo = async (stock: string) => {
+    expect(await screen.findByText('Logged Protein drink to Lunch')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: stock })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument()
+  }
+
+  it('keeps Undo beside the stock action after Log now, and Undo takes the entry back', async () => {
+    const foods = fakeFoods()
+    const log = fakeLogStore()
+    const items = fakeItems()
+    const item = items.seed('Protein drink')
+    const foodId = await foods.add({ ...schnitzelFields, name: 'Protein drink', itemId: item })
+    await log.create({ ...schnitzel, name: 'Protein drink', source: { kind: 'food', foodId } })
+    renderInAppBar(
+      <>
+        <LogScreen log={log} foods={foods} items={items} day={TODAY} now={NOW} onDone={vi.fn()} />
+        <SnackbarHost />
+      </>,
+    )
+    const before = entriesOn(log, TODAY).length
+    fireEvent.click(within((await screen.findByText('Protein drink')).closest('li')!).getByRole('button', { name: /^Log .* now$/ }))
+    await expectStockAndUndo('Running low')
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(entriesOn(log, TODAY)).toHaveLength(before))
+  })
+
+  it('offers the stock action after saving from the Servings step with a Food picked from search', async () => {
+    const { items } = await linkedNeverLogged()
+    search('protein')
+    fireEvent.click(await within(await screen.findByRole('region', { name: 'Foods' })).findByText('Protein drink'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await expectStockAndUndo('Running low')
+    fireEvent.click(screen.getByRole('button', { name: 'Running low' }))
+    await listed(items, (list) => list[0]?.state === 'running low')
+  })
+
+  it('offers the stock action after saving from the Servings step with a scanned barcode', async () => {
+    await linkedNeverLogged('running low')
+    await screen.findByText('Protein drink')
+    scannedBarcode = BARCODE
+    fireEvent.click(screen.getByRole('button', { name: 'Scan' }))
+    await screen.findByRole('heading', { name: 'Protein drink' })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await expectStockAndUndo('Out')
+  })
+
+  it('shows the plain snackbar after a Servings-step save when the Item is out', async () => {
+    await linkedNeverLogged('out')
+    search('protein')
+    fireEvent.click(await within(await screen.findByRole('region', { name: 'Foods' })).findByText('Protein drink'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByText('Logged Protein drink to Lunch')
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Running low' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Out' })).toBeNull()
+  })
+
+  it('shows the plain snackbar after a Servings-step save of a Food with no Item', async () => {
+    await setup()
+    fireEvent.click(await screen.findByRole('button', { name: /^(?!Log ).*Schnitzel plate/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByText('Logged Schnitzel plate to Lunch')
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Running low' })).toBeNull()
+  })
+
+  it('offers the stock action after saving a new Food started from an Item', async () => {
+    const { items } = await setup({ withRecents: false })
+    items.seed('Protein drink')
+    search('protein')
+    fireEvent.click(await within(await screen.findByRole('region', { name: 'Catalogue items' })).findByText('Protein drink'))
+    fireEvent.input(screen.getByLabelText('Calories (kcal)'), { target: { value: '120' } })
+    fireEvent.input(screen.getByLabelText('Protein (g)'), { target: { value: '25' } })
+    fireEvent.input(screen.getByLabelText('Carbs (g)'), { target: { value: '3' } })
+    fireEvent.input(screen.getByLabelText('Fat (g)'), { target: { value: '1.5' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await expectStockAndUndo('Running low')
+  })
+})
+
 describe('LogScreen Food prefilled from a barcode', () => {
   const BARCODE = core.barcode('7290000000001')
   const search = (text: string) => fireEvent.input(screen.getByLabelText('Search foods'), { target: { value: text } })
