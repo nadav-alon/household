@@ -199,4 +199,22 @@ describe('syncToGoogleHealth hydration', () => {
     expect(await syncToGoogleHealth(stores, health)).toEqual({ status: 'synced', pushed: 1, queued: 0 })
     expect(health.hydrated).toHaveLength(1)
   })
+
+  it('counts a drink as one queued entry, though it takes two pushes', async () => {
+    const stores = { log: fakeLogStore(), water: fakeWaterLog() }
+    const health = fakeGoogleHealth()
+    await stores.log.create(juice)
+    expect(await syncToGoogleHealth(stores, health)).toEqual({ status: 'not-connected', queued: 1 })
+    await stores.water.create(glass)
+    expect(await syncToGoogleHealth(stores, health)).toEqual({ status: 'not-connected', queued: 2 })
+  })
+
+  it('counts a drink once when the sync fails before either of its pushes', async () => {
+    const stores = { log: fakeLogStore(), water: fakeWaterLog() }
+    const health = fakeGoogleHealth({ connected: true })
+    await stores.log.create(juice)
+    const error = new HealthRequestError(503, 'Unavailable')
+    health.fail(error)
+    expect(await syncToGoogleHealth(stores, health)).toEqual({ status: 'failed', pushed: 0, queued: 1, error })
+  })
 })
