@@ -6,11 +6,11 @@ export const EMULATOR_HOST = '127.0.0.1'
 const AUTH_PORT_VARIABLE = 'DATA_PLATFORM_AUTH_PORT'
 const FIRESTORE_PORT_VARIABLE = 'DATA_PLATFORM_FIRESTORE_PORT'
 const HUB_PORT_VARIABLE = 'DATA_PLATFORM_HUB_PORT'
-const AUTH_EMULATOR_PORT = 9099
-const FIRESTORE_EMULATOR_PORT = 8090
+export const AUTH_EMULATOR_PORT = 9399
+export const FIRESTORE_EMULATOR_PORT = 8390
 
-/** The hub port firebase-tools uses when none is configured. */
-const HUB_DEFAULT_PORT = 4400
+/** The hub port this app's `firebase.json` gives the emulators. */
+export const HUB_DEFAULT_PORT = 4700
 
 /** Whether `port` can be bound on the emulators' host right now. */
 function isFree(port: number): Promise<boolean> {
