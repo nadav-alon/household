@@ -236,4 +236,27 @@ describe('syncToGoogleHealth hydration', () => {
     health.expire()
     expect(await syncToGoogleHealth(stores, health)).toEqual({ status: 'not-connected', queued: 1 })
   })
+
+  it('syncs a drink whose volume rounds to 0 ml as its nutrition data point alone, and the entries behind it still sync', async () => {
+    const stores = { log: fakeLogStore(), water: fakeWaterLog() }
+    const health = fakeGoogleHealth({ connected: true })
+    await stores.log.create({ ...juice, mlPerServing: nutrition.milliliters(1), servings: servings(0.4) })
+    await stores.log.create({ ...juice, name: 'Tea' })
+    await stores.water.create(glass)
+    expect(await syncToGoogleHealth(stores, health)).toEqual({ status: 'synced', pushed: 4, queued: 0 })
+    expect(health.created.map(({ entry }) => entry.name)).toEqual(['Juice', 'Tea'])
+    expect(health.hydrated.map(({ point }) => point.amountMl)).toEqual([500, 200])
+    expect(await stores.log.unsyncedHydration()).toEqual([])
+  })
+
+  it('removes the hydration data point of a drink edited down to 0 ml, and pushes no new one', async () => {
+    const stores = { log: fakeLogStore(), water: fakeWaterLog() }
+    const health = fakeGoogleHealth({ connected: true })
+    const id = await stores.log.create(juice)
+    await syncToGoogleHealth(stores, health)
+    await stores.log.update(await entryOf(stores.log, id), { servings: servings(0.001) })
+    expect(await syncToGoogleHealth(stores, health)).toEqual({ status: 'synced', pushed: 2, queued: 0 })
+    expect(health.hydrated).toEqual([])
+    expect(await stores.log.unsyncedHydration()).toEqual([])
+  })
 })
