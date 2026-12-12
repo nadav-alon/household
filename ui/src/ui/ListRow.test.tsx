@@ -210,6 +210,46 @@ describe('ListRow', () => {
     expect(declaration(stylesheet, '.ui-list-row', 'background')).toBe('transparent')
   })
 
+  it('exposes aria-expanded and aria-controls on the activate button', () => {
+    render(
+      <ul>
+        <ListRow headline="Add a device" supporting="Show QR" onActivate={() => {}} aria-expanded={true} aria-controls="qr" />
+      </ul>,
+    )
+    const button = screen.getByRole('button')
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    expect(button).toHaveAttribute('aria-controls', 'qr')
+  })
+
+  it('renders aria-expanded="false" on the activate button rather than dropping it', () => {
+    render(
+      <ul>
+        <ListRow headline="Add a device" supporting="Show QR" onActivate={() => {}} aria-expanded={false} aria-controls="qr" />
+      </ul>,
+    )
+    expect(screen.getByRole('button')).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('leaves aria-expanded and aria-controls off a button given neither', () => {
+    render(
+      <ul>
+        <ListRow headline="Milk" onActivate={() => {}} />
+      </ul>,
+    )
+    expect(screen.getByRole('button')).not.toHaveAttribute('aria-expanded')
+    expect(screen.getByRole('button')).not.toHaveAttribute('aria-controls')
+  })
+
+  it("sets a destructive row's headline in the error colour", () => {
+    render(
+      <ul>
+        <ListRow headline="Reset this device" destructive onActivate={() => {}} />
+      </ul>,
+    )
+    expect(screen.getByRole('listitem')).toHaveClass('ui-list-row--destructive')
+    expect(declaration(stylesheet, '.ui-list-row--destructive .ui-list-row__headline', 'color')).toBe('var(--md-sys-color-error)')
+  })
+
   it('sets a muted headline in on-surface-variant, never italic', () => {
     const selector = '.ui-list-row--muted .ui-list-row__headline'
     expect(declaration(stylesheet, selector, 'color')).toBe('var(--md-sys-color-on-surface-variant)')
