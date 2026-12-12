@@ -1,0 +1,41 @@
+/* Clears the bottom bar below 600px and the left rail from 600px. */
+.app-content {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding-bottom: var(--shell-bar-height);
+}
+
+.app-content main {
+  box-sizing: border-box;
+  max-width: var(--shell-content-width);
+  margin: 0 auto;
+  padding: 0 var(--md-sys-spacing-4);
+}
+
+@media (min-width: 600px) {
+  .app-content {
+    padding-bottom: 0;
+    padding-inline-start: var(--shell-rail-width);
+  }
+}
+
+/* The update notice and the offline strip, when both show, stand 8dp apart; either alone keeps its place. */
+.app-content main .ui-alert-banner + .offline-strip:not(:empty) {
+  margin-block-start: var(--md-sys-spacing-2);
+}
+
+/* The update notice and the platform banner, when both show, stand 8dp apart too. */
+.app-content main .ui-alert-banner + .platform-banner {
+  margin-block-start: var(--md-sys-spacing-2);
+}
+
+/* The expanded window class uses 24dp margins: the column's inline padding grows from 16dp, and the top app bar's inset follows it so the bar's content stays inside the column's content edges. The inset is the kit's `--shell-top-bar-column-inset` (set in its TopAppBar.css, not a documented API) with its `(100% - width) / 2` arithmetic repeated here; a kit change to either needs this override revisited. */
+@media (min-width: 840px) {
+  .app-content main {
+    padding-inline: var(--md-sys-spacing-6);
+  }
+
+  .shell-top-bar[data-content-width] {
+    --shell-top-bar-column-inset: calc((100% - var(--shell-content-width)) / 2 + var(--md-sys-spacing-6));
+  }
+}

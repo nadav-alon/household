@@ -1,0 +1,44 @@
+.suggest-field {
+  position: relative;
+}
+
+/* Sits over the field container's trailing edge, centred on its 56px height whatever error text is under it. */
+.suggest-field__trailing {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: var(--md-sys-spacing-1);
+  height: 3.5rem;
+  display: flex;
+  align-items: center;
+}
+
+.suggest-field .ui-field__control {
+  padding-inline-end: calc(var(--md-sys-spacing-4) + 6rem);
+}
+
+.suggest-field__list {
+  margin: 0;
+  padding-block: var(--md-sys-spacing-2);
+  list-style: none;
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface-container);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  box-shadow: var(--md-sys-elevation-level2);
+}
+
+.suggest-field__option--active {
+  background: var(--md-sys-color-surface-container-highest);
+}
+
+.suggest-field__option {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 3rem;
+  padding-inline: var(--md-sys-spacing-3);
+  cursor: pointer;
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line-height);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+}

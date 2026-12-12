@@ -1,0 +1,54 @@
+.aisle-order-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.aisle-order-row {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-spacing-2);
+}
+
+.aisle-order-row__name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A fixed trailing column, so the move buttons sit at the same x on every row however long the name. */
+.aisle-order-row__moves {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  width: 6rem;
+}
+
+.aisle-order-support {
+  margin: 0 0 var(--md-sys-spacing-2);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+  font-weight: var(--md-sys-typescale-body-medium-weight);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
+
+.aisle-order-row--dragging {
+  opacity: 0.5;
+}
+
+.aisle-order-row--drop-target {
+  box-shadow: 0 -2px 0 var(--md-sys-color-primary);
+}
+
+/* A Shop's Stores nest under it, inset by one step of the spacing scale so a Store never reads as a Shop. */
+.shop-stores {
+  padding: 0 0 0 var(--md-sys-spacing-4);
+}
+
+/* Row height for the Add Store text button, which keeps the shared text-button style. */
+.shop-stores__add {
+  display: flex;
+  align-items: center;
+  min-height: 3.5rem;
+}

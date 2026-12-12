@@ -1,0 +1,25 @@
+.platform-banner {
+  box-sizing: border-box;
+  margin-block-end: var(--md-sys-spacing-3);
+  padding: var(--md-sys-spacing-2) var(--md-sys-spacing-4);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Body-medium, matching the kit's alert banner it can stack under. */
+.platform-banner p {
+  margin: 0;
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+  font-weight: var(--md-sys-typescale-body-medium-weight);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
+
+.platform-banner a {
+  color: inherit;
+}
+
+.platform-banner button {
+  margin-top: var(--md-sys-spacing-4);
+}
