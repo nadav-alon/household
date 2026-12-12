@@ -14,6 +14,13 @@ describe('readShare', () => {
   })
 })
 
+describe('sharedUrl', () => {
+  it('drops punctuation that trails a link in the text', () => {
+    expect(stub('?text=' + encodeURIComponent('see https://x.example/pie.'))!.sourceUrl).toBe('https://x.example/pie')
+    expect(stub('?text=' + encodeURIComponent('(https://x.example/pie)'))!.sourceUrl).toBe('https://x.example/pie')
+  })
+})
+
 describe('stubRecipe', () => {
   it('saves a Wanted Recipe with no Ingredients or Steps, the text as notes and the url as source', () => {
     expect(stub('?title=Soup&text=Nice%20soup&url=https%3A%2F%2Fa.example%2Fsoup')).toEqual({

@@ -5,7 +5,7 @@ import { core, recipes } from 'data-platform'
 import { App } from './App.tsx'
 import { fakeItemsPort } from './items/fake-items-port.ts'
 import { fakeRecipeStore } from './recipes/fake-recipe-store.ts'
-import { IngredientNotLinkableError, type Recipe, type RecipeEntry } from './recipes/recipe-store.ts'
+import { IngredientNotLinkableError, type Recipe, type RecipeEntry, type RecipeStore } from './recipes/recipe-store.ts'
 import { catalogueReturnHref, cookRecipeHref, editRecipeHref, HOME_HREF, NEW_RECIPE_HREF, recipeHref } from './routes.ts'
 import { ConnectivityProvider } from './connectivity/connectivity.tsx'
 import { fakeConnectivity } from './connectivity/fake-connectivity.ts'
@@ -934,5 +934,30 @@ describe('App opened by a share', () => {
     let count = 0
     s.watch((e) => (count = e.length))()
     expect(count).toBe(1)
+  })
+
+  it('waits past an empty cache-only snapshot, so a Recipe the server then delivers is opened, not duplicated', async () => {
+    shared(SHARE)
+    const inner = fakeRecipeStore([{ id: r1, recipe: { title: 'My soup', ingredients: [], prepSteps: [], steps: [], sourceUrl: 'https://a.example/soup' } }])
+    const s: RecipeStore = {
+      ...inner,
+      watch(onChange, onError) {
+        onChange([], { fromCache: true })
+        return inner.watch((entries) => onChange(entries, { fromCache: false }), onError)
+      },
+    }
+    render(<App recipeStore={s} itemsPort={fakeItemsPort([])} />)
+    expect(await screen.findByText('Already saved: My soup')).toBeInTheDocument()
+    let count = 0
+    inner.watch((e) => (count = e.length))()
+    expect(count).toBe(1)
+  })
+
+  it('keeps the query when the watch fails, so a reload can retry', async () => {
+    shared(SHARE)
+    const failing: RecipeStore = { ...store(), watch: (_change, onError) => (onError?.(new Error('denied')), () => {}) }
+    render(<App recipeStore={failing} itemsPort={fakeItemsPort([])} />)
+    expect(await screen.findByText('The share was not saved: denied')).toBeInTheDocument()
+    expect(location.search).toBe(SHARE)
   })
 })

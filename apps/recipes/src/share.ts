@@ -10,13 +10,13 @@ export type Share = Readonly<Record<(typeof SHARE_PARAMS)[number], string | null
 export function readShare(search: string): Share | null {
   const params = new URLSearchParams(search)
   if (!SHARE_PARAMS.some((name) => params.has(name))) return null
-  const [title, text, url] = SHARE_PARAMS.map((name) => params.get(name)?.trim() || null)
-  return { title: title ?? null, text: text ?? null, url: url ?? null }
+  const read = (name: (typeof SHARE_PARAMS)[number]) => params.get(name)?.trim() || null
+  return { title: read('title'), text: read('text'), url: read('url') }
 }
 
 /** The URL a share points at: the shared URL, else the first link in its text, which sharing apps often put there. */
 export function sharedUrl({ url, text }: Share): string | null {
-  return url ?? text?.match(/https?:\/\/[^\s<>"]+/i)?.[0] ?? null
+  return url ?? text?.match(/https?:\/\/[^\s<>"]+/i)?.[0].replace(/[.,;:!?)\]'"]+$/, '') ?? null
 }
 
 function hostOf(url: string): string | null {

@@ -47,9 +47,11 @@ export interface RecipeStore {
    * Calls `onChange` with every live Recipe now and after each change, served from the cache while
    * offline. An empty list means there are none. `onError` is called when the watch fails, for
    * example when the rules deny the read because the user is not a Member; the watch has then ended.
+   * `fromCache` is true while the list comes from the local cache alone, which may be empty or stale until the
+   * server has answered; a store with no cache never sets it.
    * Returns the function that stops watching.
    */
-  watch(onChange: (entries: readonly RecipeEntry[]) => void, onError?: (error: Error) => void): () => void
+  watch(onChange: (entries: readonly RecipeEntry[], meta?: { readonly fromCache: boolean }) => void, onError?: (error: Error) => void): () => void
 
   /**
    * Saves a new Recipe and resolves with its client-generated id as soon as the write is issued,
@@ -162,7 +164,7 @@ export function firestoreRecipeStore(db: Firestore): RecipeStore {
             const recipe = parsed.data
             if (recipe.deletedAt === undefined) entries.push({ id: recipes.recipeId(doc.id), recipe })
           }
-          onChange(entries)
+          onChange(entries, { fromCache: snapshot.metadata.fromCache })
         },
         onError,
       )

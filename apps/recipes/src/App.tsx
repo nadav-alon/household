@@ -136,25 +136,27 @@ export function App({ recipeStore, itemsPort }: AppProps) {
 }
 
 /**
- * Handles the share the app was opened with, once the Recipes have arrived (it watches them only when there is one): a live Recipe that already has the
- * shared source URL is opened, otherwise the share is saved as a Wanted stub Recipe and that is opened; a snackbar
- * says which.
+ * Handles the share the app was opened with: a live Recipe that already has the shared source URL is opened,
+ * otherwise the share is saved as a Wanted stub Recipe and that is opened; a snackbar says which.
+ * The store is watched only when the app was opened with a share. A snapshot from the local cache alone is
+ * trusted only when it already holds the match, since it may be empty or stale; otherwise the share waits for the
+ * server's. The query is cleared once the share is handled, so a reload retries one that was cut short.
  */
 function useSharedRecipe(recipeStore: RecipeStore) {
   useEffect(() => {
     const share = readShare(location.search)
     if (share === null) return
-    // The share leaves the query before anything is saved, so a reload saves nothing again.
-    history.replaceState(history.state, '', `${location.pathname}${location.hash}`)
     let stop = () => {}
     let handled = false
     stop = recipeStore.watch(
-      (entries) => {
+      (entries, meta) => {
         if (handled) return
-        handled = true
-        queueMicrotask(() => stop())
         const sourceUrl = sharedUrl(share)
         const existing = sourceUrl === null ? undefined : entries.find((e) => e.recipe.sourceUrl === sourceUrl)
+        if (existing === undefined && meta?.fromCache === true) return
+        handled = true
+        history.replaceState(history.state, '', `${location.pathname}${location.hash}`)
+        queueMicrotask(() => stop())
         if (existing !== undefined) {
           navigateInPlace(recipeHref(existing.id))
           return showSnackbar({ text: `Already saved: ${existing.recipe.title}` })
@@ -169,7 +171,11 @@ function useSharedRecipe(recipeStore: RecipeStore) {
           (error: Error) => showSnackbar({ text: `The share was not saved: ${error.message}` }),
         )
       },
-      (error) => showSnackbar({ text: `The share was not saved: ${error.message}` }),
+      (error) => {
+        if (handled) return
+        handled = true
+        showSnackbar({ text: `The share was not saved: ${error.message}` })
+      },
     )
     return () => stop()
   }, [recipeStore])
