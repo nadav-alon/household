@@ -210,6 +210,27 @@ describe('ListRow', () => {
     expect(declaration(stylesheet, '.ui-list-row', 'background')).toBe('transparent')
   })
 
+  it('exposes aria-expanded and aria-controls on the activate button', () => {
+    render(
+      <ul>
+        <ListRow headline="Add a device" supporting="Show QR" onActivate={() => {}} aria-expanded={true} aria-controls="qr" />
+      </ul>,
+    )
+    const button = screen.getByRole('button')
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    expect(button).toHaveAttribute('aria-controls', 'qr')
+  })
+
+  it('leaves aria-expanded and aria-controls off a button given neither', () => {
+    render(
+      <ul>
+        <ListRow headline="Milk" onActivate={() => {}} />
+      </ul>,
+    )
+    expect(screen.getByRole('button')).not.toHaveAttribute('aria-expanded')
+    expect(screen.getByRole('button')).not.toHaveAttribute('aria-controls')
+  })
+
   it("sets a destructive row's headline in the error colour", () => {
     render(
       <ul>

@@ -29,6 +29,8 @@ export type ListRowProps = ListRowBaseProps &
         onFollow: () => void
         control?: never
         onActivate?: never
+        'aria-expanded'?: never
+        'aria-controls'?: never
       }
     | {
         href?: never
@@ -36,6 +38,8 @@ export type ListRowProps = ListRowBaseProps &
         /** A form control pinned to the row's end; the whole row is its label, so tapping anywhere on it operates the control. Not combinable with `onActivate`. */
         control: ComponentChildren
         onActivate?: never
+        'aria-expanded'?: never
+        'aria-controls'?: never
       }
     | {
         href?: never
@@ -43,11 +47,15 @@ export type ListRowProps = ListRowBaseProps &
         control?: never
         /** Makes the text a native button that calls this; the trailing slot stays a separate control. */
         onActivate?: () => void
+        /** Whether the controlled region is open; set on the button, so the row announces its state beyond its name. */
+        'aria-expanded'?: boolean
+        /** The id of the region the button shows or hides. */
+        'aria-controls'?: string
       }
   )
 
 /** A native `<li>`; render inside a `<ul>` or `<ol>`. */
-export function ListRow({ headline, leading, supporting, supportingIcon, trailing, control, muted = false, destructive = false, stackTrailing = false, onActivate, href, onFollow }: ListRowProps) {
+export function ListRow({ headline, leading, supporting, supportingIcon, trailing, control, muted = false, destructive = false, stackTrailing = false, onActivate, href, onFollow, 'aria-expanded': ariaExpanded, 'aria-controls': ariaControls }: ListRowProps) {
   const id = useUniqueId()
   const headlineId = `${id}-headline`
   const supportingId = `${id}-supporting`
@@ -72,6 +80,8 @@ export function ListRow({ headline, leading, supporting, supportingIcon, trailin
           class="ui-list-row__text ui-list-row__activate"
           // The spans are inline, so their text would otherwise run together in the button's name.
           aria-labelledby={supporting ? `${headlineId} ${supportingId}` : undefined}
+          aria-expanded={ariaExpanded}
+          aria-controls={ariaControls}
           onClick={onActivate}
         >
           {text}
