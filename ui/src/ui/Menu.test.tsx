@@ -178,8 +178,10 @@ describe('Menu surface', () => {
     expect(declaration(stylesheet, '.ui-menu', 'position')).toBe('fixed')
   })
 
-  it('is drawn above the shell bars, which are z-index 2', () => {
-    expect(Number(declaration(stylesheet, '.ui-menu', 'z-index'))).toBeGreaterThan(2)
+  it('is drawn above the shell bars', () => {
+    const menu = Number(declaration(stylesheet, '.ui-menu', 'z-index'))
+    expect(menu).toBeGreaterThan(Number(declaration('src/shell/Navigation.css', '.shell-navigation', 'z-index')))
+    expect(menu).toBeGreaterThan(Number(declaration('src/shell/TopAppBar.css', '.shell-top-bar', 'z-index')))
   })
 
   it('names the check size once: the check and the unselected indent both read it', () => {

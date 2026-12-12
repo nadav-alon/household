@@ -52,8 +52,17 @@ describe('NavBar', () => {
     expect(css).toMatch(/\.shell-nav\s*{[^}]*position:\s*fixed;[^}]*bottom:\s*0/)
   })
 
-  it('is drawn above the lifted row controls (z-index 1) scrolling under it', () => {
-    expect(Number(declaration('src/shell/NavBar.css', '.shell-nav', 'z-index'))).toBeGreaterThan(1)
+  const liftedControls = ':where(.ui-list-row--activatable :is(.ui-list-row__leading, .ui-list-row__trailing) :is(a, button, input, select, textarea, [tabindex]))'
+  const zIndex = (stylesheet: string, selector: string) => Number(declaration(stylesheet, selector, 'z-index'))
+
+  it('is drawn above the lifted row controls scrolling under it', () => {
+    expect(zIndex('src/shell/NavBar.css', '.shell-nav')).toBeGreaterThan(zIndex('../../ui/src/ui/ListRow.css', liftedControls))
+  })
+
+  it('stays beneath the menu and the snackbar', () => {
+    const bar = zIndex('src/shell/NavBar.css', '.shell-nav')
+    expect(zIndex('../../ui/src/ui/Menu.css', '.ui-menu')).toBeGreaterThan(bar)
+    expect(zIndex('../../ui/src/ui/Snackbar.css', '.ui-snackbar')).toBeGreaterThan(bar)
   })
 
   it('sets the shell tokens the kit leaves at 0px: the bar height below 600px, the rail width from 600px', () => {
