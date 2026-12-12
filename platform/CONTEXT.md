@@ -12,15 +12,19 @@ a git tag dependency and each Household deploys the rules to its own Firebase pr
 
 **Household**:
 One Firebase project and everything stored in it. The unit of forking: a new household creates its
-own project and deploys this repo's rules to it.
+own project and deploys this repo's rules to it. The one group of people sharing the apps: one Owner
+and any number of Members, shared by the home catalogue, recipes and nutrition.
 _Avoid_: tenant, workspace, instance
 
 **Member**:
-A user allowed to read and write a Household's data, recorded as `members/{uid}`.
+A person who belongs to the Household and can read and write its data, recorded as `members/{uid}`,
+including which Invites are pending (the catalogue's Members screen shows them only to the Owner).
+Only the Owner can remove a Member. Listed by email.
 _Avoid_: user (for the gated role), account
 
 **Owner**:
-The Member who claimed the Household and manages its Members. Same data access as any Member.
+The Member who claimed the Household and manages its Members. Same data access as any Member, and
+the only one who creates or revokes Invites. Immutable once claimed.
 _Avoid_: admin
 
 **Invite**:
@@ -42,8 +46,9 @@ names are un-prefixed from day one, so promotion moves code, never data.
 ### Core entities
 
 **Item**:
-A generic product, not a brand, with an optional brand note; many barcodes may later point at one
-Item.
+A generic product, not a brand, with an optional brand note; any number of barcodes may point at it.
+In the catalogue it has one Category, one Necessity, one State, and a Shop that comes from its
+Category, overridable per Item.
 
 **State**:
 How much of an Item the Household has: `enough` / `running low` / `out`.
@@ -56,12 +61,15 @@ Every State change, timestamped by the server, append-only.
 
 **Shop**:
 A kind of place a CatalogueItem is bought at (pharmacy, grocery), not a specific store; see **Store**.
+Has any number of Stores.
+_Avoid_: supermarket
 
 **Shop for Recipe Ingredients**:
 The one Shop the Household buys the Ingredients of its Wanted Recipes at, kept in `meta/settings` (`recipeIngredientShopId`; absent means unset). Any Member sets or clears it. It is not a reference the Shop counts, so the Shop can be soft-deleted while it is set; the client then reports it as unset.
 
 **Category**:
-A grouping of CatalogueItems, carrying the default Shop they're bought at.
+A user-defined, flat grouping of CatalogueItems, carrying the default Shop they're bought at.
+_Avoid_: aisle
 
 **Tag**:
 A household-defined label for finding CatalogueItems across Categories: many per CatalogueItem,
@@ -95,22 +103,43 @@ Tags (`tagIds`, empty by default), at most one Aisle (`aisleId`), and an optiona
 Category's default.
 
 **Recipe**:
-A household's cooking instructions, one document with everything embedded: a title, its
-Ingredients, prep steps (done before cooking starts) and steps, and optionally servings, a source
-URL and notes. It is _Wanted_ when the Household wants to make it (`wanted`). Soft-deletable and never hard-deleted, so its id stays stable.
+A dish the Household cooks, one document with everything embedded: a title, its Ingredients, prep
+steps (done before cooking starts) and steps, and optionally servings, a source URL and notes. It is a
+**Wanted Recipe** when the Household wants to make it. Never versioned, soft-deletable and never
+hard-deleted, so its id stays stable and anything that points at it keeps pointing at the same Recipe.
+_Avoid_: dish, meal
 
 **Ingredient**:
-One line of a Recipe: a name, optionally the Item it names (`itemId`), a quantity with an optional
-unit (a unit needs a quantity), and a prep note. It is _assumed_ when the Recipe takes it for granted
+One line of a Recipe: a display name, optionally the Item it names (`itemId`), a quantity with an optional
+unit (a unit needs a quantity), and a prep note. Its quantity belongs to the Recipe alone; the
+catalogue never holds quantities. It is _assumed_ when the Recipe takes it for granted
 (`assumed`, like salt): an assumed Ingredient never names an Item. An Ingredient that names no Item and is not assumed
-is _unlinked_, and only an unlinked Ingredient of a Wanted Recipe can be _bought_. Bought lives on the
-Recipe, not the Ingredient: `boughtIngredients` maps the bought Ingredient's name to `true`, so reordering
+is an **Unlinked Ingredient**.
+_Avoid_: component
+
+**Unlinked Ingredient**:
+An Ingredient of a Recipe that names no Item and is not assumed. It never auto-creates an Item. Only
+an Unlinked Ingredient of a Wanted Recipe can be **Bought**.
+
+**Bought**:
+A mark that an Unlinked Ingredient of a Wanted Recipe has been bought, ticked on the catalogue's
+Shopping list; it counts as at home in recipes and is no longer a Recipe row in the catalogue. Set
+when ticked, cleared by that tick's Undo, and when its Recipe stops being Wanted. Written offline
+like a State and synced when the connection returns.
+Bought lives on the Recipe, not the Ingredient: `boughtIngredients` maps the bought Ingredient's name to `true`, so reordering
 a Recipe's Ingredients never moves it, and `setIngredientBought` writes it as one field, with no read, so
 it works offline. The rules refuse a Bought on a Recipe that is not Wanted, and on the first Ingredient when
 it names an Item or is assumed; they cannot loop over a later Ingredient, so the schema, `setIngredientLink`
 and the client's callers keep that part. `setRecipeWanted` clears every Bought when it un-Wants. Two
 Ingredients with one name are bought together. A `bought` flag stored on an Ingredient by an earlier
 version is ignored: it reads as not bought.
+_Avoid_: purchased, ticked
+
+**Wanted Recipe**:
+A Recipe the Household has marked "want to make" (`wanted`); its Ingredients feed the catalogue's
+Shopping list. Stored on the Recipe, so shared by the whole Household, and cleared only by hand, or
+by Done in recipes' cook mode: saving an edit never changes it. Clearing it clears every Bought.
+_Avoid_: favourite, planned, queued
 
 **Soft delete**:
 Marking an Item, CatalogueItem, Category, Shop, Tag, Aisle, Store, Recipe, Food, Log Entry or Water Entry deleted with
@@ -119,10 +148,12 @@ _live_. A soft-deleted record holds no reference counts. Where a reference is un
 still point at one: an Ingredient's `itemId` is not checked, so a Recipe may name a soft-deleted
 Item. It is the only way an app deletes: the rules deny hard delete on all eleven, and only the
 Firebase console, as admin, can still remove one.
-_Avoid_: archive
+_Avoid_: archive, remove, undelete
 
 **Necessity**:
-How essential a CatalogueItem is: `essential` / `important` / `optional`.
+How essential a CatalogueItem is: `essential` / `important` / `optional`. `optional` means "not
+important": it never Alerts in the catalogue.
+_Avoid_: priority
 
 ### Nutrition entities
 

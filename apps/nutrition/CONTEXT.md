@@ -3,8 +3,8 @@
 A PWA for logging what one Member eats against their daily Targets, with every Log Entry pushed to
 Google Health. The third app on the data platform
 ([nadav-alon/data-platform](https://github.com/nadav-alon/data-platform)), sharing the Household with
-the home catalogue and recipes. Platform terms (Household, Member, Soft delete, Food, Nutrition, Log
-Entry, Targets) are defined in the platform's `CONTEXT.md` and used here unchanged.
+the home catalogue and recipes. Platform terms (Household, Member, Item, Soft delete, Food, Nutrition, Log
+Entry, Targets) are defined in the platform's [`CONTEXT.md`](../../platform/CONTEXT.md) and used here unchanged.
 
 ## Language
 
@@ -17,10 +17,6 @@ _Avoid_: macros (as a noun for the record), nutrients
 A dish or product the Household has saved that is not a Recipe ("canteen schnitzel"), with the
 Nutrition of one Serving. Edited only in this app.
 _Avoid_: meal, item, product
-
-**Item**:
-A thing in the Household's catalogue, as the platform defines it; it may carry barcodes. A Food may be linked to the one Item it is made from, at most one live Food per Item; the Food form chooses among the Items no other Food has, and the Food list shows the linked Item.
-_Avoid_: using it for a Food
 
 **Barcode**:
 The number printed on a product, which an Item may carry. A new Food started from an Item with a barcode is prefilled from what Open Food Facts knows of it: name, serving label and per-Serving Nutrition, left Estimated for the Member to check. A barcode Open Food Facts does not know, or a failed lookup, leaves the form empty.
