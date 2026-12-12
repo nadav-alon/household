@@ -3,7 +3,12 @@ import { core, nutrition } from 'data-platform'
 import { watchItems } from 'data-platform/client'
 import { settleInBackground } from '../settle-in-background.ts'
 import { refusalChannel } from '../refusals.ts'
-import { byItemName, byName, type Foods, type SavedFood } from './foods.ts'
+import { byItemName, byName, type FoodItem, type Foods, type SavedFood } from './foods.ts'
+
+/** The Item as a Food may link to it: its barcodes, in the Catalogue's order, are left out when it has none. */
+function foodItem(id: FoodItem['id'], { name, barcodes = [] }: { name: string; barcodes?: readonly core.Barcode[] }): FoodItem {
+  return { id, name, ...(barcodes.length > 0 && { barcodes }) }
+}
 
 /**
  * `Foods` over the platform's `foods` collection, as the signed-in Member that `db` belongs to.
@@ -31,7 +36,7 @@ export function firestoreFoods(db: Firestore): Foods {
     watchItems(listener, onError) {
       return watchItems(
         db,
-        (watched) => listener(watched.map(({ id, item }) => ({ id, name: item.name })).sort(byItemName)),
+        (watched) => listener(watched.map(({ id, item }) => foodItem(id, item)).sort(byItemName)),
         { onError },
       )
     },

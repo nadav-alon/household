@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
-import { nutrition } from 'data-platform'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
+import { core, nutrition } from 'data-platform'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
 import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -13,12 +13,13 @@ import { closingTheTabIsWarned } from '../test/unload-warning.ts'
 import { cssRule, matchesWideRule } from '../test/css-rule.ts'
 import { expectKitCheckbox } from '../test/kit-checkbox.ts'
 import { clearKitSearchBar, expectKitSearchBar } from '../test/kit-search-bar.ts'
+import type { ProductLookup } from '../open-food-facts/open-food-facts.ts'
 import { FoodsScreen } from './FoodsScreen.tsx'
 
 /** The FoodsScreen with the open form kept in state, as the router keeps it in the URL. */
-function Foods({ foods: port }: { foods: FoodsPort }) {
+function Foods({ foods: port, lookUpProduct }: { foods: FoodsPort; lookUpProduct?: ProductLookup }) {
   const [form, setForm] = useState<'new' | nutrition.FoodId | undefined>()
-  return <FoodsScreen foods={port} form={form} onOpenForm={setForm} onCloseForm={() => setForm(undefined)} />
+  return <FoodsScreen foods={port} form={form} onOpenForm={setForm} onCloseForm={() => setForm(undefined)} lookUpProduct={lookUpProduct} />
 }
 
 describe('FoodsScreen list', () => {
@@ -623,5 +624,153 @@ describe('FoodsScreen Item link', () => {
     fireEvent.change(screen.getByLabelText('Item'), { target: { value: rice } })
     fireEvent.click(screen.getByRole('button', { name: /back/i }))
     expect(discardDialog()).toBeInTheDocument()
+  })
+})
+
+const BARCODE = core.barcode('7290000000001')
+
+/** The Foods screen with a Protein drink Item holding `barcodes`, the new-Food form open. */
+async function openNewForm(lookUpProduct: ProductLookup | undefined, barcodes: readonly core.Barcode[] = [BARCODE]) {
+  const foods = fakeFoods()
+  const item = foods.addItem('Protein drink', barcodes)
+  renderInAppBar(<Foods foods={foods} lookUpProduct={lookUpProduct} />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
+  return { foods, item }
+}
+
+describe('FoodsScreen new Food prefilled from a barcode', () => {
+  const known: ProductLookup = async () => ({
+    name: 'Yotvata PRO',
+    servingLabel: '250 ml',
+    perServing: { kcal: '120', proteinG: '25', carbsG: '3', fatG: '1.5' },
+  })
+
+  it("fills the name, serving label and Nutrition from the picked Item's first barcode, marked Estimated", async () => {
+    const lookUp = vi.fn(known)
+    const { item } = await openNewForm(lookUp, [BARCODE, core.barcode('7290000000002')])
+    fireEvent.change(screen.getByLabelText('Item'), { target: { value: item } })
+    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('Yotvata PRO'))
+    expect(lookUp).toHaveBeenCalledTimes(1)
+    expect(lookUp).toHaveBeenCalledWith(BARCODE)
+    expect(screen.getByLabelText('Serving label (optional)')).toHaveValue('250 ml')
+    expect(screen.getByLabelText('Calories (kcal)')).toHaveValue(120)
+    expect(screen.getByLabelText('Protein (g)')).toHaveValue(25)
+    expect(screen.getByLabelText('Carbs (g)')).toHaveValue(3)
+    expect(screen.getByLabelText('Fat (g)')).toHaveValue(1.5)
+    expect(screen.getByLabelText('Estimated')).toBeChecked()
+    expect(screen.getByText(/Prefilled from Open Food Facts/)).toBeInTheDocument()
+  })
+
+  it('keeps what the Member typed while the lookup was still out', async () => {
+    let answer: (found: Awaited<ReturnType<ProductLookup>>) => void = () => {}
+    const { item } = await openNewForm(() => new Promise((resolve) => (answer = resolve)))
+    fireEvent.change(screen.getByLabelText('Item'), { target: { value: item } })
+    fill('Name', 'My shake')
+    fill('Calories (kcal)', '99')
+    answer({ name: 'Yotvata PRO', perServing: { kcal: '120', proteinG: '25', carbsG: '3', fatG: '1.5' } })
+    await waitFor(() => expect(screen.getByLabelText('Protein (g)')).toHaveValue(25))
+    expect(screen.getByLabelText('Name')).toHaveValue('My shake')
+    expect(screen.getByLabelText('Calories (kcal)')).toHaveValue(99)
+  })
+
+  it('leaves the serving label at the package quantity, still Estimated, when the lookup gives a per-package result', async () => {
+    const { item } = await openNewForm(async () => ({ name: 'Tahini', servingLabel: '454 g', perServing: { kcal: '2700', proteinG: '80', carbsG: '90', fatG: '240' } }))
+    fireEvent.change(screen.getByLabelText('Item'), { target: { value: item } })
+    await waitFor(() => expect(screen.getByLabelText('Serving label (optional)')).toHaveValue('454 g'))
+    expect(screen.getByLabelText('Calories (kcal)')).toHaveValue(2700)
+    expect(screen.getByLabelText('Estimated')).toBeChecked()
+  })
+
+  describe('when a second Item is picked', () => {
+    const other = core.barcode('7290000000002')
+    const products: Record<string, Awaited<ReturnType<ProductLookup>>> = {
+      [BARCODE]: { name: 'Yotvata PRO', servingLabel: '250 ml', perServing: { kcal: '120', proteinG: '25', carbsG: '3', fatG: '1.5' } },
+      [other]: { name: 'Tnuva milk', perServing: { kcal: '60', proteinG: '3', carbsG: '5', fatG: '3' } },
+    }
+    const lookUp: ProductLookup = async (barcode) => products[barcode]
+
+    async function pickFirst() {
+      const foods = fakeFoods()
+      const first = foods.addItem('Protein drink', [BARCODE])
+      const second = foods.addItem('Milk', [other])
+      renderInAppBar(<Foods foods={foods} lookUpProduct={lookUp} />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
+      fireEvent.change(screen.getByLabelText('Item'), { target: { value: first } })
+      await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('Yotvata PRO'))
+      return { first, second }
+    }
+
+    it('replaces what the first lookup filled with the second Item\'s product', async () => {
+      const { second } = await pickFirst()
+      fireEvent.change(screen.getByLabelText('Item'), { target: { value: second } })
+      await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('Tnuva milk'))
+      expect(screen.getByLabelText('Serving label (optional)')).toHaveValue('')
+      expect(screen.getByLabelText('Calories (kcal)')).toHaveValue(60)
+      expect(screen.getByLabelText('Estimated')).toBeChecked()
+    })
+
+    it('keeps what the Member changed after the first lookup', async () => {
+      const { second } = await pickFirst()
+      fill('Name', 'My shake')
+      fireEvent.change(screen.getByLabelText('Item'), { target: { value: second } })
+      await waitFor(() => expect(screen.getByLabelText('Calories (kcal)')).toHaveValue(60))
+      expect(screen.getByLabelText('Name')).toHaveValue('My shake')
+    })
+
+    it('takes back what the lookup filled, and its note, when None is picked', async () => {
+      await pickFirst()
+      fireEvent.change(screen.getByLabelText('Item'), { target: { value: '' } })
+      await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue(''))
+      expect(screen.getByLabelText('Calories (kcal)')).toHaveValue(null)
+      expect(screen.getByLabelText('Estimated')).not.toBeChecked()
+      expect(screen.queryByText(/Prefilled from Open Food Facts/)).toBeNull()
+    })
+  })
+
+  it('does not look anything up for an Item without a barcode', async () => {
+    const lookUp = vi.fn(known)
+    const { item } = await openNewForm(lookUp, [])
+    fireEvent.change(screen.getByLabelText('Item'), { target: { value: item } })
+    expect(lookUp).not.toHaveBeenCalled()
+    expect(screen.queryByText(/Open Food Facts/)).toBeNull()
+  })
+})
+
+describe('FoodsScreen new Food when the barcode lookup finds nothing', () => {
+  async function pickItem(lookUpProduct: ProductLookup) {
+    const { item } = await openNewForm(lookUpProduct)
+    fireEvent.change(screen.getByLabelText('Item'), { target: { value: item } })
+  }
+
+  it('leaves the fields empty with a note when the barcode is not known', async () => {
+    await pickItem(async () => undefined)
+    expect(await screen.findByText('Open Food Facts does not know this barcode.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Name')).toHaveValue('')
+    expect(screen.getByLabelText('Calories (kcal)')).toHaveValue(null)
+    expect(screen.getByLabelText('Estimated')).not.toBeChecked()
+  })
+
+  it('leaves the fields empty with a note when the lookup fails', async () => {
+    await pickItem(async () => Promise.reject(new TypeError('offline')))
+    expect(await screen.findByText('Could not reach Open Food Facts.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Calories (kcal)')).toHaveValue(null)
+    expect(screen.getByLabelText('Estimated')).not.toBeChecked()
+  })
+})
+
+describe('FoodsScreen editing a Food with an Item picked', () => {
+  it('does not look up or overwrite the Food when an Item with a barcode is picked', async () => {
+    const lookUp = vi.fn<ProductLookup>(async () => ({ name: 'Yotvata PRO', perServing: { kcal: '120', proteinG: '25', carbsG: '3', fatG: '1.5' } }))
+    const foods = fakeFoods()
+    const item = foods.addItem('Protein drink', [core.barcode('7290000000001')])
+    await foods.add(schnitzel)
+    renderInAppBar(<Foods foods={foods} lookUpProduct={lookUp} />)
+    fireEvent.click(await screen.findByRole('button', { name: /Canteen schnitzel/ }))
+    fireEvent.change(screen.getByLabelText('Item'), { target: { value: item } })
+    await act(async () => {})
+    expect(lookUp).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Name')).toHaveValue('Canteen schnitzel')
+    expect(screen.getByLabelText('Calories (kcal)')).toHaveValue(620)
+    expect(screen.queryByText(/Open Food Facts/)).toBeNull()
   })
 })

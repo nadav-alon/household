@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import type { JSX } from 'preact'
 import { core, nutrition } from 'data-platform'
 import { Button } from 'household-ui/ui/Button.tsx'
@@ -12,6 +12,8 @@ import { useLeaveGuard } from '../use-leave-guard.tsx'
 import { MACRO_ERROR, NAME_ERROR } from '../food-field-errors.ts'
 import { MACROS, type MacroKey } from '../macros.ts'
 import { parseMlPerServing } from '../ml-per-serving.ts'
+import type { ProductLookup } from '../open-food-facts/open-food-facts.ts'
+import { LookupNote, type LookupStatus } from '../open-food-facts/LookupNote.tsx'
 import type { FoodChanges, FoodFields, FoodItem, Foods, SavedFood } from '../foods/foods.ts'
 
 type Errors = Partial<Record<'name' | 'mlPerServing' | MacroKey, string>>
@@ -42,12 +44,14 @@ export interface FoodFormProps {
   food?: SavedFood
   /** The live Items this Food may be linked to: those no other Food has. The Food's own Item is offered even when it is missing from here. */
   items: readonly FoodItem[]
+  /** Looks a barcode up; with it, a new Food's fields are prefilled from the first barcode of the Item the Member picks. */
+  lookUpProduct?: ProductLookup
   /** Called when the form is done: after a save or delete, or when the Member backs out, which with unsaved changes needs their agreement to discard them. */
   onDone: () => void
 }
 
 /** The form for a Food's fields: name, place, serving label, per-Serving Nutrition, its volume per Serving if it is a Drink, and whether it is Estimated, and the Item it is made from. */
-export function FoodForm({ foods, food, items, onDone }: FoodFormProps) {
+export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodFormProps) {
   /** The fields as loaded, which unsaved changes are measured against. */
   const initial: Draft = {
     name: food?.name ?? '',
@@ -64,6 +68,60 @@ export function FoodForm({ foods, food, items, onDone }: FoodFormProps) {
   const [errors, setErrors] = useState<Errors>({})
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
+  /** What became of the barcode lookup: still asking, prefilled, or why the fields were left for typing. */
+  const [lookup, setLookup] = useState<LookupStatus>('none')
+  /** Whether the Member has ticked or unticked Estimated, after which a late answer leaves it alone. */
+  const estimatedTouched = useRef(false)
+  /** What the lookup put in the fields, so a later pick takes back what it filled and nothing the Member typed. */
+  const prefilled = useRef<{ name: string; servingLabel: string; macros: Record<MacroKey, string>; estimated: boolean } | null>(null)
+
+  // Only a new Food is prefilled: an existing Food's values are not overwritten by picking an Item.
+  useEffect(() => {
+    const previous = prefilled.current
+    prefilled.current = null
+    if (previous !== null) {
+      // A field still holding what the lookup put there goes back to empty; one the Member has changed stays.
+      setDraft((typed) => ({
+        ...typed,
+        name: typed.name === previous.name ? '' : typed.name,
+        servingLabel: typed.servingLabel === previous.servingLabel ? '' : typed.servingLabel,
+        macros: Object.fromEntries(MACROS.map(({ key }) => [key, typed.macros[key] === previous.macros[key] ? '' : typed.macros[key]])) as Record<MacroKey, string>,
+        estimated: previous.estimated && !estimatedTouched.current ? false : typed.estimated,
+      }))
+    }
+    const barcode = food === undefined ? itemOptions.find((item) => item.id === draft.itemId)?.barcodes?.[0] : undefined
+    if (barcode === undefined || lookUpProduct === undefined) return setLookup('none')
+    let current = true
+    setLookup('asking')
+    lookUpProduct(barcode).then(
+      (product) => {
+        if (!current) return
+        if (product === undefined) return setLookup('unknown')
+        // The Member's own typing wins over what arrives late: only a field still empty is filled.
+        setDraft((typed) => {
+          const filled = {
+            name: typed.name === '' ? product.name : '',
+            servingLabel: typed.servingLabel === '' ? (product.servingLabel ?? '') : '',
+            macros: Object.fromEntries(MACROS.map(({ key }) => [key, typed.macros[key] === '' ? product.perServing[key] : ''])) as Record<MacroKey, string>,
+            estimated: !estimatedTouched.current && !typed.estimated,
+          }
+          prefilled.current = filled
+          return {
+            ...typed,
+            name: typed.name === '' ? product.name : typed.name,
+            servingLabel: typed.servingLabel === '' ? (product.servingLabel ?? '') : typed.servingLabel,
+            macros: Object.fromEntries(MACROS.map(({ key }) => [key, typed.macros[key] === '' ? product.perServing[key] : typed.macros[key]])) as Record<MacroKey, string>,
+            estimated: estimatedTouched.current ? typed.estimated : true,
+          }
+        })
+        setLookup('found')
+      },
+      () => current && setLookup('failed'),
+    )
+    return () => {
+      current = false
+    }
+  }, [draft.itemId, lookUpProduct])
 
   const dirty = Object.keys(badInput).length > 0 || JSON.stringify(draft) !== JSON.stringify(initial)
   const { leave, discardDialog } = useLeaveGuard(dirty, { guardsRouter: true })
@@ -178,6 +236,7 @@ export function FoodForm({ foods, food, items, onDone }: FoodFormProps) {
             setDraft({ ...draft, mlPerServing: value })
           }}
         />
+        <LookupNote status={lookup} />
         <Select label="Item" value={draft.itemId} onChange={(event) => setDraft({ ...draft, itemId: event.currentTarget.value })}>
           <option value="">None</option>
           {itemOptions.map((item) => (
@@ -186,7 +245,10 @@ export function FoodForm({ foods, food, items, onDone }: FoodFormProps) {
             </option>
           ))}
         </Select>
-        <Checkbox label="Estimated" checked={draft.estimated} onChange={(event) => setDraft({ ...draft, estimated: event.currentTarget.checked })} />
+        <Checkbox label="Estimated" checked={draft.estimated} onChange={(event) => {
+            estimatedTouched.current = true
+            setDraft({ ...draft, estimated: event.currentTarget.checked })
+          }} />
         {saveError !== null && <p role="alert">{saveError}</p>}
         <Button type="submit" variant="filled" disabled={saving}>
           Save

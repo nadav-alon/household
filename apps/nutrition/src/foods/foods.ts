@@ -30,6 +30,8 @@ export interface FoodChanges {
 export interface FoodItem {
   id: core.ItemId
   name: string
+  /** The Item's barcodes in the Catalogue's order; the first is the one a new Food is prefilled by. */
+  barcodes?: readonly core.Barcode[]
 }
 
 /** A live Food as the Household sees it. */

@@ -150,6 +150,21 @@ describe('firestoreFoods watchItems', () => {
     await vi.waitFor(() => expect(seen).toHaveBeenLastCalledWith([{ id: 'beans', name: 'Beans' }, { id: 'rice', name: 'Rice' }]))
     stop()
   })
+
+  it('lists an Item\'s barcodes in the Catalogue\'s order, and none for an Item without any', async () => {
+    const foods = firestoreFoods(await emulator.freshClient())
+    await emulator.seed('items/drink', { name: 'Drink', state: 'enough', barcodes: ['7290000000002', '7290000000001'] })
+    await emulator.seed('items/rice', { name: 'Rice', state: 'enough', barcodes: [] })
+    const seen = vi.fn()
+    const stop = foods.watchItems(seen)
+    await vi.waitFor(() =>
+      expect(seen).toHaveBeenLastCalledWith([
+        { id: 'drink', name: 'Drink', barcodes: ['7290000000002', '7290000000001'] },
+        { id: 'rice', name: 'Rice' },
+      ]),
+    )
+    stop()
+  })
 })
 
 describe('firestoreFoods Item claims', () => {

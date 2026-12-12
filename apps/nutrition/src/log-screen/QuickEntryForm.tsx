@@ -12,6 +12,7 @@ import { MACRO_ERROR, NAME_ERROR } from '../food-field-errors.ts'
 import { MACROS, type MacroKey } from '../macros.ts'
 import { parseMlPerServing } from '../ml-per-serving.ts'
 import type { ProductLookup } from '../open-food-facts/open-food-facts.ts'
+import { LookupNote, type LookupStatus } from '../open-food-facts/LookupNote.tsx'
 import { useLeaveGuard } from '../use-leave-guard.tsx'
 import { newEntryInitial, useConfirmFields } from './confirm-fields.tsx'
 import { logPicked, showLogged, type LogStepProps, type Picked } from './log-picked.ts'
@@ -108,7 +109,7 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
   const [error, setError] = useState<string | null>(null)
 
   /** What became of the barcode lookup: still asking, prefilled, or why the fields were left for typing. */
-  const [lookup, setLookup] = useState<'none' | 'asking' | 'found' | 'unknown' | 'failed'>(barcode !== undefined && lookUpProduct !== undefined ? 'asking' : 'none')
+  const [lookup, setLookup] = useState<LookupStatus>(barcode !== undefined && lookUpProduct !== undefined ? 'asking' : 'none')
   const startName = useRef(name)
   /** Whether the Member has ticked or unticked Estimated, after which a late answer leaves it alone. */
   const estimatedTouched = useRef(false)
@@ -283,9 +284,7 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
           }}
           error={saveTapped ? mlError : undefined}
         />
-        {lookup === 'found' && <p role="status">Prefilled from Open Food Facts for one serving. Check it against the label, and untick Estimated once you have.</p>}
-        {lookup === 'unknown' && <p role="status">Open Food Facts does not know this barcode.</p>}
-        {lookup === 'failed' && <p role="status">Could not reach Open Food Facts.</p>}
+        <LookupNote status={lookup} />
         <Checkbox label="Save as Food" checked={saveAsFood} disabled={itemId !== undefined} onChange={(event) => setSaveAsFood(event.currentTarget.checked)} />
         {saveAsFood && (
           <>
