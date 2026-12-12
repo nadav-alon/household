@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { AUTH_EMULATOR_PORT, chooseEmulatorPorts, FIRESTORE_EMULATOR_PORT, HUB_DEFAULT_PORT } from './ports.ts'
+import { AUTH_EMULATOR_PORT, chooseEmulatorPorts, FIRESTORE_EMULATOR_PORT, HUB_EMULATOR_PORT } from './ports.ts'
 
 const held: Server[] = []
 afterEach(() => Promise.all(held.splice(0).map((s) => new Promise((r) => s.close(r)))))
@@ -24,11 +24,11 @@ describe('chooseEmulatorPorts', () => {
   })
 
   it('takes other ports for those another session holds, all distinct', async () => {
-    const taken = await Promise.all([hold(AUTH_EMULATOR_PORT), hold(FIRESTORE_EMULATOR_PORT), hold(HUB_DEFAULT_PORT)].map((p) => p.catch(() => 0)))
+    const taken = await Promise.all([hold(AUTH_EMULATOR_PORT), hold(FIRESTORE_EMULATOR_PORT), hold(HUB_EMULATOR_PORT)].map((p) => p.catch(() => 0)))
     const chosen = await chooseEmulatorPorts({})
     const ports = Object.values(chosen).map(Number)
     expect(new Set(ports).size).toBe(3)
-    for (const [i, usual] of [AUTH_EMULATOR_PORT, FIRESTORE_EMULATOR_PORT, HUB_DEFAULT_PORT].entries()) {
+    for (const [i, usual] of [AUTH_EMULATOR_PORT, FIRESTORE_EMULATOR_PORT, HUB_EMULATOR_PORT].entries()) {
       if (taken[i] !== 0) expect(ports).not.toContain(usual)
     }
   })
@@ -48,6 +48,6 @@ describe('chooseEmulatorPorts', () => {
 describe('the emulator ports', () => {
   it("are the ones this app's firebase.json gives the emulators `npm test` starts", () => {
     const { emulators } = JSON.parse(readFileSync('firebase.json', 'utf8'))
-    expect([emulators.auth.port, emulators.firestore.port, emulators.hub.port]).toEqual([AUTH_EMULATOR_PORT, FIRESTORE_EMULATOR_PORT, HUB_DEFAULT_PORT])
+    expect([emulators.auth.port, emulators.firestore.port, emulators.hub.port]).toEqual([AUTH_EMULATOR_PORT, FIRESTORE_EMULATOR_PORT, HUB_EMULATOR_PORT])
   })
 })

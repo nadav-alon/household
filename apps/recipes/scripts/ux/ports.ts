@@ -10,7 +10,7 @@ export const AUTH_EMULATOR_PORT = 9399
 export const FIRESTORE_EMULATOR_PORT = 8390
 
 /** The hub port this app's `firebase.json` gives the emulators. */
-export const HUB_DEFAULT_PORT = 4700
+export const HUB_EMULATOR_PORT = 4700
 
 /** Whether `port` can be bound on the emulators' host right now. */
 function isFree(port: number): Promise<boolean> {
@@ -51,7 +51,7 @@ export async function chooseEmulatorPorts(env: NodeJS.ProcessEnv): Promise<Recor
   const wanted = [
     [AUTH_PORT_VARIABLE, AUTH_EMULATOR_PORT],
     [FIRESTORE_PORT_VARIABLE, FIRESTORE_EMULATOR_PORT],
-    [HUB_PORT_VARIABLE, HUB_DEFAULT_PORT],
+    [HUB_PORT_VARIABLE, HUB_EMULATOR_PORT],
   ] as const
   const chosen = {} as Record<PortVariable, string>
   const taken = new Set<number>()
