@@ -230,9 +230,10 @@ describe('TopAppBar contentWidth', () => {
   })
 
   describe.each([
-    { viewport: 1280, padding: 24, endPadding: 12, expandedTokens: true },
-    { viewport: 700, padding: 16, endPadding: 16, expandedTokens: false },
-  ])('at $viewport px', ({ viewport, padding, endPadding, expandedTokens }) => {
+    { viewport: 1280, padding: 24, endPadding: 12, startMargin: 24, navigationMargin: 12, expandedTokens: true },
+    { viewport: 800, padding: 16, endPadding: 16, startMargin: 16, navigationMargin: 4, expandedTokens: false },
+    { viewport: 700, padding: 16, endPadding: 16, startMargin: 16, navigationMargin: 4, expandedTokens: false },
+  ])('at $viewport px', ({ viewport, padding, endPadding, startMargin, navigationMargin, expandedTokens }) => {
     const tokens = expandedTokens
       ? read('src/ui/tokens.css') + mediaBlock('src/ui/tokens.css', '(min-width: 840px)')
       : outsideMediaBlock('src/ui/tokens.css', '(min-width: 840px)')
@@ -263,10 +264,19 @@ describe('TopAppBar contentWidth', () => {
       ).toBe(columnEnd - padding)
     })
 
-    it('keeps the bar margin where the window is narrower than the column', () => {
+    it("pins the bar's own margins", () => {
+      expect(px('var(--shell-top-bar-padding-start)')).toBe(startMargin)
+      expect(px('var(--shell-top-bar-padding-start-with-navigation)')).toBe(navigationMargin)
+    })
+
+    it.runIf(viewport < 720)("keeps the bar's own padding where the window is much narrower than the column", () => {
       const inset = declaration(css, bar, '--shell-top-bar-column-inset')!.replaceAll('100%', '600')
       const overrides = { '--shell-top-bar-column-inset': String(px(inset)) }
-      expect(px(declaration(css, '.shell-top-bar', 'padding-inline-start')!, overrides)).toBe(padding)
+      expect(px(declaration(css, '.shell-top-bar', 'padding-inline-start')!, overrides)).toBe(px('var(--shell-top-bar-padding-start)'))
+      expect(
+        px(declaration(css, '.shell-top-bar:has(.shell-top-bar__navigation:not(:empty))', 'padding-inline-start')!, overrides),
+      ).toBe(px('var(--shell-top-bar-padding-start-with-navigation)'))
+      expect(px(declaration(css, '.shell-top-bar', 'padding-inline-end')!, { ...overrides, '--shell-top-bar-padding-end': '20' })).toBe(20)
     })
   })
 })
