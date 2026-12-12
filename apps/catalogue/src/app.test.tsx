@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { fileURLToPath } from 'node:url'
 import type { Firestore } from 'firebase/firestore'
 import { catalogue, core } from 'data-platform'
 import { App } from './app'
@@ -438,6 +439,14 @@ describe('App', () => {
       const expanded = mediaBlock('src/app.css', '(min-width: 840px)')
       expect(expanded).toMatch(/\.app-content main\s*\{[^}]*padding-inline:\s*var\(--md-sys-spacing-6\)/)
       expect(expanded).toMatch(/--shell-top-bar-column-inset:[^;]*var\(--md-sys-spacing-6\)/)
+    })
+
+    it("keeps the FAB's end edge on the content's end edge from 840px: the column padding equals the kit's --shell-column-padding", () => {
+      const kit = mediaBlock(fileURLToPath(import.meta.resolve('household-ui/ui/tokens.css')), '(min-width: 840px)')
+      const kitPadding = kit.match(/--shell-column-padding:\s*([^;]+);/)?.[1]
+      const appPadding = mediaBlock('src/app.css', '(min-width: 840px)').match(/\.app-content main\s*\{[^}]*padding-inline:\s*([^;]+);/)?.[1]
+      expect(kitPadding).toBeDefined()
+      expect(appPadding).toBe(kitPadding)
     })
 
     it("centres the column with `margin: 0 auto`, as the kit's content-width top bar assumes",() => {
