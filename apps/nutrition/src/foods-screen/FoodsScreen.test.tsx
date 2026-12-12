@@ -685,3 +685,47 @@ describe('FoodsScreen new Food prefilled from a barcode', () => {
     expect(screen.queryByText(/Open Food Facts/)).toBeNull()
   })
 })
+
+describe('FoodsScreen new Food when the barcode lookup finds nothing', () => {
+  const BARCODE = core.barcode('7290000000001')
+
+  async function pickItem(lookUpProduct: ProductLookup) {
+    const foods = fakeFoods()
+    const item = foods.addItem('Protein drink', [BARCODE])
+    renderInAppBar(<FoodsWithLookup foods={foods} lookUpProduct={lookUpProduct} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
+    fireEvent.change(screen.getByLabelText('Item'), { target: { value: item } })
+  }
+
+  it('leaves the fields empty with a note when the barcode is not known', async () => {
+    await pickItem(async () => undefined)
+    expect(await screen.findByText('Open Food Facts does not know this barcode.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Name')).toHaveValue('')
+    expect(screen.getByLabelText('Calories (kcal)')).toHaveValue(null)
+    expect(screen.getByLabelText('Estimated')).not.toBeChecked()
+  })
+
+  it('leaves the fields empty with a note when the lookup fails', async () => {
+    await pickItem(async () => Promise.reject(new TypeError('offline')))
+    expect(await screen.findByText('Could not reach Open Food Facts.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Calories (kcal)')).toHaveValue(null)
+    expect(screen.getByLabelText('Estimated')).not.toBeChecked()
+  })
+})
+
+describe('FoodsScreen editing a Food with an Item picked', () => {
+  it('does not look up or overwrite the Food when an Item with a barcode is picked', async () => {
+    const lookUp = vi.fn<ProductLookup>(async () => ({ name: 'Yotvata PRO', perServing: { kcal: '120', proteinG: '25', carbsG: '3', fatG: '1.5' } }))
+    const foods = fakeFoods()
+    const item = foods.addItem('Protein drink', [core.barcode('7290000000001')])
+    await foods.add(schnitzel)
+    renderInAppBar(<FoodsWithLookup foods={foods} lookUpProduct={lookUp} />)
+    fireEvent.click(await screen.findByRole('button', { name: /Canteen schnitzel/ }))
+    fireEvent.change(screen.getByLabelText('Item'), { target: { value: item } })
+    await Promise.resolve()
+    expect(lookUp).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Name')).toHaveValue('Canteen schnitzel')
+    expect(screen.getByLabelText('Calories (kcal)')).toHaveValue(620)
+    expect(screen.queryByText(/Open Food Facts/)).toBeNull()
+  })
+})
