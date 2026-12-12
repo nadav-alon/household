@@ -634,6 +634,18 @@ describe('Sync chip', () => {
     return { p, health }
   }
 
+  it('counts a Drink as one entry, and a Drink plus a Water Entry as two', async () => {
+    const p = ports()
+    await p.log.create({ ...toast, name: 'Juice', mlPerServing: nutrition.milliliters(250) })
+    await p.settings.setGoogleHealthSync(true)
+    const { unmount } = render(<App {...p} googleHealth={fakeGoogleHealth()} />)
+    expect(await screen.findByRole('button', { name: 'Sync 1 entry to Google Health' })).toBeInTheDocument()
+    unmount()
+    await p.water.create({ drankAt: new Date(), amountMl: nutrition.milliliters(200) })
+    render(<App {...p} googleHealth={fakeGoogleHealth()} />)
+    expect(await screen.findByRole('button', { name: 'Sync 2 entries to Google Health' })).toBeInTheDocument()
+  })
+
   it('shows no chip, and never touches Google Health, while the switch is off', async () => {
     const p = ports()
     const health = fakeGoogleHealth({ connected: true })

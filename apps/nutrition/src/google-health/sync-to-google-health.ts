@@ -8,9 +8,9 @@ import type { GoogleHealth } from './google-health.ts'
 export type GoogleHealthError = NotLinkedError | NotConnectedError | HealthRequestError
 
 /**
- * What a run of `syncToGoogleHealth` did. `pushed` and `queued` count data-point pushes, not entries:
- * a Drink is two (nutrition and hydration). `queued` is how many pushes are still outstanding
- * afterwards, for the Sync chip.
+ * What a run of `syncToGoogleHealth` did. `pushed` counts data-point pushes: a Drink is two
+ * (nutrition and hydration). `queued` counts the entries (Log Entries and Water Entries) with a push
+ * still outstanding afterwards, a Drink once however many of its pushes wait, for the Sync chip.
  */
 export type SyncResult =
   | { readonly status: 'not-connected'; readonly queued: number }
@@ -28,8 +28,31 @@ export interface SyncedStores {
   readonly water: WaterLog
 }
 
-/** One piece of push work: a data point to create, replace or remove. */
-type Task = () => Promise<void>
+declare const entryKeyBrand: unique symbol
+
+/** Names one entry across both logs, so a Log Entry id can never collide with a Water Entry id: `log:<id>` or `water:<id>`. */
+type EntryKey = string & { readonly [entryKeyBrand]: true }
+
+/** The guard: whether `value` is a `log:` or `water:` key with an id. */
+function isEntryKey(value: string): value is EntryKey {
+  return /^(log|water):.+$/.test(value)
+}
+
+/** The constructor: the key of the Log Entry or Water Entry with this id. */
+function entryKey(kind: 'log' | 'water', id: string): EntryKey {
+  const key = `${kind}:${id}`
+  if (!isEntryKey(key)) throw new Error(`Not an EntryKey: ${JSON.stringify(key)}`)
+  return key
+}
+
+/** One piece of push work: a data point to create, replace or remove, for the entry `entryKey` names. */
+interface Task {
+  readonly entryKey: EntryKey
+  readonly run: () => Promise<void>
+}
+
+/** How many distinct entries the tasks are for. */
+const entriesOf = (tasks: readonly Task[]): number => new Set(tasks.map((task) => task.entryKey)).size
 
 /** Removes the entry's nutrition data point and records the removal, so a later failure never leaves a stale id. */
 async function remove({ entry }: UnsyncedEntry, logStore: LogStore, googleHealth: GoogleHealth): Promise<void> {
@@ -91,18 +114,20 @@ const isGoogleHealthError = (error: unknown): error is GoogleHealthError =>
  */
 export async function syncToGoogleHealth({ log, water }: SyncedStores, googleHealth: GoogleHealth): Promise<SyncResult> {
   const tasks: Task[] = [
-    ...(await log.unsynced()).map((item): Task => () => push(item, log, googleHealth)),
-    ...(await log.unsyncedHydration()).map((item): Task => () => pushHydration(item, log, googleHealth)),
-    ...(await water.unsynced()).map((item): Task => () => pushWater(item, water, googleHealth)),
+    ...(await log.unsynced()).map((item): Task => ({ entryKey: entryKey('log', item.entry.id), run: () => push(item, log, googleHealth) })),
+    ...(await log.unsyncedHydration()).map(
+      (item): Task => ({ entryKey: entryKey('log', item.entry.id), run: () => pushHydration(item, log, googleHealth) }),
+    ),
+    ...(await water.unsynced()).map((item): Task => ({ entryKey: entryKey('water', item.entry.id), run: () => pushWater(item, water, googleHealth) })),
   ]
-  if (!googleHealth.isConnected()) return { status: 'not-connected', queued: tasks.length }
+  if (!googleHealth.isConnected()) return { status: 'not-connected', queued: entriesOf(tasks) }
   let pushed = 0
-  for (const task of tasks) {
+  for (const [index, task] of tasks.entries()) {
     try {
-      await task()
+      await task.run()
     } catch (error) {
       if (!isGoogleHealthError(error)) throw error
-      return { status: 'failed', pushed, queued: tasks.length - pushed, error }
+      return { status: 'failed', pushed, queued: entriesOf(tasks.slice(index)), error }
     }
     pushed++
   }

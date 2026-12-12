@@ -7,7 +7,7 @@ import { NotLinkedError } from './google-health.ts'
 import type { GoogleHealth } from './google-health.ts'
 import { syncToGoogleHealth } from './sync-to-google-health.ts'
 
-/** What the Sync chip shows: how many entries wait on Google Health. */
+/** What the Sync chip shows: how many entries (Log Entries and Water Entries, not data-point pushes) wait on Google Health. */
 export interface SyncChip {
   readonly queued: number
   /** Connects to Google, then syncs. Call it straight from the tap: the consent popup needs the gesture. */
