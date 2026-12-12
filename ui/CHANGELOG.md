@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.36.0
 
 - `ui/Chip` is 32dp tall, border included (was 34dp: the 1px outline was added to the 32dp height). Apps change nothing.
 - `ui/SegmentedButton` icon-only segments are 48dp wide (were 44dp), so the three-segment control is 144dp wide (was 130dp) and each segment meets the 48dp touch-target width. Height is unchanged at 40dp with a 48dp target. Apps change nothing.
