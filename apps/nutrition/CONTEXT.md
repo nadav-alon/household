@@ -3,24 +3,10 @@
 A PWA for logging what one Member eats against their daily Targets, with every Log Entry pushed to
 Google Health. The third app on the data platform
 ([nadav-alon/data-platform](https://github.com/nadav-alon/data-platform)), sharing the Household with
-the home catalogue and recipes. Platform terms (Household, Member, Soft delete, Food, Nutrition, Log
-Entry, Targets) are defined in the platform's `CONTEXT.md` and used here unchanged.
+the home catalogue and recipes. Platform terms (Household, Member, Item, Soft delete, Food, Nutrition, Log
+Entry, Targets) are defined in the platform's [`CONTEXT.md`](../../platform/CONTEXT.md) and used here unchanged.
 
 ## Language
-
-**Nutrition**:
-The macros of some amount of food: kcal, protein, carbs and fat. A value other records carry, never
-a thing of its own.
-_Avoid_: macros (as a noun for the record), nutrients
-
-**Food**:
-A dish or product the Household has saved that is not a Recipe ("canteen schnitzel"), with the
-Nutrition of one Serving. Edited only in this app.
-_Avoid_: meal, item, product
-
-**Item**:
-A thing in the Household's catalogue, as the platform defines it; it may carry barcodes. A Food may be linked to the one Item it is made from, at most one live Food per Item; the Food form chooses among the Items no other Food has, and the Food list shows the linked Item.
-_Avoid_: using it for a Food
 
 **Barcode**:
 The number printed on a product, which an Item may carry. A new Food started from an Item with a barcode is prefilled from what Open Food Facts knows of it: name, serving label and per-Serving Nutrition, left Estimated for the Member to check. A barcode Open Food Facts does not know, or a failed lookup, leaves the form empty.
@@ -34,11 +20,6 @@ _Avoid_: portion, unit
 **Estimated**:
 Said of a Food or a Log Entry whose Nutrition is a guess rather than read off a label or source. A Log Entry copies it from its Food (or Quick Entry) when logged and keeps it, even if the Food is corrected later.
 _Avoid_: approximate, guessed
-
-**Log Entry**:
-One thing the Member ate: when, which Meal Type, how many Servings, and a snapshot of its name and
-Nutrition totals, so editing a Food later never rewrites what was logged.
-_Avoid_: meal, record, diary entry
 
 **Quick Entry**:
 A Log Entry with no saved Food behind it: a name and Nutrition typed once, and optionally a volume per Serving, which makes it a Drink.
@@ -62,11 +43,6 @@ _Avoid_: meal, category
 A local calendar day, midnight to midnight. A Log Entry belongs to the Day its eaten time falls in;
 the app shows one Day at a time, today by default, and steps to earlier ones.
 _Avoid_: date, diary page
-
-**Targets**:
-The Member's daily goals for kcal, protein, carbs and fat, each optional. Private to that Member,
-and independent of Google Health's own goals.
-_Avoid_: goals, budget, limits
 
 **Water Entry**:
 An amount of plain water the Member drank, in ml, at a time. It belongs to the Day its drunk time falls in, is Soft deleted like a Log Entry, and is never part of a meal or of Nutrition.

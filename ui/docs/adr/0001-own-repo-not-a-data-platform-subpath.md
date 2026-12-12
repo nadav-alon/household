@@ -2,7 +2,9 @@
 
 ## Status
 
-Accepted.
+Superseded by the `household` workspace: `ui/` now lives beside `platform/` and the three apps in
+one repository, consumed as source through npm workspaces rather than installed by tag. The
+platform staying UI-free still holds.
 
 ## Context
 
