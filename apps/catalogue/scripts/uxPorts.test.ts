@@ -1,12 +1,13 @@
 import { createServer, type Server } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
 import { port } from './port.ts'
-import { pickUxAppPort, pickUxPorts } from './uxPorts.ts'
+import { readFileSync } from 'node:fs'
+import { pickUxAppPort, pickUxPorts, PREFERRED } from './uxPorts.ts'
 
 const held: Server[] = []
 afterEach(() => Promise.all(held.splice(0).map((s) => new Promise((r) => s.close(r)))))
 
-const DEFAULTS = [9099, 8090, 4400]
+const DEFAULTS = Object.values(PREFERRED)
 
 /** Holds each default port, tolerating one a real session on this machine already holds. */
 async function holdDefaults(): Promise<void> {
@@ -47,18 +48,18 @@ describe('pickUxPorts', () => {
   })
 
   it('keeps a given port that is another variable\'s default, moving that variable off it', async () => {
-    const ports = await pickUxPorts({ DATA_PLATFORM_FIRESTORE_PORT: '9099' })
+    const ports = await pickUxPorts({ DATA_PLATFORM_FIRESTORE_PORT: String(PREFERRED.DATA_PLATFORM_AUTH_PORT) })
 
-    expect(ports.DATA_PLATFORM_FIRESTORE_PORT).toBe(9099)
-    expect(ports.DATA_PLATFORM_AUTH_PORT).not.toBe(9099)
+    expect(ports.DATA_PLATFORM_FIRESTORE_PORT).toBe(PREFERRED.DATA_PLATFORM_AUTH_PORT)
+    expect(ports.DATA_PLATFORM_AUTH_PORT).not.toBe(PREFERRED.DATA_PLATFORM_AUTH_PORT)
   })
 
   it('takes the hub default when it is free', async (context) => {
     // A default held by something on this machine makes the assertion meaningless; report a skip.
-    if ((await hold(4400).then(() => true, () => false)) === false) return context.skip()
+    if ((await hold(PREFERRED.DATA_PLATFORM_HUB_PORT).then(() => true, () => false)) === false) return context.skip()
     await Promise.all(held.splice(0).map((s) => new Promise((r) => s.close(r))))
 
-    expect((await pickUxPorts({})).DATA_PLATFORM_HUB_PORT).toBe(4400)
+    expect((await pickUxPorts({})).DATA_PLATFORM_HUB_PORT).toBe(PREFERRED.DATA_PLATFORM_HUB_PORT)
   })
 })
 
@@ -96,5 +97,16 @@ describe('pickUxAppPort', () => {
     const chosen = await pickUxAppPort({}, { DATA_PLATFORM_AUTH_PORT: port(preferred) }, preferred)
 
     expect(chosen).not.toBe(preferred)
+  })
+})
+
+describe('PREFERRED', () => {
+  it("are the ports this app's firebase.json gives the emulators `npm test` starts", () => {
+    const { emulators } = JSON.parse(readFileSync('firebase.json', 'utf8'))
+    expect(PREFERRED).toEqual({
+      DATA_PLATFORM_AUTH_PORT: emulators.auth.port,
+      DATA_PLATFORM_FIRESTORE_PORT: emulators.firestore.port,
+      DATA_PLATFORM_HUB_PORT: emulators.hub.port,
+    })
   })
 })
