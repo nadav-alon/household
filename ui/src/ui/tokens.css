@@ -80,6 +80,8 @@
   --shell-bar-height: 0px;
   --shell-rail-width: 0px;
   --shell-content-width: 45rem;
+  /* The content column's inline padding: 16dp, 24dp from the expanded window class. Components placed against the content's end edge (the FAB) read it. */
+  --shell-column-padding: var(--md-sys-spacing-4);
   /* The top app bar and the full-screen Dialog header share these insets and this height. */
   /* The top app bar's start padding, without and with a navigation button, and the button's width. shell/TopAppBar.css pads the bar from these and the title offset below is built from them, so the two cannot drift. */
   --shell-top-bar-padding-start: var(--md-sys-spacing-4);
@@ -119,6 +121,7 @@
 /* The expanded window class (840px and up) uses 24dp margins; the navigation button sits 12dp in so its icon is on the margin. */
 @media (min-width: 840px) {
   :root {
+    --shell-column-padding: var(--md-sys-spacing-6);
     --shell-top-bar-padding-start: var(--md-sys-spacing-6);
     --shell-top-bar-padding-start-with-navigation: var(--md-sys-spacing-3);
   }

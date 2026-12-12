@@ -73,7 +73,7 @@ describe('Fab', () => {
     const css = read('src/ui/Fab.css').replace(/\s+/g, ' ')
     expect(css).toContain('z-index: 1; inset-inline-end: var(--md-sys-spacing-4);')
     expect(css).toContain(
-      'inset-inline-end: max(var(--md-sys-spacing-4), calc(var(--ui-fab-column-end-distance) + var(--md-sys-spacing-4)));',
+      'inset-inline-end: max(var(--shell-column-padding), calc(var(--ui-fab-column-end-distance) + var(--shell-column-padding)));',
     )
     expect(css).toContain(
       '--ui-fab-column-end-distance: calc((100% - var(--shell-rail-width) - var(--shell-content-width)) / 2);',
@@ -111,6 +111,16 @@ describe('Fab', () => {
       fabCss.match(new RegExp(`${selector} \\{[^}]*?--ui-fab-column-end-distance: ([^;]+);`))![1]
     const viewport = 1280
     const rail = { '--shell-rail-width': '80px' }
+
+    it('with the 24dp column padding of 840px and up, the FAB end lines up with the centred content end', () => {
+      const overrides = { ...rail, '100%': String(viewport) }
+      const padding = px('var(--shell-column-padding)')
+      const columnWidth = px('var(--shell-content-width)')
+      const columnStart = 80 + (viewport - 80 - columnWidth) / 2
+      const inset = Math.max(padding, px(distance('\\.ui-fab'), overrides) + padding)
+      expect(padding).toBe(24)
+      expect(viewport - inset).toBe(columnStart + columnWidth - padding)
+    })
 
     it('lines the content start up with the title and the FAB end up with the content end, with the 16dp column padding', () => {
       const overrides = { ...rail, '100%': String(viewport) }
