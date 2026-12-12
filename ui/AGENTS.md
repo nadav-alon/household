@@ -1,41 +1,5 @@
 # household-ui
 
-Shared Preact UI components and Material 3 theme for the Household apps (home-catalogue, recipes, nutrition).
+Shared Preact UI components and Material 3 theme for the Household apps (home-catalogue, recipes, nutrition), consumed as source by the workspace.
 
-Instructions for agents working in this repo. The files below are the conventions this repo is written to; read the one that covers what you are about to do.
-
-## Coding standards
-
-The rules every project shares are in `../docs/agents/coding-standards.md`; this project's own are in `docs/project-standards.md`.
-
-## Issue tracker
-
-Where this repo's issues live and how to drive them. See `../docs/agents/issue-tracker.md`.
-
-## Ticket scope
-
-One seam per ticket: acceptance criteria describe behaviors of one seam, never a list of them. See `../docs/agents/ticket-scope.md`.
-
-## Triage labels
-
-The five canonical triage roles, used verbatim as label strings. See `../docs/agents/triage-labels.md`.
-
-## Domain docs
-
-Single-context: `docs/adr/` at the repo root. See `../docs/agents/domain.md`.
-
-## Apply review
-
-Commenting `/apply-review` on a draft pull request opens a ticket asking an agent to work every open review thread on it. See `../.github/workflows/apply-review.yml`.
-
-## Rebase
-
-Commenting `/rebase` on an open pull request, draft or ready, opens a ticket asking an agent to rebase it — leaving its draft state as it was — and labels the pull request `needs-rebase`. See `../.github/workflows/rebase.yml`, whose logic is `../.github/workflows/scripts/rebase.sh`.
-
-## Checks before finishing
-
-A fresh clone has no `node_modules`. Install first, then run the checks CI runs (`../.github/workflows/ci.yml`):
-
-1. `npm ci`
-2. `npm test`
-3. `npm run typecheck`
+Repo-wide instructions are in the root `../AGENTS.md`; this file holds only what is particular to this package.

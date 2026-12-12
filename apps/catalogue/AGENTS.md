@@ -2,39 +2,7 @@
 
 Offline PWA tracking what the household has, is running low on, or is out of, with per-shop Calendar export
 
-Instructions for agents working in this repo. The files below are the conventions this repo is written to; read the one that covers what you are about to do.
-
-## Coding standards
-
-The rules every project shares, among them comments that outlive the review (`TODO[#n]`, never ticket narration): see `../../docs/agents/coding-standards.md`. This project's own, among them branded primitives over bare ones: see `docs/project-standards.md`.
-
-## Issue tracker
-
-Where this repo's issues live and how to drive them. See `../../docs/agents/issue-tracker.md`.
-
-## Ticket scope
-
-One seam per ticket: acceptance criteria describe behaviors of one seam, never a list of them. See `../../docs/agents/ticket-scope.md`.
-
-## Triage labels
-
-The five canonical triage roles, used verbatim as label strings. See `../../docs/agents/triage-labels.md`.
-
-## Domain docs
-
-Single-context: `CONTEXT.md` and `docs/adr/` at the repo root. See `../../docs/agents/domain.md`.
-
-## Apply review
-
-Commenting `/apply-review` on a draft pull request opens a ticket asking an agent to work every open review thread on it. See `../../.github/workflows/apply-review.yml`.
-
-## Rebase
-
-Commenting `/rebase` on a draft pull request opens a ticket asking an agent to rebase it, and labels the pull request `needs-rebase`. See `../../.github/workflows/rebase.yml`.
-
-## Checks before finishing
-
-A fresh clone has no `node_modules`: run `npm ci` before any check. Then run the `run:` steps of CI in order, on the Node in `package.json` `engines` (`>=22.18`) for all of them, plus Java on the PATH as CI's `setup-java` names it (Java 21) for `test:rules`, which starts the Firestore emulator. At the time of writing those steps are `npm run build`, `npm test`, `npm run test:rules`, `npm run typecheck`; if they differ, `ci.yml` wins. See `../../.github/workflows/ci.yml`.
+Repo-wide instructions are in the root `../../AGENTS.md`; this file holds only what is particular to this package.
 
 ## UX mode
 
