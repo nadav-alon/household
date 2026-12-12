@@ -42,11 +42,11 @@
   .ui-fab {
     /* The spare width between the viewport's inline-end edge and the content column's. The column is centred in the viewport minus the rail and any scrollbar (hence 100%, not 100vw), so it is half the spare width. */
     --ui-fab-column-end-distance: calc((100% - var(--shell-rail-width) - var(--shell-content-width)) / 2);
-    /* The column carries 16dp of inline padding, so the FAB sits that far in from the column's edge. */
-    inset-inline-end: max(var(--md-sys-spacing-4), calc(var(--ui-fab-column-end-distance) + var(--md-sys-spacing-4)));
+    /* The FAB sits the column's inline padding (--shell-column-padding: 16dp, 24dp from 840px) in from the column's edge. */
+    inset-inline-end: max(var(--shell-column-padding), calc(var(--ui-fab-column-end-distance) + var(--shell-column-padding)));
   }
 
-  /* An app that starts its content column 16dp before the top app bar's title (--shell-column-start) puts `shell-content-start` on an ancestor of the FAB; the column then ends one content width past that start. Below 600px nothing changes. */
+  /* An app that starts its content column one column padding before the top app bar's title (--shell-column-start) puts `shell-content-start` on an ancestor of the FAB; the column then ends one content width past that start. Below 600px nothing changes. */
   .shell-content-start .ui-fab {
     --ui-fab-column-end-distance: calc(100% - var(--shell-column-start) - var(--shell-content-width));
   }
