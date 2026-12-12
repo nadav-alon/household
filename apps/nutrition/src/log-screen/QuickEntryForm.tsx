@@ -14,7 +14,7 @@ import { parseMlPerServing } from '../ml-per-serving.ts'
 import type { ProductLookup } from '../open-food-facts/open-food-facts.ts'
 import { useLeaveGuard } from '../use-leave-guard.tsx'
 import { newEntryInitial, useConfirmFields } from './confirm-fields.tsx'
-import { logPicked, showLoggedWithUndo, type LogStepProps, type Picked } from './log-picked.ts'
+import { logPicked, showLogged, type LogStepProps, type Picked } from './log-picked.ts'
 
 type MacroText = Record<MacroKey, string>
 
@@ -79,7 +79,7 @@ export type QuickEntryFormProps = LogStepProps & {
  * A name and per-Serving Nutrition typed once, with the confirm fields, logged as a Quick Entry; or,
  * with "Save as Food", saved as a Food first and logged as an entry of that Food.
  */
-export function QuickEntryForm({ log, foods, day, now, estimate, initialName, itemId, barcode, lookUpProduct, onSaved, onBack }: QuickEntryFormProps) {
+export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialName, itemId, barcode, lookUpProduct, onSaved, onBack }: QuickEntryFormProps) {
   const { values, dirty: confirmDirty, fields } = useConfirmFields(newEntryInitial(day, now, estimate?.servings))
   const [name, setName] = useState(estimate?.name ?? initialName ?? '')
   const [macroText, setMacroText] = useState<MacroText>({
@@ -231,7 +231,7 @@ export function QuickEntryForm({ log, foods, day, now, estimate, initialName, it
         await foods.softDelete(createdFood.current.id)
         createdFood.current = null
       }
-      showLoggedWithUndo(log, picked, values, await logPicked(log, picked, values))
+      showLogged(log, stock, picked, values, await logPicked(log, picked, values))
       onSaved()
     } catch (err) {
       setError(errorMessage(err, 'Could not save.'))
