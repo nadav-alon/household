@@ -1,0 +1,394 @@
+/* Layout shared by the screens inside the app's top app bar (the pre-Household screens sit on household-ui's CentredCard instead), written for a 360px phone first: one column that never outgrows the viewport, centred on a phone and starting at the bar title from 600px. */
+.screen {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-4);
+  width: 100%;
+  max-width: var(--shell-content-width);
+  min-width: 0;
+  margin: 0 auto;
+  padding: var(--md-sys-spacing-4);
+  overflow-wrap: anywhere;
+}
+
+/* Problems with no field of their own and a failed save, under the app bar: the same column as the form, so they line up with it. */
+.recipe-messages {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--shell-content-width);
+  margin: 0 auto;
+  padding: 0 var(--md-sys-spacing-4);
+  overflow-wrap: anywhere;
+}
+
+/* From 600px the column starts where the top app bar's title does (household-ui's --shell-column-start, 16dp before the title so the
+   column's own padding puts the content on it) instead of centring under a full-width bar. It may not outgrow the room right of its start. */
+@media (min-width: 600px) {
+  .screen,
+  .recipe-messages {
+    width: calc(100% - var(--shell-column-start));
+    margin-inline: var(--shell-column-start) auto;
+  }
+}
+
+/* A column of controls inside a card, which pads itself. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-4);
+}
+
+/* recipes has no bottom bar and no side rail, so household-ui's floating button and snackbar, which place themselves
+   around those two, are told they take no room. */
+:root {
+  --shell-bar-height: 0rem;
+  --shell-rail-width: 0rem;
+}
+
+/* household-ui's snackbar always clears the floating button's height. Where no button is on the page it sits one spacing step
+   above the bottom edge instead; with the button shown it keeps household-ui's offset. */
+:root:not(:has(.ui-fab)) .ui-snackbar {
+  bottom: calc(var(--shell-bottom-clearance) + var(--md-sys-spacing-4));
+}
+
+/* Room under the last row for the floating New Recipe button, which only the narrow layout has: from 45rem it is a bar action. */
+@media not all and (min-width: 45rem) {
+  .screen {
+    padding-bottom: 6rem;
+  }
+}
+
+/* A section of the editor (Ingredients, Prep Steps, Steps): its heading, rows and Add button in a column that runs to the screen's
+   content margin. It may shrink below its content so a long field never pushes past the viewport. */
+.editor-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-4);
+  min-width: 0;
+}
+
+/* A button in a flex column (a section's Add button, a row card's own button) keeps its own width, at the start of the column,
+   instead of stretching across it. */
+.editor-section > .ui-button,
+.row-card > .ui-button {
+  align-self: flex-start;
+}
+
+h2 {
+  margin: 0;
+}
+
+input,
+select,
+textarea {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+/* Numbers the Steps and Prep Steps from a counter, so the order shows without adding text to a step.
+   Each step is a row: the number in its own column, top-aligned with the step's first line, the text keeping its line breaks. */
+.step-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.step-list > li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--md-sys-spacing-2);
+  white-space: pre-line;
+}
+
+.step-list > li + li {
+  margin-top: var(--md-sys-spacing-3);
+}
+
+.step-list > li::before {
+  counter-increment: step;
+  content: counter(step) '.';
+  flex: none;
+  min-width: 1.5rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Where the browser can size a textarea to its text, a Prep Step or Step's textarea is one or two lines tall and grows
+   with its text, so nothing scrolls inside it. Elsewhere it keeps its rows height and its scrollbar. */
+@supports (field-sizing: content) {
+  .step-row textarea {
+    field-sizing: content;
+    min-height: 2lh;
+    overflow-y: hidden;
+    resize: none;
+  }
+}
+
+/* A Prep Step or Step is its header (its number and controls) over its textarea, set apart like the fields of a form. */
+.step-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-2);
+}
+
+/* A Prep Step or Step's number is in its header, so the textarea's label stays for assistive tech only. */
+.step-row .ui-field__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ...and so its outline keeps no notch for that label: focused or filled, the border stays unbroken. */
+.step-row .ui-field__control:is(:focus, :not(:placeholder-shown)) ~ .ui-field__outline > .ui-field__notch {
+  max-width: 0.01px;
+}
+
+/* An Ingredient's link line with its Unlink action beside it. */
+.linked-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--md-sys-spacing-1);
+}
+
+.linked-line p {
+  flex: 1;
+  margin: 0;
+}
+
+/* Unlink keeps its tap target however long the line beside it runs. */
+.linked-line button {
+  flex-shrink: 0;
+}
+
+/* An Unlinked Ingredient's Catalogue hand-off: its explaining line above a button with a tap target of at least 48px.
+   The card's gap sets it apart from the field above. */
+.catalogue-hand-off {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--md-sys-spacing-1);
+}
+
+.catalogue-hand-off p {
+  margin: 0;
+}
+
+/* A link themed as a text action drops the underline a button does not have and leaves its 48px target to the kit's `.ui-button`: the Catalogue hand-off (the picker's and the Recipe view's are the same link) and the Recipe's Source. */
+.catalogue-hand-off-link,
+.source-link {
+  text-decoration: none;
+}
+
+/* The signed-out screen: the app's line and its one action, centred. */
+main.screen.sign-in {
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100dvh - 4rem); /* the viewport less the TopAppBar */
+  padding-bottom: var(--md-sys-spacing-4); /* no New Recipe button on this screen */
+  text-align: center;
+}
+
+/* An Ingredient's quantity and unit share a row; each field takes half and may shrink so the row never overflows. */
+.quantity-unit {
+  display: flex;
+  align-items: flex-start; /* an error under Quantity does not move Unit */
+  gap: var(--md-sys-spacing-4);
+}
+
+.quantity-unit > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* An Ingredient sits in its own outlined card so one row's controls are not read as the next row's. */
+.row-card {
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-medium);
+  padding: var(--md-sys-spacing-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-4);
+}
+
+/* The card's gap is the only space between its children, and its buttons keep their own width instead of stretching. */
+.row-card > p,
+.row-card > ul {
+  margin: 0;
+}
+
+/* A row's name and its Move and Remove controls share one line; a long name wraps instead of pushing them out. */
+.row-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--md-sys-spacing-2);
+}
+
+.row-card-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--md-sys-typescale-title-medium-size);
+  font-weight: var(--md-sys-typescale-title-medium-weight);
+  line-height: var(--md-sys-typescale-title-medium-line-height);
+  letter-spacing: var(--md-sys-typescale-title-medium-tracking);
+}
+
+/* A row's Move and Remove icon buttons keep their 48px targets and sit apart so a tap lands on one of them. */
+.row-controls {
+  display: flex;
+  gap: var(--md-sys-spacing-2);
+}
+
+/* A long project id or error on a pre-Household card wraps instead of pushing the card past a 360px viewport. */
+.ui-centred-card {
+  overflow-wrap: anywhere;
+}
+
+/* The card's own link colour (.ui-centred-card__surface a) outranks the filled button's, which would paint the label in the button's fill.
+   Every link state keeps the on-primary colour, and the link drops the underline a button does not have. */
+.ui-centred-card__surface a.ui-button--filled,
+.ui-centred-card__surface a.ui-button--filled:visited,
+.ui-centred-card__surface a.ui-button--filled:hover,
+.ui-centred-card__surface a.ui-button--filled:focus-visible {
+  color: var(--md-sys-color-on-primary);
+  text-decoration: none;
+}
+
+/* A row's trailing cluster (an Ingredient's flag and action, a Wanted Recipe's tag and chevron) sits together at the row's end, a standard gap apart. */
+.trailing-cluster {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-spacing-2);
+}
+
+/* The one pill shape: an Ingredient flag on the Recipe view and the Wanted tag on Home share it. */
+.pill {
+  display: inline-block;
+  padding: var(--md-sys-spacing-1) var(--md-sys-spacing-2);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line-height);
+  font-weight: var(--md-sys-typescale-label-medium-weight);
+}
+
+.ingredient-flag--missing {
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+.ingredient-flag--running-low {
+  background: var(--md-sys-color-warning-container);
+  color: var(--md-sys-color-on-warning-container);
+}
+
+.ingredient-flag--bought,
+.ingredient-flag--assumed {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* The tag on a Wanted Recipe's row on Home. */
+.wanted-tag {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+/* Holds the circular indicator's 48dp room on the Unreachable card whether or not a retry is running, so Retry and Sign out never move. */
+.gate-retry-progress {
+  display: grid;
+  place-items: center;
+  min-block-size: 3rem;
+}
+
+/* A screen waiting for its data: the progress indicator (and, where shown, its label), centred in the body under the app bar. */
+.screen--loading {
+  display: grid;
+  place-items: center;
+}
+
+/* The Recipe's full title at the top of its body, since the app bar clamps it. The bar's heading is the one assistive tech
+   meets, so this copy is hidden from it. */
+.recipe-title {
+  margin: 0 0 var(--md-sys-spacing-3);
+  font-size: var(--md-sys-typescale-title-large-size);
+  font-weight: 400;
+  line-height: var(--md-sys-typescale-title-large-line-height);
+}
+
+/* The Recipe view's sections stand a spacing-6 step apart (the screen's spacing-4 gap plus spacing-2 between neighbouring sections);
+   inside a section the heading stands spacing-2 above its content. Children that are not sections keep the screen's gap. */
+.recipe-view > section + section {
+  margin-top: var(--md-sys-spacing-2);
+}
+
+.recipe-view > section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-2);
+}
+
+.recipe-view > section > :is(ul, p) {
+  margin: 0;
+}
+
+/* On the Recipe view the bar's title clamps to two lines (the body carries the full title when the bar truncates it) and keeps spacing-2 above its first line.
+   Back and Edit stay centred on the bar's top row of 64dp rather than on a bar the title has made taller. */
+.shell-top-bar:has(+ .recipe-view) {
+  & .shell-top-bar__title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    margin-block: var(--md-sys-spacing-2);
+  }
+
+  & .shell-top-bar__navigation,
+  & .shell-top-bar__actions {
+    align-self: flex-start;
+    min-height: 4rem;
+  }
+}
+
+/* Banners stacked one after another stand a spacing step apart; a held-save banner sits in a `.held-save` wrapper, so the wrapper's neighbour counts too. */
+.ui-alert-banner + .ui-alert-banner,
+.ui-alert-banner + .held-save > .ui-alert-banner,
+.held-save + .held-save > .ui-alert-banner {
+  margin-top: var(--md-sys-spacing-2);
+}
+
+/* The wrapper adds no box of its own, so the banner inside keeps its layout. */
+.held-save {
+  display: contents;
+}
+
+.wanted-offline-note {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Cook mode's step checklist: the first unticked step stands out from the rest. */
+.cook-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cook-step {
+  padding: var(--md-sys-spacing-2);
+  border-radius: var(--md-sys-shape-corner-medium);
+  white-space: pre-line;
+}
+
+.cook-step--current {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.cook-wake-note {
+  margin: 0;
+  color: var(--md-sys-color-on-surface-variant);
+}
