@@ -1,7 +1,7 @@
 .ui-snackbar {
   position: fixed;
-  /* Above the shell bars and the FAB, which are z-index 1. */
-  z-index: 2;
+  /* Above the shell bars (z-index 2), which sit above the page content and its lifted row controls (z-index 1). */
+  z-index: 3;
   inset-inline-start: var(--md-sys-spacing-4);
   inset-inline-end: var(--md-sys-spacing-4);
   /* Clear of the bottom bar and safe area (see --shell-bottom-clearance) and of the FAB (3.5rem) floating above. */

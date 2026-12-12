@@ -5,8 +5,8 @@
 /* Drawn over the content: out of flow, so opening it moves nothing else, and fixed to the viewport so a scrolling or clipping ancestor of the trigger cannot cut it off. The component sets its coordinates from the trigger's box. */
 .ui-menu {
   position: fixed;
-  /* Above the shell bars and the FAB, which are z-index 1: on a tie the later element paints over, and a menu opened near the bottom bar must not sit under it. */
-  z-index: 2;
+  /* Above the shell bars (z-index 2): a menu opened near the bottom bar must not sit under it. */
+  z-index: 3;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;

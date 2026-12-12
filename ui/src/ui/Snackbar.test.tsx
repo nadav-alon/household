@@ -13,6 +13,12 @@ afterEach(() => {
 })
 
 describe('Snackbar', () => {
+  it('is drawn above the shell bars', () => {
+    const snackbar = Number(declaration(stylesheet, '.ui-snackbar', 'z-index'))
+    expect(snackbar).toBeGreaterThan(Number(declaration('src/shell/Navigation.css', '.shell-navigation', 'z-index')))
+    expect(snackbar).toBeGreaterThan(Number(declaration('src/shell/TopAppBar.css', '.shell-top-bar', 'z-index')))
+  })
+
   it('shows a message from any screen in a status region', () => {
     render(<SnackbarHost />)
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
