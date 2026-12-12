@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import HomeIcon from '~icons/material-symbols/home'
 import { cleanup, fireEvent, render, screen } from '@testing-library/preact'
 import { FilterChip } from './FilterChip.tsx'
-import { declaration, ownsNoStateLayer, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
+import { declaration, read, ownsNoStateLayer, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
 const stylesheet = 'src/ui/FilterChip.css'
 const selectedChip = ".ui-filter-chip[aria-pressed='true']"
@@ -29,6 +29,28 @@ describe('FilterChip', () => {
     render(<FilterChip label="Dairy" selected={false} onToggle={() => {}} />)
     expect(screen.getByRole('button')).toHaveClass('ui-state-layer')
     expect(ownsNoStateLayer(stylesheet)).toBe(true)
+  })
+
+  it('keeps its label on one line and grows to fit it, as a chip nested in a display: contents group', () => {
+    // jsdom does no layout, so this checks what the cascade gives the rendered chip: a chip inside a
+    // `display: contents` group is not reached by a row's `> * { flex: none }`, so it must set `flex-shrink` itself.
+    const style = document.createElement('style')
+    style.textContent = read(stylesheet)
+    document.head.append(style)
+    try {
+      render(
+        <div style={{ display: 'flex', width: '360px' }}>
+          <div role="group" style={{ display: 'contents' }}>
+            <FilterChip label="Super Pharm" selected={false} onToggle={() => {}} />
+          </div>
+        </div>,
+      )
+      const chip = screen.getByRole('button', { name: 'Super Pharm' })
+      expect(getComputedStyle(chip).flexShrink).toBe('0')
+      expect(getComputedStyle(chip).whiteSpace).toBe('nowrap')
+    } finally {
+      style.remove()
+    }
   })
 
   it('is styled only from defined tokens', () => {
