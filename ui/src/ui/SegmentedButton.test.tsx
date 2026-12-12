@@ -122,14 +122,14 @@ describe('SegmentedButton fill', () => {
     expect(screen.getByRole('group')).toHaveClass('ui-segmented--fill')
   })
 
-  it('below 600px spans the container, sharing spare width out from the segments content widths', () => {
+  it('below 600px spans the container, growing each segment from its content width', () => {
     const block = mediaBlock(stylesheet, compact)
     expect(block).toMatch(/\.ui-segmented--fill\s*{[^}]*display:\s*flex/)
     expect(block).toMatch(/\.ui-segmented--fill\s*{[^}]*inline-size:\s*100%/)
-    expect(block).toMatch(/\.ui-segmented--fill \.ui-segmented__option\s*{[^}]*flex:\s*1 0 auto/)
+    expect(block).toMatch(/\.ui-segmented--fill \.ui-segmented__option\s*{[^}]*flex:\s*1 1 auto/)
   })
 
-  it('truncates a label longer than its segment instead of overflowing it', () => {
+  it('clips a label as a last resort when the content widths exceed the container', () => {
     const block = mediaBlock(stylesheet, compact)
     expect(block).toMatch(/\.ui-segmented--fill \.ui-segmented__option\s*{[^}]*min-width:\s*0/)
     expect(block).toMatch(/\.ui-segmented--fill \.ui-segmented__label\s*{[^}]*min-width:\s*0/)

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `ui/SegmentedButton` fill segments (below 600px) grow from their content width instead of splitting the column equally, so the selected label is no longer truncated, and segment padding is 12dp inline (was 16dp) at every width. A segment can still shrink and clip its label if the content widths exceed the container. Apps change nothing.
 - `ui/Chip` is 32dp tall, border included (was 34dp: the 1px outline was added to the 32dp height). Apps change nothing.
 - `ui/SegmentedButton` icon-only segments are 48dp wide (were 44dp), so the three-segment control is 144dp wide (was 130dp) and each segment meets the 48dp touch-target width. Height is unchanged at 40dp with a 48dp target. Apps change nothing.
 - `shell/TopAppBar` takes an opt-in `contentWidth`: `<TopAppBar title="Items" contentWidth />` holds the bar's content (title, navigation and actions) to the centred content column (`--shell-content-width`), 16dp inside it so it lines up with the column's content, while the bar's background still spans the window. Only a centred column is followed, not a `shell-content-start` one. Without it the bar is unchanged.
