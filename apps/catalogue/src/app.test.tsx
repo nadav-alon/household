@@ -1,6 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { fileURLToPath } from 'node:url'
 import type { Firestore } from 'firebase/firestore'
 import { catalogue, core } from 'data-platform'
 import { App } from './app'
@@ -435,25 +434,18 @@ describe('App', () => {
       expect(container.querySelector('.shell-top-bar')).toHaveAttribute('data-content-width')
     })
 
-    it('widens the column margins to 24dp from 840px, with the top bar following', () => {
-      const expanded = mediaBlock('src/app.css', '(min-width: 840px)')
-      expect(expanded).toMatch(/\.app-content main\s*\{[^}]*padding-inline:\s*var\(--md-sys-spacing-6\)/)
-      expect(expanded).toMatch(/--shell-top-bar-column-inset:[^;]*var\(--md-sys-spacing-6\)/)
+    it("pads the column by the kit's --shell-column-padding, so the top bar follows the 24dp margins from 840px", () => {
+      expect(declaration('src/app.css', '.app-content main', 'padding')).toBe('0 var(--shell-column-padding)')
+      expect(mediaBlock('src/app.css', '(min-width: 840px)')).not.toMatch(/\.app-content main\s*\{/)
+      expect(mediaBlock('src/app.css', '(min-width: 840px)')).toMatch(/--shell-top-bar-column-inset:[^;]*var\(--md-sys-spacing-6\)/)
     })
 
-    it("keeps the FAB's end edge on the content's end edge from 840px: the column padding equals the kit's --shell-column-padding", () => {
-      const kit = mediaBlock(fileURLToPath(import.meta.resolve('household-ui/ui/tokens.css')), '(min-width: 840px)')
-      const kitPadding = kit.match(/--shell-column-padding:\s*([^;]+);/)?.[1]
-      const appPadding = mediaBlock('src/app.css', '(min-width: 840px)').match(/\.app-content main\s*\{[^}]*padding-inline:\s*([^;]+);/)?.[1]
-      expect(kitPadding).toBeDefined()
-      expect(appPadding).toBe(kitPadding)
-    })
-
-    it("centres the column with `margin: 0 auto`, as the kit's content-width top bar assumes",() => {
+    it("keeps the FAB's end edge on the column's: centred at `--shell-content-width`, with no FAB or start-aligned override", () => {
       expect(read('index.html')).not.toMatch(/shell-content-start/)
       expect(declaration('src/app.css', '.app-content main', 'max-width')).toBe('var(--shell-content-width)')
       expect(declaration('src/app.css', '.app-content main', 'margin')).toBe('0 auto')
       expect(read('src/app.css')).not.toContain('--shell-column-start')
+      expect(read('src/app.css')).not.toContain('.ui-fab')
       expect(mediaBlock('src/app.css', '(min-width: 600px)')).toMatch(/padding-inline-start:\s*var\(--shell-rail-width\)/)
     })
   })
