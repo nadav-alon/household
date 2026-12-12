@@ -1,7 +1,7 @@
 name: CI
 
-# The minimum to cut over (spm#2211): every workspace's checks, one after another.
-# Splitting into one job per workspace, filtered by path, is a follow-up.
+# One job per workspace. A pull request runs only the jobs its changed paths call for (see
+# scripts/ci-scope.ts); any other trigger, the deploy's workflow_call included, runs all of them.
 on:
   pull_request:
   workflow_call:
@@ -10,8 +10,40 @@ permissions:
   contents: read
 
 jobs:
-  verify:
-    name: Typecheck, test and build
+  scope:
+    name: Scope
+    runs-on: ubuntu-latest
+    outputs:
+      platform: ${{ steps.scope.outputs.platform }}
+      ui: ${{ steps.scope.outputs.ui }}
+      catalogue: ${{ steps.scope.outputs.catalogue }}
+      recipes: ${{ steps.scope.outputs.recipes }}
+      nutrition: ${{ steps.scope.outputs.nutrition }}
+      pages: ${{ steps.scope.outputs.pages }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: node --test 'scripts/**/*.test.ts'
+      - id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            git diff --name-only --no-renames "$BASE...$HEAD" | node scripts/ci-scope.ts >> "$GITHUB_OUTPUT"
+          else
+            node scripts/ci-scope.ts --all >> "$GITHUB_OUTPUT"
+          fi
+
+  platform:
+    name: platform
+    needs: scope
+    if: ${{ needs.scope.outputs.platform == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -24,14 +56,114 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
+      - run: npm run typecheck -w data-platform
+      - run: npm test -w data-platform
         if: ${{ !cancelled() }}
-      - run: npm run test:rules
+      - run: npm run test:rules -w data-platform
         if: ${{ !cancelled() }}
-      - run: npm run build
+      - run: npm run build -w data-platform
+        if: ${{ !cancelled() }}
+
+  ui:
+    name: ui
+    needs: scope
+    if: ${{ needs.scope.outputs.ui == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck -w household-ui
+      - run: npm test -w household-ui
+        if: ${{ !cancelled() }}
+
+  catalogue:
+    name: apps/catalogue
+    needs: scope
+    if: ${{ needs.scope.outputs.catalogue == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run typecheck -w home-catalogue
+      - run: npm test -w home-catalogue
+        if: ${{ !cancelled() }}
+      - run: npm run test:rules -w home-catalogue
+        if: ${{ !cancelled() }}
+      - run: npm run build -w home-catalogue
+        if: ${{ !cancelled() }}
+
+  recipes:
+    name: apps/recipes
+    needs: scope
+    if: ${{ needs.scope.outputs.recipes == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run typecheck -w recipes
+      - run: npm test -w recipes
+        if: ${{ !cancelled() }}
+      - run: npm run build -w recipes
         if: ${{ !cancelled() }}
       - run: npx playwright install --with-deps chromium
         if: ${{ !cancelled() }}
-      - run: npm run test:e2e
+      - run: npm run test:e2e -w recipes
         if: ${{ !cancelled() }}
+
+  nutrition:
+    name: apps/nutrition
+    needs: scope
+    if: ${{ needs.scope.outputs.nutrition == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run typecheck -w nutrition
+      - run: npm test -w nutrition
+        if: ${{ !cancelled() }}
+      - run: npm run build -w nutrition
+        if: ${{ !cancelled() }}
+
+  # The Pages assembly (scripts/pages.ts) belongs to no workspace, so only a change outside every
+  # workspace runs it; the deploy runs it too.
+  pages:
+    name: pages
+    needs: scope
+    if: ${{ needs.scope.outputs.pages == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
