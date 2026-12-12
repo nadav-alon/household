@@ -31,6 +31,11 @@ describe('FilterChip', () => {
     expect(ownsNoStateLayer(stylesheet)).toBe(true)
   })
 
+  it('keeps its label on one line and grows to fit it', () => {
+    expect(declaration(stylesheet, '.ui-filter-chip', 'white-space')).toBe('nowrap')
+    expect(declaration(stylesheet, '.ui-filter-chip', 'flex-shrink')).toBe('0')
+  })
+
   it('is styled only from defined tokens', () => {
     const { used, undefinedTokens } = tokenUsage(stylesheet)
     expect(used.length).toBeGreaterThan(0)
