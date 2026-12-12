@@ -71,9 +71,23 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
   const [lookup, setLookup] = useState<'none' | 'asking' | 'found' | 'unknown' | 'failed'>('none')
   /** Whether the Member has ticked or unticked Estimated, after which a late answer leaves it alone. */
   const estimatedTouched = useRef(false)
+  /** What the lookup put in the fields, so a later pick takes back what it filled and nothing the Member typed. */
+  const prefilled = useRef<{ name: string; servingLabel: string; macros: Record<MacroKey, string>; estimated: boolean } | null>(null)
 
   // Only a new Food is prefilled: an existing Food's values are not overwritten by picking an Item.
   useEffect(() => {
+    const previous = prefilled.current
+    prefilled.current = null
+    if (previous !== null) {
+      // A field still holding what the lookup put there goes back to empty; one the Member has changed stays.
+      setDraft((typed) => ({
+        ...typed,
+        name: typed.name === previous.name ? '' : typed.name,
+        servingLabel: typed.servingLabel === previous.servingLabel ? '' : typed.servingLabel,
+        macros: Object.fromEntries(MACROS.map(({ key }) => [key, typed.macros[key] === previous.macros[key] ? '' : typed.macros[key]])) as Record<MacroKey, string>,
+        estimated: previous.estimated && !estimatedTouched.current ? false : typed.estimated,
+      }))
+    }
     const barcode = food === undefined ? itemOptions.find((item) => item.id === draft.itemId)?.barcodes?.[0] : undefined
     if (barcode === undefined || lookUpProduct === undefined) return setLookup('none')
     let current = true
@@ -83,13 +97,22 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
         if (!current) return
         if (product === undefined) return setLookup('unknown')
         // The Member's own typing wins over what arrives late: only a field still empty is filled.
-        setDraft((typed) => ({
-          ...typed,
-          name: typed.name === '' ? product.name : typed.name,
-          servingLabel: typed.servingLabel === '' ? (product.servingLabel ?? '') : typed.servingLabel,
-          macros: Object.fromEntries(MACROS.map(({ key }) => [key, typed.macros[key] === '' ? product.perServing[key] : typed.macros[key]])) as Record<MacroKey, string>,
-          estimated: estimatedTouched.current ? typed.estimated : true,
-        }))
+        setDraft((typed) => {
+          const filled = {
+            name: typed.name === '' ? product.name : '',
+            servingLabel: typed.servingLabel === '' ? (product.servingLabel ?? '') : '',
+            macros: Object.fromEntries(MACROS.map(({ key }) => [key, typed.macros[key] === '' ? product.perServing[key] : ''])) as Record<MacroKey, string>,
+            estimated: !estimatedTouched.current && !typed.estimated,
+          }
+          prefilled.current = filled
+          return {
+            ...typed,
+            name: typed.name === '' ? product.name : typed.name,
+            servingLabel: typed.servingLabel === '' ? (product.servingLabel ?? '') : typed.servingLabel,
+            macros: Object.fromEntries(MACROS.map(({ key }) => [key, typed.macros[key] === '' ? product.perServing[key] : typed.macros[key]])) as Record<MacroKey, string>,
+            estimated: estimatedTouched.current ? typed.estimated : true,
+          }
+        })
         setLookup('found')
       },
       () => current && setLookup('failed'),
