@@ -95,6 +95,10 @@ describe('SegmentedButton check icon', () => {
     expect(declaration(stylesheet, option, 'justify-content')).toBe('center')
     expect(declaration(stylesheet, option, 'gap')).toBe('var(--md-sys-spacing-2)')
   })
+
+  it('pads each segment 12dp inline', () => {
+    expect(declaration(stylesheet, option, 'padding')).toBe('0 var(--md-sys-spacing-3)')
+  })
 })
 
 describe('SegmentedButton joined edges', () => {
