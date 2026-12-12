@@ -90,6 +90,7 @@ async function pushHydration({ work, entry }: UnsyncedEntry, logStore: LogStore,
   }
   if (entry.mlPerServing === undefined) throw new Error(`Log Entry ${entry.id} is not a Drink`)
   const amountMl = hydrationMl(entry.mlPerServing, entry)
+  // Edited down to 0 ml: the old data point is gone and there is nothing to create.
   if (amountMl === 0) return
   const name = await googleHealth.createHydration({ amountMl: nutrition.milliliters(amountMl), drankAt: entry.eatenAt })
   await logStore.recordHydrationPushed(entry.id, nutrition.googleHealthId(name))
