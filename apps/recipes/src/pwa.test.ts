@@ -43,12 +43,12 @@ describe('icon versioning', () => {
 })
 
 describe('production build', () => {
-  it('serves the app under /recipes/ with a service worker precaching the shell', () => {
+  it('serves the app under /household/recipes/ with a service worker precaching the shell', () => {
     const outDir = mkdtempSync(join(tmpdir(), 'recipes-build-'))
     execFileSync('npx', ['vite', 'build', '--outDir', outDir, '--emptyOutDir'], { stdio: 'pipe' })
     const html = readFileSync(join(outDir, 'index.html'), 'utf8')
-    expect(html).toContain('/recipes/assets/')
-    const favicon = html.match(/<link rel="icon"[^>]*href="\/recipes\/([^"]+)"/)?.[1]
+    expect(html).toContain('/household/recipes/assets/')
+    const favicon = html.match(/<link rel="icon"[^>]*href="\/household\/recipes\/([^"]+)"/)?.[1]
     expect(favicon).toBe(manifest.icons!.find((i) => i.sizes === '192x192' && !i.purpose)!.src)
     expect(html).toContain(`<meta name="theme-color" content="${SEED}">`)
     expect(readdirSync(outDir)).toContain('manifest.webmanifest')

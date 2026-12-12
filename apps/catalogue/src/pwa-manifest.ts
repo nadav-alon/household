@@ -58,6 +58,8 @@ export function buildManifest(readIcon: (file: string) => Uint8Array): Partial<M
     theme_color: themeColor,
     background_color: colourRoleHex(themeColor, 'background', 'light'),
     display: 'standalone',
+    id: '/household/catalogue/',
+    scope: '/household/catalogue/',
     start_url: '.',
     icons: appIcons.flatMap(({ purpose, output }) =>
       iconSizes.map((size) => ({

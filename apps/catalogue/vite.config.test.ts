@@ -3,6 +3,6 @@ import config from './vite.config'
 
 describe('vite config', () => {
   it('serves the app from the GitHub Pages repo path', () => {
-    expect(config.base).toBe('/home-catalogue/')
+    expect(config.base).toBe('/household/catalogue/')
   })
 })

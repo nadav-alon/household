@@ -4,7 +4,9 @@ import type { Firestore } from 'firebase/firestore'
 
 const mocks = vi.hoisted(() => ({ data: undefined as unknown, fail: false }))
 
-vi.mock('firebase/firestore', () => ({
+// Partial: data-platform is source in this workspace, so it imports the mocked module too.
+vi.mock('firebase/firestore', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('firebase/firestore')>()),
   doc: (_db: unknown, path: string) => path,
   getDoc: async () => {
     if (mocks.fail) throw new Error('permission-denied')

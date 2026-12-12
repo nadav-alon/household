@@ -28,6 +28,8 @@ export const manifest: Partial<ManifestOptions> = {
   theme_color: SEED,
   background_color: themeRole('background'),
   display: 'standalone',
+  id: '/household/nutrition/',
+  scope: '/household/nutrition/',
   start_url: '.',
   icons: iconFiles.map(versioned),
 }

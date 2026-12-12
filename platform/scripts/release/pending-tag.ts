@@ -31,11 +31,11 @@ function previousVersion(): PackageVersion | null {
   // Throws if `before` itself doesn't resolve to a commit.
   execFileSync("git", ["cat-file", "-e", `${before}^{commit}`], { stdio: "ignore" });
   try {
-    execFileSync("git", ["cat-file", "-e", `${before}:package.json`], { stdio: "ignore" });
+    execFileSync("git", ["cat-file", "-e", `${before}:./package.json`], { stdio: "ignore" });
   } catch {
     return null;
   }
-  const json = execFileSync("git", ["show", `${before}:package.json`], { encoding: "utf8" });
+  const json = execFileSync("git", ["show", `${before}:./package.json`], { encoding: "utf8" });
   return versionFromPackageJson(json);
 }
 

@@ -23,7 +23,7 @@ import { uxScenario, validateFixtures, type UxUser } from './ux-scenarios.ts'
 const HOST = '127.0.0.1'
 
 const FIREBASE_CLI = createRequire(import.meta.url).resolve('firebase-tools/lib/bin/firebase.js')
-const RULES_PATH = 'node_modules/data-platform/firestore.rules'
+const RULES_PATH = '../../platform/firestore.rules'
 
 declare const millisecondsBrand: unique symbol
 

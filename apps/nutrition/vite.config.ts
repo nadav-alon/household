@@ -30,7 +30,7 @@ const versionedFavicon = (): Plugin => ({
 })
 
 export default defineConfig(({ mode }) => ({
-  base: '/nutrition/',
+  base: '/household/nutrition/',
   // In emulator mode only, exposes the local kit's port variables (`DATA_PLATFORM_AUTH_PORT`, …) to the app, which `emulatorKit` hands to `connectLocal`.
   envPrefix: mode === 'emulator' ? ['VITE_', 'DATA_PLATFORM_'] : ['VITE_'],
   plugins: [

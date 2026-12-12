@@ -10,13 +10,13 @@ import { chooseEmulatorPorts, EMULATOR_HOST } from './ports.ts'
 import { uxFixtures } from './fixtures.ts'
 
 // The two constants below restate data-platform v0.31.0's internals, which `data-platform/local`
-// does not export (the ready line it logs, the layout of its `dist/`). Recheck them when
+// does not export (the ready line it logs, the layout of its `src/local/`). Recheck them when
 // bumping data-platform; exporting them from the kit is the durable fix.
 /** What the local kit prints once the scenario is seeded and its Auth users exist (data-platform v0.31.0). */
 const SEEDED = /Seeded scenario/
 
-/** The kit's launcher, `dist/local/bin.js` in data-platform v0.31.0. */
-const KIT_BIN = createRequire(import.meta.url).resolve('data-platform/local').replace(/index\.js$/, 'bin.js')
+/** The kit's launcher, `src/local/bin.ts` beside the `data-platform/local` entry. */
+const KIT_BIN = createRequire(import.meta.url).resolve('data-platform/local').replace(/index\.ts$/, 'bin.ts')
 
 /** Writes the ux fixtures into the local Firestore emulator, bypassing the rules as the kit does. */
 async function writeFixtures(scenario: ScenarioName, firestorePort: string): Promise<void> {

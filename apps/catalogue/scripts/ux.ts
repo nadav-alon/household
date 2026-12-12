@@ -23,7 +23,7 @@ try {
 const ports = await pickUxPorts()
 for (const [name, value] of Object.entries(ports)) process.env[name] = String(value)
 
-const emulators = spawn('node_modules/.bin/data-platform-local', [scenario], {
+const emulators = spawn('../../node_modules/.bin/data-platform-local', [scenario], {
   stdio: ['inherit', 'pipe', 'inherit'],
 })
 emulators.once('exit', (code) => process.exit(code ?? 1))

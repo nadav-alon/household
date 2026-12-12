@@ -76,19 +76,19 @@ describe('AuthGate', () => {
     renderGate()
     mocks.listener!(user)
     const link = await screen.findByRole('link', { name: /catalogue/i })
-    expect(link).toHaveAttribute('href', '/home-catalogue/')
+    expect(link).toHaveAttribute('href', '/household/catalogue/')
     expect(screen.getByText(/join through the catalogue/i)).toBeInTheDocument()
     expect(screen.queryByText('the app')).toBeNull()
   })
 
   it('points the link at VITE_CATALOGUE_URL when set', async () => {
-    vi.stubEnv('VITE_CATALOGUE_URL', 'http://localhost:5173/home-catalogue/')
+    vi.stubEnv('VITE_CATALOGUE_URL', 'http://localhost:5173/household/catalogue/')
     mocks.isHouseholdMember.mockResolvedValue(false)
     renderGate()
     mocks.listener!(user)
     expect(await screen.findByRole('link', { name: /catalogue/i })).toHaveAttribute(
       'href',
-      'http://localhost:5173/home-catalogue/',
+      'http://localhost:5173/household/catalogue/',
     )
     vi.unstubAllEnvs()
   })
@@ -101,7 +101,7 @@ describe('AuthGate', () => {
     expect(screen.getByRole('main')).toContainElement(title)
     expect(screen.queryByRole('banner')).toBeNull()
     const link = screen.getByRole('link', { name: /catalogue/i })
-    expect(link).toHaveAttribute('href', '/home-catalogue/')
+    expect(link).toHaveAttribute('href', '/household/catalogue/')
     expect(link).toHaveClass('ui-button', 'ui-button--filled')
     expect(mocks.isHouseholdMember).not.toHaveBeenCalled()
   })

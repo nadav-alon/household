@@ -6,28 +6,28 @@ Instructions for agents working in this repo. The files below are the convention
 
 ## Coding standards
 
-Comments that outlive the review (`TODO[#n]`, never ticket narration), shared by every project: see `docs/agents/coding-standards.md`. Branded primitives over bare ones, and this project's other own rules: see `docs/project-standards.md`.
+Comments that outlive the review (`TODO[#n]`, never ticket narration), shared by every project: see `../docs/agents/coding-standards.md`. Branded primitives over bare ones, and this project's other own rules: see `docs/project-standards.md`.
 
 ## Issue tracker
 
-Where this repo's issues live and how to drive them. See `docs/agents/issue-tracker.md`.
+Where this repo's issues live and how to drive them. See `../docs/agents/issue-tracker.md`.
 
 ## Ticket scope
 
-One seam per ticket: acceptance criteria describe behaviors of one seam, never a list of them. See `docs/agents/ticket-scope.md`.
+One seam per ticket: acceptance criteria describe behaviors of one seam, never a list of them. See `../docs/agents/ticket-scope.md`.
 
 ## Triage labels
 
-The five canonical triage roles, used verbatim as label strings. See `docs/agents/triage-labels.md`.
+The five canonical triage roles, used verbatim as label strings. See `../docs/agents/triage-labels.md`.
 
 ## Domain docs
 
-Single-context: `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Single-context: `CONTEXT.md` and `docs/adr/` at the repo root. See `../docs/agents/domain.md`.
 
 ## Apply review
 
-Commenting `/apply-review` on a draft pull request opens a ticket asking an agent to work every open review thread on it. See `.github/workflows/apply-review.yml`.
+Commenting `/apply-review` on a draft pull request opens a ticket asking an agent to work every open review thread on it. See `../.github/workflows/apply-review.yml`.
 
 ## Rebase
 
-Commenting `/rebase` on any open pull request that closes a ticket, draft or ready, opens a rebase ticket asking an agent to rebase it, and labels the pull request `needs-rebase`, leaving its draft state as it was. On a Dependabot pull request it instead replies `@dependabot rebase`, opening no ticket and adding no label. See `.github/workflows/rebase.yml` and `.github/workflows/scripts/rebase.sh`.
+Commenting `/rebase` on any open pull request that closes a ticket, draft or ready, opens a rebase ticket asking an agent to rebase it, and labels the pull request `needs-rebase`, leaving its draft state as it was. On a Dependabot pull request it instead replies `@dependabot rebase`, opening no ticket and adding no label. See `../.github/workflows/rebase.yml` and `../.github/workflows/scripts/rebase.sh`.

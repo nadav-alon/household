@@ -4,7 +4,7 @@ import { connectFirestoreEmulator, getFirestore, type Firestore } from 'firebase
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
 
 const PROJECT_ID = 'demo-recipes'
-const RULES_PATH = 'node_modules/data-platform/firestore.rules'
+const RULES_PATH = '../../platform/firestore.rules'
 
 let counter = 0
 

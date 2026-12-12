@@ -335,7 +335,7 @@ describe('Recipe view app bar title', () => {
 describe('Stacked row trailing slot', () => {
   // Pins the household-ui contract this repo relies on when it passes `stackTrailing`: the stacking rule applies
   // below 600px only.
-  const listRowCss = readFileSync('node_modules/household-ui/src/ui/ListRow.css', 'utf8')
+  const listRowCss = readFileSync('../../ui/src/ui/ListRow.css', 'utf8')
   const stackRule = /\.ui-list-row--stack-trailing\s*\{[^}]*flex-wrap:\s*wrap/
 
   it('keeps household-ui\'s stack-trailing rule inside the below-600px media query', () => {

@@ -4,7 +4,7 @@ import { connectFirestoreEmulator, disableNetwork, enableNetwork, getFirestore, 
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
 
 const PROJECT_ID = 'demo-nutrition'
-const RULES_PATH = 'node_modules/data-platform/firestore.rules'
+const RULES_PATH = '../../platform/firestore.rules'
 
 let counter = 0
 

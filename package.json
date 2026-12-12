@@ -1,0 +1,22 @@
+{
+  "name": "household",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "workspaces": [
+    "platform",
+    "ui",
+    "apps/catalogue",
+    "apps/recipes",
+    "apps/nutrition"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm test --workspaces",
+    "test:rules": "npm run test:rules --workspaces --if-present",
+    "test:e2e": "npm run test:e2e -w recipes",
+    "build": "npm run build -w home-catalogue -w recipes -w nutrition && node scripts/pages.ts"
+  }
+}

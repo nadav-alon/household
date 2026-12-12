@@ -1,5 +1,5 @@
 /** The Catalogue shares this origin; it is where a Household is claimed and joined. */
-const DEFAULT_CATALOGUE_URL = '/home-catalogue/'
+const DEFAULT_CATALOGUE_URL = '/household/catalogue/'
 
 /**
  * Where the Catalogue lives. It shares this origin when deployed; set `VITE_CATALOGUE_URL` where it

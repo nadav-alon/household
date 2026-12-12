@@ -24,17 +24,17 @@ describe('PWA manifest', () => {
 })
 
 describe('production build', () => {
-  it('serves the app under /nutrition/ with a service worker precaching the shell', () => {
+  it('serves the app under /household/nutrition/ with a service worker precaching the shell', () => {
     const outDir = mkdtempSync(join(tmpdir(), 'nutrition-build-'))
     execFileSync('npx', ['vite', 'build', '--outDir', outDir, '--emptyOutDir'], { stdio: 'pipe' })
     const html = readFileSync(join(outDir, 'index.html'), 'utf8')
-    expect(html).toContain('/nutrition/assets/')
+    expect(html).toContain('/household/nutrition/assets/')
     const built = JSON.parse(readFileSync(join(outDir, 'manifest.webmanifest'), 'utf8')) as { icons: { src: string }[] }
     expect(built.icons.length).toBe(manifest.icons!.length)
     for (const { src } of built.icons) {
       expect(src, 'the built manifest URL is the sha256 of the file, computed here').toBe(`${src.split('?')[0]}?v=${sha8(readFileSync(join('public', src.split('?')[0]!)))}`)
     }
-    expect(html).toContain(`/nutrition/${built.icons.find((i) => i.src.startsWith('pwa-192x192.png'))!.src}`)
+    expect(html).toContain(`/household/nutrition/${built.icons.find((i) => i.src.startsWith('pwa-192x192.png'))!.src}`)
     expect(html).toContain(`<meta name="theme-color" content="${SEED}">`)
     expect(readdirSync(outDir)).toContain('manifest.webmanifest')
     const sw = readFileSync(join(outDir, 'sw.js'), 'utf8')
@@ -52,7 +52,7 @@ describe('favicon', () => {
 })
 
 describe('deploy workflow', () => {
-  const workflow = readFileSync('.github/workflows/deploy.yml', 'utf8')
+  const workflow = readFileSync('../../.github/workflows/deploy.yml', 'utf8')
 
   it('publishes to GitHub Pages on push to main', () => {
     expect(workflow).toMatch(/on:\s*\n\s+push:\s*\n\s+branches: \[main\]/)
@@ -85,7 +85,7 @@ describe('deploy workflow', () => {
     expect(deploy.group).not.toBe(concurrencyOf('build').group)
   })
 
-  it('uploads the build output the Vite config serves under /nutrition/', () => {
+  it('uploads the build output the Vite config serves under /household/', () => {
     expect(workflow).toContain('npm run build')
     expect(workflow).toMatch(/path: dist\b/)
   })

@@ -683,7 +683,7 @@ describe('App Add to Catalogue from the Recipe view', () => {
     const link = await screen.findByRole('link', { name: 'Add Chive to Catalogue' })
     const handOff = new URL(link.getAttribute('href')!, location.origin)
     const back = new URL(new URLSearchParams(handOff.hash.split('?')[1]).get('return')!)
-    expect(handOff.pathname).toBe('/home-catalogue/')
+    expect(handOff.pathname).toBe('/household/catalogue/')
     expect(back.hash).toBe(catalogueReturnHref(r1, 0, 'Chive'))
 
     history.replaceState(null, '', `${location.pathname}?itemId=chives`)

@@ -4,7 +4,7 @@ import { isUrl, url } from './url.ts'
 describe('Url', () => {
   it('accepts an absolute URL and a path on this origin', () => {
     expect(isUrl('https://example.com/a')).toBe(true)
-    expect(isUrl('/home-catalogue/')).toBe(true)
+    expect(isUrl('/household/catalogue/')).toBe(true)
   })
 
   it('refuses an empty or padded value', () => {

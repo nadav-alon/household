@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
 /** Where `npm run ux` serves the app: Vite's default port, under the app's base path. */
-const APP_URL = 'http://localhost:5173/recipes/'
+const APP_URL = 'http://localhost:5173/household/recipes/'
 
 /**
  * Browser tests of the app's history router against the real app, which `npm run ux` serves over the

@@ -1,7 +1,7 @@
 import { url, isUrl, type Url } from './url.ts'
 
 /** The Catalogue shares this origin; it is where a Household is claimed and joined. */
-const DEFAULT_CATALOGUE_URL = url('/home-catalogue/')
+const DEFAULT_CATALOGUE_URL = url('/household/catalogue/')
 
 /**
  * Where the Catalogue lives. It shares this origin when deployed; set `VITE_CATALOGUE_URL` where it

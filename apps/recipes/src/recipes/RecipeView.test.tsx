@@ -696,7 +696,7 @@ describe('RecipeView Add to Catalogue', () => {
     expect(screen.getAllByText('Add to Catalogue')).toHaveLength(1)
     const href = within(line('Salt')).getByText('Add to Catalogue').getAttribute('href')!
     expect(href).toBe(addToCatalogueHref(rid, 1, 'Salt'))
-    expect(href).toMatch(/^\/home-catalogue\/#\/items\?add=Salt&return=/)
+    expect(href).toMatch(/^\/household\/catalogue\/#\/items\?add=Salt&return=/)
   })
 
   it('themes the hand-off as the same text-button link the editor uses', () => {

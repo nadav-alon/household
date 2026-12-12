@@ -26,7 +26,7 @@ const faviconVersion = (): Plugin => ({
 })
 
 export default defineConfig({
-  base: '/recipes/',
+  base: '/household/recipes/',
   plugins: [preact(), Icons({ compiler: 'jsx', jsx: 'preact', scale: 1 }), themeColour(), faviconVersion(), VitePWA({
       // 'prompt', not 'autoUpdate': an auto-updating worker's registerSW reloads the page itself on activation, which would pre-empt the kit's notice. Here a newer build waits (onNeedRefresh) until the Member taps Reload.
       registerType: 'prompt',

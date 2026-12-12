@@ -1,11 +1,20 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { colourRolesCss, seedColour } from '../src/ui/colourRoles.ts'
 
 const packageRoot = join(import.meta.dirname, '..')
+
+/** Where `name` is installed for this package: its own node_modules, or the nearest one above it, where a workspace hoists it. */
+function installedDependency(name: string): string {
+  for (let dir = packageRoot; ; dir = dirname(dir)) {
+    const candidate = join(dir, 'node_modules', name)
+    if (existsSync(candidate)) return candidate
+    if (dirname(dir) === dir) throw new Error(`${name} is not installed above ${packageRoot}`)
+  }
+}
 const script = join(packageRoot, 'scripts/household-theme.js')
 let dir: string
 
@@ -48,7 +57,7 @@ describe('household-theme', () => {
       })
     // The app's own copies of what the package depends on or has as peers.
     for (const dependency of ['vite', '@material'])
-      symlinkSync(join(packageRoot, 'node_modules', dependency), join(dir, 'node_modules', dependency))
+      symlinkSync(installedDependency(dependency), join(dir, 'node_modules', dependency))
     execFileSync('node', [join(installed, 'scripts/household-theme.js'), '#16a34a'], { cwd: dir })
     expect(readFileSync(join(dir, 'src/theme.css'), 'utf8')).toBe(colourRolesCss(seedColour('#16a34a')))
   })

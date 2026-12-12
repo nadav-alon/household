@@ -22,7 +22,7 @@ const stops: Array<() => void> = []
 beforeAll(async () => {
   env = await initializeTestEnvironment({
     projectId: 'demo-recipes',
-    firestore: { rules: readFileSync('node_modules/data-platform/firestore.rules', 'utf8') },
+    firestore: { rules: readFileSync('../../platform/firestore.rules', 'utf8') },
   })
 })
 

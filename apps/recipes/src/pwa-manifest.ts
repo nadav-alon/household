@@ -35,6 +35,8 @@ export const manifest: Partial<ManifestOptions> = {
   theme_color: SEED,
   background_color: lightBackground,
   display: 'standalone',
+  id: '/household/recipes/',
+  scope: '/household/recipes/',
   start_url: '.',
   icons: iconSpecs.map(icon),
 }

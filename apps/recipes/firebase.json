@@ -1,6 +1,6 @@
 {
   "firestore": {
-    "rules": "node_modules/data-platform/firestore.rules"
+    "rules": "firestore.rules"
   },
   "emulators": {
     "firestore": {

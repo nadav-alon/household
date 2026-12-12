@@ -426,7 +426,7 @@ describe('RecipeEditor adding to the Catalogue', () => {
     expect(screen.queryByRole('link', { name: 'Add Ingredient 1 to Catalogue' })).toBeNull()
     const href = screen.getByRole('link', { name: 'Add Ingredient 2 to Catalogue' }).getAttribute('href') as string
     const handOff = new URL(href, location.origin)
-    expect(handOff.pathname).toBe('/home-catalogue/')
+    expect(handOff.pathname).toBe('/household/catalogue/')
     const params = new URLSearchParams(handOff.hash.replace('#/items?', ''))
     expect(params.get('add')).toBe('Sea salt')
     expect(params.get('return')).toBe(`${location.origin}${location.pathname}#/recipes/r%201/ingredients/1/Sea%20salt`)
