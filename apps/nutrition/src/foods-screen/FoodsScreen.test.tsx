@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks'
-import { nutrition } from 'data-platform'
+import { core, nutrition } from 'data-platform'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
 import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
@@ -13,12 +13,18 @@ import { closingTheTabIsWarned } from '../test/unload-warning.ts'
 import { cssRule, matchesWideRule } from '../test/css-rule.ts'
 import { expectKitCheckbox } from '../test/kit-checkbox.ts'
 import { clearKitSearchBar, expectKitSearchBar } from '../test/kit-search-bar.ts'
+import type { ProductLookup } from '../open-food-facts/open-food-facts.ts'
 import { FoodsScreen } from './FoodsScreen.tsx'
 
 /** The FoodsScreen with the open form kept in state, as the router keeps it in the URL. */
 function Foods({ foods: port }: { foods: FoodsPort }) {
+  return <FoodsWithLookup foods={port} />
+}
+
+/** The FoodsScreen as `Foods` keeps it, with the Open Food Facts lookup the form prefills from. */
+function FoodsWithLookup({ foods: port, lookUpProduct }: { foods: FoodsPort; lookUpProduct?: ProductLookup }) {
   const [form, setForm] = useState<'new' | nutrition.FoodId | undefined>()
-  return <FoodsScreen foods={port} form={form} onOpenForm={setForm} onCloseForm={() => setForm(undefined)} />
+  return <FoodsScreen foods={port} form={form} onOpenForm={setForm} onCloseForm={() => setForm(undefined)} lookUpProduct={lookUpProduct} />
 }
 
 describe('FoodsScreen list', () => {
@@ -623,5 +629,59 @@ describe('FoodsScreen Item link', () => {
     fireEvent.change(screen.getByLabelText('Item'), { target: { value: rice } })
     fireEvent.click(screen.getByRole('button', { name: /back/i }))
     expect(discardDialog()).toBeInTheDocument()
+  })
+})
+
+describe('FoodsScreen new Food prefilled from a barcode', () => {
+  const BARCODE = core.barcode('7290000000001')
+  const known: ProductLookup = async () => ({
+    name: 'Yotvata PRO',
+    servingLabel: '250 ml',
+    perServing: { kcal: '120', proteinG: '25', carbsG: '3', fatG: '1.5' },
+  })
+
+  /** The Foods screen with a Protein drink Item holding `barcodes`, the new-Food form open. */
+  async function openNewForm(lookUpProduct: ProductLookup | undefined, barcodes: readonly core.Barcode[] = [BARCODE]) {
+    const foods = fakeFoods()
+    const item = foods.addItem('Protein drink', barcodes)
+    renderInAppBar(<FoodsWithLookup foods={foods} lookUpProduct={lookUpProduct} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
+    return { foods, item }
+  }
+
+  it("fills the name, serving label and Nutrition from the picked Item's first barcode, marked Estimated", async () => {
+    const lookUp = vi.fn(known)
+    const { item } = await openNewForm(lookUp, [BARCODE, core.barcode('7290000000002')])
+    fireEvent.change(screen.getByLabelText('Item'), { target: { value: item } })
+    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('Yotvata PRO'))
+    expect(lookUp).toHaveBeenCalledTimes(1)
+    expect(lookUp).toHaveBeenCalledWith(BARCODE)
+    expect(screen.getByLabelText('Serving label (optional)')).toHaveValue('250 ml')
+    expect(screen.getByLabelText('Calories (kcal)')).toHaveValue(120)
+    expect(screen.getByLabelText('Protein (g)')).toHaveValue(25)
+    expect(screen.getByLabelText('Carbs (g)')).toHaveValue(3)
+    expect(screen.getByLabelText('Fat (g)')).toHaveValue(1.5)
+    expect(screen.getByLabelText('Estimated')).toBeChecked()
+    expect(screen.getByText(/Prefilled from Open Food Facts/)).toBeInTheDocument()
+  })
+
+  it('keeps what the Member typed while the lookup was still out', async () => {
+    let answer: (found: Awaited<ReturnType<ProductLookup>>) => void = () => {}
+    const { item } = await openNewForm(() => new Promise((resolve) => (answer = resolve)))
+    fireEvent.change(screen.getByLabelText('Item'), { target: { value: item } })
+    fill('Name', 'My shake')
+    fill('Calories (kcal)', '99')
+    answer({ name: 'Yotvata PRO', perServing: { kcal: '120', proteinG: '25', carbsG: '3', fatG: '1.5' } })
+    await waitFor(() => expect(screen.getByLabelText('Protein (g)')).toHaveValue(25))
+    expect(screen.getByLabelText('Name')).toHaveValue('My shake')
+    expect(screen.getByLabelText('Calories (kcal)')).toHaveValue(99)
+  })
+
+  it('does not look anything up for an Item without a barcode', async () => {
+    const lookUp = vi.fn(known)
+    const { item } = await openNewForm(lookUp, [])
+    fireEvent.change(screen.getByLabelText('Item'), { target: { value: item } })
+    expect(lookUp).not.toHaveBeenCalled()
+    expect(screen.queryByText(/Open Food Facts/)).toBeNull()
   })
 })

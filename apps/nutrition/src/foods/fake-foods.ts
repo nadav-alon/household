@@ -6,8 +6,8 @@ import { byItemName, byName, type FoodFields, type FoodItem, type Foods, type Sa
 export interface FakeFoods extends Foods {
   /** Reports a refused write to every `watchRefusals` subscriber. */
   refuseWrite(error?: unknown): void
-  /** Adds a live Item to the catalogue, which `watchItems` then lists, and returns its id. */
-  addItem(name: string): core.ItemId
+  /** Adds a live Item to the catalogue, with `barcodes` when given, which `watchItems` then lists, and returns its id. */
+  addItem(name: string, barcodes?: readonly core.Barcode[]): core.ItemId
 }
 
 /** An in-memory `Foods`, for tests of everything that reads or writes the Household's Foods. */
@@ -33,9 +33,9 @@ export function fakeFoods(): FakeFoods {
 
   return {
     refuseWrite: refusals.refuseWrite,
-    addItem(name) {
+    addItem(name, barcodes = []) {
       const id = core.itemId(`item-${items.length + 1}`)
-      items.push({ id, name })
+      items.push({ id, name, ...(barcodes.length > 0 && { barcodes }) })
       const list = [...items].sort(byItemName)
       for (const listener of itemListeners) listener(list)
       return id

@@ -10,6 +10,7 @@ import type { FoodItem, Foods, SavedFood } from '../foods/foods.ts'
 import { estimatedMark } from '../foods/EstimatedMark.tsx'
 import { matches } from '../foods/matches.ts'
 import { supportingLine } from '../foods/supporting-line.ts'
+import type { ProductLookup } from '../open-food-facts/open-food-facts.ts'
 import { FoodForm } from './FoodForm.tsx'
 
 export interface FoodsScreenProps {
@@ -20,6 +21,8 @@ export interface FoodsScreenProps {
   onOpenForm: (form: 'new' | nutrition.FoodId) => void
   /** Called when the form is done: after a save or delete, or when the Member backs out of it. */
   onCloseForm: () => void
+  /** Looks up a barcode on Open Food Facts, which prefills a new Food from its Item's barcode; without it the form starts empty. */
+  lookUpProduct?: ProductLookup
 }
 
 /** `line` with the name of the Item `food` is linked to; a link to an Item that is not live is ignored. */
@@ -29,7 +32,7 @@ function withItem(line: string, { itemId }: SavedFood, items: readonly FoodItem[
 }
 
 /** The Household's Foods: listed by name with place and per-Serving kcal and protein, Estimated ones marked. */
-export function FoodsScreen({ foods, form, onOpenForm, onCloseForm }: FoodsScreenProps) {
+export function FoodsScreen({ foods, form, onOpenForm, onCloseForm, lookUpProduct }: FoodsScreenProps) {
   const [list, setList] = useState<readonly SavedFood[] | null>(null)
   const [items, setItems] = useState<readonly FoodItem[] | null>(null)
   const [query, setQuery] = useState('')
@@ -52,7 +55,7 @@ export function FoodsScreen({ foods, form, onOpenForm, onCloseForm }: FoodsScree
   }
   if (listError !== null) return <StatusScreen onBack={leave} alert>{listError}</StatusScreen>
   if (list === null || items === null) return <StatusScreen onBack={leave} />
-  if (form === 'new') return <FoodForm key="new" foods={foods} items={itemsFor(undefined)} onDone={onCloseForm} />
+  if (form === 'new') return <FoodForm key="new" foods={foods} items={itemsFor(undefined)} lookUpProduct={lookUpProduct} onDone={onCloseForm} />
   if (form !== undefined) {
     const food = list.find((candidate) => candidate.id === form)
     if (food === undefined) {

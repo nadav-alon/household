@@ -31,7 +31,7 @@ export function firestoreFoods(db: Firestore): Foods {
     watchItems(listener, onError) {
       return watchItems(
         db,
-        (watched) => listener(watched.map(({ id, item }) => ({ id, name: item.name })).sort(byItemName)),
+        (watched) => listener(watched.map(({ id, item }) => ({ id, name: item.name, ...(item.barcodes !== undefined && item.barcodes.length > 0 && { barcodes: item.barcodes }) })).sort(byItemName)),
         { onError },
       )
     },

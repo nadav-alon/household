@@ -103,6 +103,7 @@ export function App({ log: store, foods, items, targets, settings, water: waterL
           form={route.form}
           onOpenForm={(form) => go({ name: 'foods', form })}
           onCloseForm={() => back({ name: 'foods' })}
+          lookUpProduct={lookUpProduct}
         />
       )}
       {route.name === 'targets' && <TargetsScreen targets={targets} settings={settings} />}
