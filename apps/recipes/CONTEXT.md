@@ -49,8 +49,6 @@ _Avoid_: can make, available
 **Almost makeable**:
 A Recipe with one or two Missing Ingredients, ranked by how few.
 
-### Wanted
-
 ### Cooking
 
 **Cook mode**:

@@ -51,7 +51,7 @@ In the catalogue it has one Category, one Necessity, one State, and a Shop that 
 Category, overridable per Item.
 
 **State**:
-How much of an Item the Household has: `enough` / `running low` / `out`.
+How much of an Item the Household has: `enough` / `running low` / `out`. Set manually only.
 _Avoid_: have / almost gone / need, stock level
 
 **State history**:
@@ -118,7 +118,7 @@ is an **Unlinked Ingredient**.
 _Avoid_: component
 
 **Unlinked Ingredient**:
-An Ingredient of a Recipe that names no Item and is not assumed. It never auto-creates an Item. Only
+An Ingredient of a Recipe that names no Item and is not assumed. It never auto-creates an Item; the Recipe offers creating one in the Catalogue, which links back to it. Only
 an Unlinked Ingredient of a Wanted Recipe can be **Bought**.
 
 **Bought**:
@@ -152,7 +152,7 @@ _Avoid_: archive, remove, undelete
 
 **Necessity**:
 How essential a CatalogueItem is: `essential` / `important` / `optional`. `optional` means "not
-important": it never Alerts in the catalogue.
+important". It drives Alerts, and whether an `optional` Item is on the Shopping list; an `optional` Item never Alerts in the catalogue.
 _Avoid_: priority
 
 ### Nutrition entities
@@ -160,6 +160,7 @@ _Avoid_: priority
 **Nutrition**:
 The macros of some amount of food: `kcal`, `proteinG`, `carbsG` and `fatG`, each a number of at least 0.
 A value shape that other records embed, not a collection of its own; a Food's `perServing` is one.
+_Avoid_: macros (as a noun for the record), nutrients
 
 **Food**:
 A dish or product the Household has saved for the nutrition app that is not a Recipe, one document in
@@ -169,7 +170,9 @@ Nutrition of one serving (`perServing`) with an optional label for it (`servingL
 Item it is made from (at most one live Food per Item, held by the claim `itemFoods/{itemId}` written with the link; every live linked Food holds its claim, enforced by the rules),
 and `mlPerServing`, the volume in ml of one serving when it is a drink (positive; absent means it is not
 one). Soft-deletable and never
-hard-deleted.
+hard-deleted. The Food form chooses only among the Items no other Food has, and the Food list shows the
+linked Item. Edited only in the nutrition app.
+_Avoid_: meal, item, product (for a Food)
 
 **Item claim**:
 The document `itemFoods/{itemId}`, holding only the `foodId` of the one live Food (its holder) linked to that Item. It is written in the same batch as the link, which is what makes "at most one live Food per Item" atomic. Any Member may create it for a Food that links to the Item, and take it over or release it once its holder no longer links (soft-deleted, or relinked elsewhere). Released claims are hard-deleted: bookkeeping, not data.
@@ -179,6 +182,7 @@ A Member's daily nutrition goals: optional `kcal`, `proteinG`, `carbsG` and `fat
 hydration Target `hydrationMl` in ml (the developer's: 2,500), each a positive number, in one doc per Member (`nutritionTargets/{uid}`). What a day's intake is measured
 against. Per day, not per meal or per week, and independent of Google Health's own goals. Only the
 owning Member reads or writes them, not even another Member.
+_Avoid_: goals, budget, limits
 
 **Nutrition Settings**:
 A Member's private switches for their nutrition, one doc per Member (`nutritionSettings/{uid}`).
@@ -206,6 +210,7 @@ A drink also records its Google Health hydration data point, as `hydrationGoogle
 `hydrationGoogleHealthStale`, which work as `googleHealthId` and `googleHealthStale` do.
 Soft-deletable and never hard-deleted. Only the owning Member reads or writes it, not even another
 Member.
+_Avoid_: meal, record, diary entry
 
 **Water Entry**:
 Water a Member drank, one document in `waterLogs/{uid}/entries/{id}` in that Member's own water log: when
