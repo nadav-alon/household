@@ -378,6 +378,13 @@ describe('ListRow leading', () => {
     expect(declaration('src/ui/Checkbox.css', '.ui-checkbox__input', 'position')).toBe('absolute')
   })
 
+  it('keeps lifted controls beneath the shell bars so rows scrolled under a bar are hidden by it', () => {
+    const lifted = ':where(.ui-list-row--activatable :is(.ui-list-row__leading, .ui-list-row__trailing) :is(a, button, input, select, textarea, [tabindex]))'
+    const row = Number(declaration(stylesheet, lifted, 'z-index'))
+    expect(Number(declaration('src/shell/Navigation.css', '.shell-navigation', 'z-index'))).toBeGreaterThan(row)
+    expect(Number(declaration('src/shell/TopAppBar.css', '.shell-top-bar', 'z-index'))).toBeGreaterThan(row)
+  })
+
   it('leaves a leading Checkbox its 40dp state layer and 48dp target', () => {
     const checkbox = 'src/ui/Checkbox.css'
     expect(declaration(checkbox, '.ui-checkbox__control', 'width')).toBe('3rem')

@@ -52,6 +52,10 @@ describe('NavBar', () => {
     expect(css).toMatch(/\.shell-nav\s*{[^}]*position:\s*fixed;[^}]*bottom:\s*0/)
   })
 
+  it('is drawn above the lifted row controls (z-index 1) scrolling under it', () => {
+    expect(Number(declaration('src/shell/NavBar.css', '.shell-nav', 'z-index'))).toBeGreaterThan(1)
+  })
+
   it('sets the shell tokens the kit leaves at 0px: the bar height below 600px, the rail width from 600px', () => {
     const css = read('src/shell/NavBar.css')
     const start = css.indexOf('@media (min-width: 600px)')
