@@ -13,6 +13,7 @@ import { MACRO_ERROR, NAME_ERROR } from '../food-field-errors.ts'
 import { MACROS, type MacroKey } from '../macros.ts'
 import { parseMlPerServing } from '../ml-per-serving.ts'
 import type { ProductLookup } from '../open-food-facts/open-food-facts.ts'
+import { LookupNote, type LookupStatus } from '../open-food-facts/LookupNote.tsx'
 import type { FoodChanges, FoodFields, FoodItem, Foods, SavedFood } from '../foods/foods.ts'
 
 type Errors = Partial<Record<'name' | 'mlPerServing' | MacroKey, string>>
@@ -68,7 +69,7 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   /** What became of the barcode lookup: still asking, prefilled, or why the fields were left for typing. */
-  const [lookup, setLookup] = useState<'none' | 'asking' | 'found' | 'unknown' | 'failed'>('none')
+  const [lookup, setLookup] = useState<LookupStatus>('none')
   /** Whether the Member has ticked or unticked Estimated, after which a late answer leaves it alone. */
   const estimatedTouched = useRef(false)
   /** What the lookup put in the fields, so a later pick takes back what it filled and nothing the Member typed. */
@@ -235,9 +236,7 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
             setDraft({ ...draft, mlPerServing: value })
           }}
         />
-        {lookup === 'found' && <p role="status">Prefilled from Open Food Facts for one serving. Check it against the label, and untick Estimated once you have.</p>}
-        {lookup === 'unknown' && <p role="status">Open Food Facts does not know this barcode.</p>}
-        {lookup === 'failed' && <p role="status">Could not reach Open Food Facts.</p>}
+        <LookupNote status={lookup} />
         <Select label="Item" value={draft.itemId} onChange={(event) => setDraft({ ...draft, itemId: event.currentTarget.value })}>
           <option value="">None</option>
           {itemOptions.map((item) => (
