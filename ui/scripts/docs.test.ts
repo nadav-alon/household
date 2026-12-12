@@ -35,3 +35,10 @@ describe('ADRs', () => {
     for (const app of consumers) expect(read(`docs/adr/${name}.md`)).toContain(app)
   })
 })
+
+describe('ADR 0001', () => {
+  it('is marked superseded by the workspace', () => {
+    const status = read('docs/adr/0001-own-repo-not-a-data-platform-subpath.md').split('## Status')[1]
+    expect(status).toMatch(/^\s*Superseded/)
+  })
+})
