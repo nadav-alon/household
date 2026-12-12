@@ -34,21 +34,24 @@ export function SnackbarHost() {
       onFocusOut={() => release('focus')}
     >
       {message && <p class="ui-snackbar__text">{message.text}</p>}
-      {[message?.action, message?.secondaryAction].map(
-        (action) =>
-          message &&
-          action && (
-            <Button
-              key={action.label}
-              variant="text"
-              onClick={() => {
-                consume(message)
-                action.onAction()
-              }}
-            >
-              {action.label}
-            </Button>
-          ),
+      {message && (
+        <div class="ui-snackbar__actions">
+          {[message.action, message.secondaryAction].map(
+            (action, slot) =>
+              action && (
+                <Button
+                  key={slot}
+                  variant="text"
+                  onClick={() => {
+                    consume(message)
+                    action.onAction()
+                  }}
+                >
+                  {action.label}
+                </Button>
+              ),
+          )}
+        </div>
       )}
     </div>
   )

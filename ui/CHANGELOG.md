@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `ui/Snackbar`'s `showSnackbar` takes an optional `secondaryAction` (`{ label, onAction }`, like `action`): `showSnackbar({ text: 'Logged Milk', action: undo, secondaryAction: { label: 'Running low', onAction } })` shows a second button after `action`, and pressing it behaves as pressing `action` does (runs `onAction`, dismisses the snackbar). The buttons sit together at the end of the bar and the text takes the remaining width. Without it the snackbar is unchanged. Apps change nothing until they adopt it.
 - `ui/Fab` places itself from the content column's real inline padding, `--shell-column-padding` (16dp, 24dp from 840px), so its end edge lines up with the content's end edge at every width; from 840px it used to sit 8dp outside it. This holds for a column whose `padding-inline` is `var(--shell-column-padding)`: an app on the older recipe, `padding-inline: var(--md-sys-spacing-4)`, must change it to the token, or from 840px the FAB sits 8dp inside the content's end edge. `--shell-column-start` is now the title edge minus `--shell-column-padding` (was minus 16dp), so a `shell-content-start` column begins 8dp further toward the inline start from 840px and its content starts on the title with the token padding; an app still on 16dp padding gets content 8dp short of the title there. Below 840px nothing changes.
 
 ## 0.37.0
