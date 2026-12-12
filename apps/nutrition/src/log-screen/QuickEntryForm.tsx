@@ -208,7 +208,8 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
             // A Food with no volume of its own takes the one typed here, so the entry is still a Drink.
             ...((existing.mlPerServing ?? mlPerServing) !== undefined && { mlPerServing: existing.mlPerServing ?? mlPerServing }),
             ...(existing.estimated && { estimated: true as const }),
-            ...((existing.itemId ?? itemId) !== undefined && { itemId: existing.itemId ?? itemId }),
+            // Only the Food's own link: an existing Food with no Item has no stock actions to offer, whatever Item this form was started from.
+            ...(existing.itemId !== undefined && { itemId: existing.itemId }),
           }
         } else if (created === null) {
           foodId = await foods.add(foodFields)
