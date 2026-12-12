@@ -8,7 +8,7 @@ import { chooseInDiscardDialog, discardDialog, expectNotOnDialogEntry, noDialogO
 import { expectOneBackInAppBar, renderInAppBar } from '../test/render-in-app-bar.tsx'
 import { closingTheTabIsWarned } from '../test/unload-warning.ts'
 import { expectMealType, pickMealType } from '../test/meal-type-field.ts'
-import { cssRule } from '../test/css-rule.ts'
+import { cssRule, cssRuleInMedia } from '../test/css-rule.ts'
 import { LogEntryScreen } from './LogEntryScreen.tsx'
 import { schnitzel } from './log-store.contract.ts'
 import type { LogEntry, NewLogEntry } from './log-store.ts'
@@ -264,6 +264,13 @@ describe('LogEntryScreen delete', () => {
 
   it('sits more than 16px from Save', () => {
     expect(cssRule('.destructive-action')).toMatch(/margin-block-start:\s*(?:1[7-9]|[2-9]\d|\d{3,})px/)
+  })
+
+  it("has the shared rule align Delete's wrapper to the end edge from 600px", async () => {
+    await setup()
+    const wrapper = screen.getByRole('button', { name: 'Delete' }).parentElement
+    expect(wrapper).toHaveClass('destructive-action')
+    expect(cssRuleInMedia('(min-width: 600px)', '.destructive-action')).toMatch(/align-self:\s*flex-end/)
   })
 })
 
