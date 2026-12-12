@@ -1,0 +1,401 @@
+/* Layout shared by the screens inside the app's top app bar (the pre-Household screens sit on household-ui's CentredCard instead), written for a 360px phone first: one centred column that never outgrows the viewport. */
+:root:has(.shell-navigation) body {
+  /* Clear the kit's navigation: the bar below 600px, the rail from there up. */
+  padding-block-end: var(--shell-bar-height, 0px);
+  padding-inline-start: var(--shell-rail-width, 0px);
+}
+
+.screen {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-4);
+  width: 100%;
+  max-width: var(--shell-content-width);
+  min-width: 0;
+  margin: 0 auto;
+  padding: var(--md-sys-spacing-4);
+  overflow-wrap: anywhere;
+}
+
+/* Paragraphs take their spacing from the screen's gap, not the browser's margins. */
+.screen p {
+  margin: 0;
+}
+
+/* A column of controls inside a card, which pads itself. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-4);
+}
+
+/* The signed-out screen: the app name, its line and its one action, centred. */
+main.screen.sign-in {
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100dvh - 4rem); /* the viewport less the TopAppBar */
+  text-align: center;
+}
+
+main.screen.sign-in .sign-in__name {
+  margin: 0;
+  color: var(--md-sys-color-on-surface);
+  font-size: var(--md-sys-typescale-headline-medium-size);
+  line-height: var(--md-sys-typescale-headline-medium-line-height);
+  font-weight: var(--md-sys-typescale-headline-medium-weight);
+  letter-spacing: var(--md-sys-typescale-headline-medium-tracking);
+}
+
+main.screen.sign-in p {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-large-size);
+  line-height: var(--md-sys-typescale-body-large-line-height);
+  font-weight: var(--md-sys-typescale-body-large-weight);
+  letter-spacing: var(--md-sys-typescale-body-large-tracking);
+}
+
+/* The Day summary: a filled card, with calories left as its headline when there is a Calories Target. */
+.day-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-4);
+  padding: var(--md-sys-spacing-4);
+  border-radius: var(--md-sys-shape-corner-medium, 12px);
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+}
+
+.summary-headline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-1);
+  margin: 0;
+}
+
+.summary-figure {
+  font-size: var(--md-sys-typescale-display-small-size);
+  line-height: var(--md-sys-typescale-display-small-line-height);
+  font-weight: var(--md-sys-typescale-display-small-weight);
+  letter-spacing: var(--md-sys-typescale-display-small-tracking);
+}
+
+.summary-caption {
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line-height);
+  font-weight: var(--md-sys-typescale-label-medium-weight);
+  letter-spacing: var(--md-sys-typescale-label-medium-tracking);
+}
+
+/* Protein, Carbs and Fat side by side under the Calories row. */
+.macro-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--md-sys-spacing-2);
+}
+
+/* The Day screen's macro bars: eaten against Target, turning to the error colour when over. */
+.macro-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-2);
+}
+
+/* Name and figure each stay on one line; the bar is pinned to the cell's bottom so the three share a line. */
+.macro-name {
+  white-space: nowrap;
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line-height);
+  font-weight: var(--md-sys-typescale-label-medium-weight);
+  letter-spacing: var(--md-sys-typescale-label-medium-tracking);
+}
+
+.macro-figure {
+  white-space: nowrap;
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+  font-weight: var(--md-sys-typescale-body-medium-weight);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
+
+.macro-bar > div {
+  margin-top: auto;
+}
+
+.macro-bar.over {
+  color: var(--md-sys-color-error);
+}
+
+/* The Day screen's header: previous day, the Day centred between, next day, on one row. */
+.day-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-spacing-2);
+}
+
+/* A screen's headline: the Day, a Log Entry or Food name, a form's title. headline-small, with the browser's heading margin reset. */
+.screen-headline {
+  margin: 0;
+  color: var(--md-sys-color-on-surface);
+  font-size: var(--md-sys-typescale-headline-small-size);
+  line-height: var(--md-sys-typescale-headline-small-line-height);
+  font-weight: var(--md-sys-typescale-headline-small-weight);
+  letter-spacing: var(--md-sys-typescale-headline-small-tracking);
+}
+
+/* A screen headline with something beside it, baseline-aligned. */
+.headline-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--md-sys-spacing-2);
+}
+
+.day-nav .screen-headline {
+  position: relative;
+  flex: 1;
+  text-align: center;
+}
+
+/* The day picker's date input stays visually hidden so the heading remains on screen while picking. */
+.day-picker {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Where the native picker cannot be shown, the input itself is the way to pick a Day. */
+.day-picker.day-picker-inline {
+  position: static;
+  width: auto;
+  height: auto;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* The Day heading is a button that opens the day picker; it reads as the heading, with a caret marking it as a control. */
+.day-heading {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0 var(--md-sys-spacing-2);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* The focused input is invisible while picking; the heading carries the focus indicator. */
+.day-nav .screen-headline:focus-within .day-heading {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+/* A screen's floating action button is fixed over the content; leave room under the last row so it can scroll clear of the FAB.
+   3.5rem is the kit's 56dp FAB height (Fab.css has no token for it); the margin above and below it is spacing-4. */
+.screen:has(> .ui-fab) {
+  padding-block-end: calc(3.5rem + 2 * var(--md-sys-spacing-4));
+}
+
+/* Meal sections sit close together so a full Day needs less scrolling. */
+.day-screen {
+  gap: var(--md-sys-spacing-2);
+  /* A horizontal drag is the Day swipe, not the browser's back gesture; vertical scrolling stays. */
+  touch-action: pan-y;
+}
+
+/* The Day's content, apart from the Log button, so the slide can move it alone. */
+.day-slide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-2);
+  min-width: 0;
+}
+
+/* The Day summary card sits 16dp above the first Meal Type: the screen's 8dp gap plus this margin. */
+.day-screen .day-summary {
+  margin-bottom: calc(var(--md-sys-spacing-4) - var(--md-sys-spacing-2));
+}
+
+.day-screen .entry-list {
+  margin: 0;
+  padding: 0;
+}
+
+.day-screen .meal-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+/* A Meal Type's subtotal and the Hydration total: supporting text, quieter than its name. */
+.day-screen .meal-subtotal,
+.day-screen .hydration-total {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+  font-weight: var(--md-sys-typescale-body-medium-weight);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
+
+/* The Hydration heading is a 48dp-high activatable row: title and total, then the expand/collapse icon. */
+.day-screen .hydration-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-spacing-2);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* The Hydration section's heading, preset buttons and list sit 8dp apart. */
+.day-screen .hydration {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-2);
+}
+
+/* The preset buttons wrap, 8dp apart, so their 48dp targets never touch. */
+.day-screen .hydration-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--md-sys-spacing-2);
+}
+
+/* The Other form's floating label overhangs the field's top edge by about 8dp, so the presets above end 8dp from the label on the section's gap alone. This extra 8dp puts 16dp of clear space before the label. */
+.day-screen .hydration form {
+  margin-block-start: var(--md-sys-spacing-2);
+}
+
+.day-screen .hydration-title {
+  flex: 1;
+}
+
+/* The four nutrition facts as a grid, four across: labels quiet above, values in on-surface. */
+.nutrition-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--md-sys-spacing-2);
+  margin: 0;
+}
+
+/* On the confirm step the Servings field's floating label overhangs the field's top edge by about 8dp, so the content above the form (the grid, or the serving line when the grid is not shown) ends 8dp above the label on the screen's 16dp gap alone. This extra 8dp puts 16dp of clear space before the label. */
+.log-confirm form {
+  margin-block-start: var(--md-sys-spacing-2);
+}
+
+.nutrition-grid dt {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line-height);
+  font-weight: var(--md-sys-typescale-label-medium-weight);
+  letter-spacing: var(--md-sys-typescale-label-medium-tracking);
+}
+
+.nutrition-grid dd {
+  margin: 0;
+  color: var(--md-sys-color-on-surface);
+}
+
+/* The Estimated mark in a row's trailing slot or beside a screen headline: quiet, not as large as the headline. */
+.estimated-mark {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-small-size);
+  line-height: var(--md-sys-typescale-label-small-line-height);
+  font-weight: var(--md-sys-typescale-label-small-weight);
+  letter-spacing: var(--md-sys-typescale-label-small-tracking);
+}
+
+/* A destructive action sits well clear of Save, so a tap meant for Save cannot land on it. */
+.destructive-action {
+  margin-block-start: 48px;
+}
+
+/* From 600px a form's buttons hug their label and sit at the end of the column; on a phone they keep the column's full width.
+   Listed by form, not as every button in a screen: the sign-in button stays centred and the Day's Today button stays put. */
+@media (min-width: 600px) {
+  .stack > .ui-button,
+  .log-screen > .ui-button,
+  .food-form > .ui-button,
+  .log-entry > .ui-button {
+    align-self: flex-end;
+  }
+
+  /* A destructive action's wrapper sits at the end of the column, level with Save, as its Button did before it was wrapped. */
+  .destructive-action {
+    align-self: flex-end;
+  }
+
+  /* Quick entry for a search with no match sits in a plain section, not a flex column. */
+  .log-screen section > .ui-button {
+    display: flex;
+    width: fit-content;
+    margin-inline-start: auto;
+  }
+}
+
+/* The snackbar floats over the foot of the page (see household-ui's Snackbar.css): its bottom offset is the navigation's clearance
+   plus spacing-4, the FAB's height and spacing-4 again, and it is then as tall as its text. The body already clears the navigation,
+   so while a message shows the Log screen keeps only the offset above the bar plus the snackbar's height, leaving Quick entry and
+   the last Recents row clear of it and tappable. --snackbar-height allows two lines, for a long food name wrapping beside Undo.
+   With no message the region is empty and the screen adds no band. */
+body:has(.ui-snackbar:not(:empty)) .log-screen {
+  --fab-height: 3.5rem;
+  --snackbar-height: 4rem;
+  padding-block-end: calc(2 * var(--md-sys-spacing-4) + var(--fab-height) + var(--snackbar-height));
+}
+
+/* A swipe that changes the Day brings the new one in from the side the finger came from. The Log button stays put. */
+.day-slide[data-slide="from-left"] {
+  animation: day-slide-from-left var(--md-sys-motion-duration-medium1, 250ms) ease-out;
+}
+
+.day-slide[data-slide="from-right"] {
+  animation: day-slide-from-right var(--md-sys-motion-duration-medium1, 250ms) ease-out;
+}
+
+@keyframes day-slide-from-left {
+  from {
+    transform: translateX(-2rem);
+    opacity: 0;
+  }
+}
+
+@keyframes day-slide-from-right {
+  from {
+    transform: translateX(2rem);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day-slide[data-slide] {
+    animation: none;
+  }
+}
+
+/* The divider setting a section off from the fields above it in the same form. */
+.screen .section-divider {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-block-start: 1px solid var(--md-sys-color-outline-variant);
+}
+
+/* A switch's note: supporting text, body-medium in on-surface-variant, directly under the switch label. */
+.switch-note {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+  font-weight: var(--md-sys-typescale-body-medium-weight);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
