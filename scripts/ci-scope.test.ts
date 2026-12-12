@@ -18,8 +18,13 @@ test("a change to platform runs platform and every app, not ui", () => {
 
 test("a change outside every workspace runs everything", () => {
   for (const path of ["package-lock.json", "scripts/pages.ts", ".github/workflows/ci.yml"]) {
-    assert.deepEqual(run("apps/recipes/a.ts", path), ["catalogue", "nutrition", "platform", "recipes", "ui"]);
+    assert.deepEqual(run("apps/recipes/a.ts", path), ["catalogue", "nutrition", "pages", "platform", "recipes", "ui"]);
   }
+});
+
+test("a rename across workspaces runs both, given both paths", () => {
+  assert.deepEqual(run("apps/recipes/x.ts", "apps/nutrition/x.ts"), ["nutrition", "recipes"]);
+  assert.deepEqual(run("platform/x.ts", "apps/recipes/x.ts"), ["catalogue", "nutrition", "platform", "recipes"]);
 });
 
 test("no changed paths runs nothing", () => {

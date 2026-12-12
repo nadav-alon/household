@@ -19,6 +19,7 @@ jobs:
       catalogue: ${{ steps.scope.outputs.catalogue }}
       recipes: ${{ steps.scope.outputs.recipes }}
       nutrition: ${{ steps.scope.outputs.nutrition }}
+      pages: ${{ steps.scope.outputs.pages }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -34,9 +35,9 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           if [ "$EVENT" = pull_request ]; then
-            git diff --name-only "$BASE...$HEAD" | node scripts/ci-scope.ts >> "$GITHUB_OUTPUT"
+            git diff --name-only --no-renames "$BASE...$HEAD" | node scripts/ci-scope.ts >> "$GITHUB_OUTPUT"
           else
-            echo package-lock.json | node scripts/ci-scope.ts >> "$GITHUB_OUTPUT"
+            node scripts/ci-scope.ts --all >> "$GITHUB_OUTPUT"
           fi
 
   platform:
@@ -150,3 +151,19 @@ jobs:
         if: ${{ !cancelled() }}
       - run: npm run build -w nutrition
         if: ${{ !cancelled() }}
+
+  # The Pages assembly (scripts/pages.ts) belongs to no workspace, so only a change outside every
+  # workspace runs it; the deploy runs it too.
+  pages:
+    name: pages
+    needs: scope
+    if: ${{ needs.scope.outputs.pages == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
