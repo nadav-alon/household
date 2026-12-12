@@ -229,8 +229,13 @@ describe('TopAppBar contentWidth', () => {
     expect(declaration(css, bar, 'background')).toBeUndefined()
   })
 
-  describe('at 1280px', () => {
-    const tokens = read('src/ui/tokens.css') + mediaBlock('src/ui/tokens.css', '(min-width: 840px)')
+  describe.each([
+    { viewport: 1280, padding: 24, endPadding: 12, expandedTokens: true },
+    { viewport: 700, padding: 16, endPadding: 16, expandedTokens: false },
+  ])('at $viewport px', ({ viewport, padding, endPadding, expandedTokens }) => {
+    const tokens = expandedTokens
+      ? read('src/ui/tokens.css') + mediaBlock('src/ui/tokens.css', '(min-width: 840px)')
+      : outsideMediaBlock('src/ui/tokens.css', '(min-width: 840px)')
     const px = (expression: string, overrides: Record<string, string> = {}): number => {
       let text = expression
       for (let i = 0; i < 20 && text.includes('var('); i++) {
@@ -245,23 +250,23 @@ describe('TopAppBar contentWidth', () => {
       return Function(`const calc = (x) => x; const max = Math.max; return (${numeric})`)() as number
     }
 
-    it('puts the title and the last action on the column content, 16dp inside the column, not the bar margin', () => {
-      const viewport = 1280
+    it("puts the title and the last action on the column's content edges, whatever the column's padding", () => {
       const inset = declaration(css, bar, '--shell-top-bar-column-inset')!.replaceAll('100%', String(viewport))
-      const columnStart = (viewport - px('var(--shell-content-width)')) / 2
-      const columnEnd = columnStart + px('var(--shell-content-width)')
       const overrides = { '--shell-top-bar-column-inset': String(px(inset)) }
-      expect(px('var(--shell-top-bar-padding-start)')).toBe(24)
-      expect(px(declaration(css, '.shell-top-bar', 'padding-inline-start')!, overrides)).toBe(columnStart + 16)
-      expect(viewport - px(declaration(css, '.shell-top-bar', 'padding-inline-end')!, { ...overrides, '--shell-top-bar-padding-end': '12' })).toBe(
-        columnEnd - 16,
-      )
+      const columnStart = Math.max(0, (viewport - px('var(--shell-content-width)')) / 2)
+      const columnEnd = viewport - columnStart
+      expect(px('var(--shell-column-padding)')).toBe(padding)
+      expect(px(declaration(css, '.shell-top-bar', 'padding-inline-start')!, overrides)).toBe(columnStart + padding)
+      expect(
+        viewport -
+          px(declaration(css, '.shell-top-bar', 'padding-inline-end')!, { ...overrides, '--shell-top-bar-padding-end': String(endPadding) }),
+      ).toBe(columnEnd - padding)
     })
 
     it('keeps the bar margin where the window is narrower than the column', () => {
       const inset = declaration(css, bar, '--shell-top-bar-column-inset')!.replaceAll('100%', '600')
       const overrides = { '--shell-top-bar-column-inset': String(px(inset)) }
-      expect(px(declaration(css, '.shell-top-bar', 'padding-inline-start')!, overrides)).toBe(24)
+      expect(px(declaration(css, '.shell-top-bar', 'padding-inline-start')!, overrides)).toBe(padding)
     })
   })
 })
