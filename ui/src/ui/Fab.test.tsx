@@ -91,8 +91,9 @@ describe('Fab', () => {
 
   describe('at 1280px with the 80dp rail', () => {
     // 1280px is in the expanded window class, whose overrides come last and win.
-    const tokens = read('src/ui/tokens.css') + mediaBlock('src/ui/tokens.css', '(min-width: 840px)')
-    const px = (expression: string, overrides: Record<string, string> = {}): number => {
+    const baseTokens = outsideMediaBlock('src/ui/tokens.css', '(min-width: 840px)')
+    const expandedTokens = baseTokens + mediaBlock('src/ui/tokens.css', '(min-width: 840px)')
+    const pxWith = (tokens: string, expression: string, overrides: Record<string, string> = {}): number => {
       const percent = overrides['100%'] ?? '100'
       let text = expression.replace(/100%/g, percent)
       for (let i = 0; i < 20 && text.includes('var('); i++) {
@@ -106,6 +107,7 @@ describe('Fab', () => {
       const numeric = text.replace(/(-?[\d.]+)rem/g, (_, n: string) => `(${Number(n) * 16})`).replace(/([\d.]+)px/g, '$1')
       return Function(`const calc = (x) => x; const max = Math.max; return (${numeric})`)() as number
     }
+    const px = (expression: string, overrides: Record<string, string> = {}) => pxWith(expandedTokens, expression, overrides)
     const fabCss = read('src/ui/Fab.css').replace(/\s+/g, ' ')
     const distance = (selector: string) =>
       fabCss.match(new RegExp(`${selector} \\{[^}]*?--ui-fab-column-end-distance: ([^;]+);`))![1]
@@ -114,12 +116,20 @@ describe('Fab', () => {
 
     it('with the 24dp column padding of 840px and up, the FAB end lines up with the centred content end', () => {
       const overrides = { ...rail, '100%': String(viewport) }
-      const padding = px('var(--shell-column-padding)')
-      const columnWidth = px('var(--shell-content-width)')
+      const columnWidth = 720
       const columnStart = 80 + (viewport - 80 - columnWidth) / 2
-      const inset = Math.max(padding, px(distance('\\.ui-fab'), overrides) + padding)
-      expect(padding).toBe(24)
-      expect(viewport - inset).toBe(columnStart + columnWidth - padding)
+      const inset = Math.max(px('var(--shell-column-padding)'), px(distance('\\.ui-fab'), overrides) + px('var(--shell-column-padding)'))
+      expect(viewport - inset).toBe(columnStart + columnWidth - 24)
+    })
+
+    it('with the 16dp column padding below 840px, the FAB end lines up with the centred content end', () => {
+      const width = 839
+      const overrides = { ...rail, '100%': String(width) }
+      const columnWidth = 720
+      const columnStart = 80 + (width - 80 - columnWidth) / 2
+      const padding = pxWith(baseTokens, 'var(--shell-column-padding)')
+      const inset = Math.max(padding, pxWith(baseTokens, distance('\\.ui-fab'), overrides) + padding)
+      expect(width - inset).toBe(columnStart + columnWidth - 16)
     })
 
     it('lines the content start up with the title and the FAB end up with the content end, with the column padding', () => {
