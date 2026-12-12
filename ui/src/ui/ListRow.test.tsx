@@ -221,6 +221,15 @@ describe('ListRow', () => {
     expect(button).toHaveAttribute('aria-controls', 'qr')
   })
 
+  it('renders aria-expanded="false" on the activate button rather than dropping it', () => {
+    render(
+      <ul>
+        <ListRow headline="Add a device" supporting="Show QR" onActivate={() => {}} aria-expanded={false} aria-controls="qr" />
+      </ul>,
+    )
+    expect(screen.getByRole('button')).toHaveAttribute('aria-expanded', 'false')
+  })
+
   it('leaves aria-expanded and aria-controls off a button given neither', () => {
     render(
       <ul>
