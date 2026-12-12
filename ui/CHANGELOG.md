@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.37.0
+
+- `ui/ListRow` takes `destructive`: `<ListRow headline="Reset this device" destructive onActivate={reset} />` sets the headline in the error colour. Rows without it are unchanged.
+- `ui/ListRow` with `onActivate` takes `aria-expanded` and `aria-controls`, set on its button: `<ListRow headline="Add a device" onActivate={toggle} aria-expanded={open} aria-controls="qr" />`. Rows without them are unchanged. Apps change nothing until they adopt it.
+
 ## 0.36.0
 
 - `ui/SegmentedButton` fill segments (below 600px) grow from their content width instead of splitting the column equally, so the selected label is no longer truncated, and segment padding is 12dp inline (was 16dp) at every width. A segment can still shrink and clip its label if the content widths exceed the container. Apps change nothing.
