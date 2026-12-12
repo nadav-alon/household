@@ -87,7 +87,7 @@ describe('firestoreRecipeStore', () => {
     it('calls again when a Recipe appears, until stopped', async () => {
       const onChange = vi.fn()
       const stop = store.watch(onChange)
-      await vi.waitFor(() => expect(onChange).toHaveBeenLastCalledWith([]))
+      await vi.waitFor(() => expect(onChange).toHaveBeenLastCalledWith([], expect.anything()))
 
       await emulator.seed('recipes/pancakes', pancakes)
       await vi.waitFor(() => expect(onChange.mock.lastCall?.[0]).toHaveLength(1))

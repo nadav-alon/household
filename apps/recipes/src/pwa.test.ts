@@ -9,6 +9,15 @@ import { manifest, versionedIconSrc } from './pwa-manifest.ts'
 import { SEED } from './seed.ts'
 
 describe('PWA manifest', () => {
+  it('is an Android share target for a title, text and a link, opening in the app scope', () => {
+    expect(manifest.share_target).toEqual({
+      action: '/household/recipes/',
+      method: 'GET',
+      params: { title: 'title', text: 'text', url: 'url' },
+    })
+    expect(manifest.share_target!.action.startsWith(manifest.scope!)).toBe(true)
+  })
+
   it('is installable: standalone with a 192 and a 512 icon that exist', () => {
     expect(manifest.display).toBe('standalone')
     const sizes = manifest.icons!.map((i) => i.sizes)

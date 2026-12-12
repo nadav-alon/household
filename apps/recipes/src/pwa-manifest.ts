@@ -39,4 +39,9 @@ export const manifest: Partial<ManifestOptions> = {
   scope: '/household/recipes/',
   start_url: '.',
   icons: iconSpecs.map(icon),
+  share_target: {
+    action: '/household/recipes/',
+    method: 'GET',
+    params: { title: 'title', text: 'text', url: 'url' },
+  },
 }
