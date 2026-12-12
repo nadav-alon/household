@@ -217,4 +217,23 @@ describe('syncToGoogleHealth hydration', () => {
     health.fail(error)
     expect(await syncToGoogleHealth(stores, health)).toEqual({ status: 'failed', pushed: 0, queued: 1, error })
   })
+
+  it('counts a drink whose nutrition push succeeded but whose hydration push is still waiting', async () => {
+    const stores = { log: fakeLogStore(), water: fakeWaterLog() }
+    const health = fakeGoogleHealth({ connected: true })
+    await stores.log.create(juice)
+    const error = new HealthRequestError(503, 'Unavailable')
+    const hydrationDown = { ...health, createHydration: async () => { throw error } }
+    expect(await syncToGoogleHealth(stores, hydrationDown)).toEqual({ status: 'failed', pushed: 1, queued: 1, error })
+  })
+
+  it('counts a deleted drink, which queues removals, as one entry', async () => {
+    const stores = { log: fakeLogStore(), water: fakeWaterLog() }
+    const health = fakeGoogleHealth({ connected: true })
+    const id = await stores.log.create(juice)
+    await syncToGoogleHealth(stores, health)
+    await stores.log.softDelete(id)
+    health.expire()
+    expect(await syncToGoogleHealth(stores, health)).toEqual({ status: 'not-connected', queued: 1 })
+  })
 })
