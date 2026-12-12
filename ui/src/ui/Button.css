@@ -1,0 +1,58 @@
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--md-sys-spacing-2);
+  position: relative;
+  min-height: 2.5rem;
+  padding: 0 var(--md-sys-spacing-6);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line-height);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+}
+
+.ui-button::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  /* The insets leave an auto width of max(100%, 3rem), centred under any direction; a button under 3rem wide is outset by half the shortfall. */
+  inset-inline: min(0px, (100% - 3rem) / 2);
+  height: max(100%, 3rem);
+  transform: translateY(-50%);
+}
+
+.ui-button--filled {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.ui-button--tonal {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.ui-button--text {
+  padding: 0 var(--md-sys-spacing-3);
+  background: transparent;
+  color: var(--md-sys-color-primary);
+}
+
+.ui-button--text:is(.ui-button--destructive, .ui-dialog-actions__destructive *) {
+  color: var(--md-sys-color-error);
+}
+
+.ui-button--filled:disabled,
+.ui-button--tonal:disabled {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
+}
+
+.ui-button:disabled {
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+  cursor: default;
+}

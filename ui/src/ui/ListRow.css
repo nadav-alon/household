@@ -1,0 +1,180 @@
+/* Declared before the one-line rules, which the higher specificity here overrides. M3 list items are 56dp with one line of text and 72dp with two. */
+.ui-list-row.ui-list-row--two-line,
+.ui-list-row--two-line .ui-list-row__label,
+.ui-list-row--two-line .ui-list-row__link {
+  min-height: 4.5rem;
+}
+
+.ui-list-row {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-spacing-4);
+  box-sizing: border-box;
+  min-height: 3.5rem;
+  padding: var(--md-sys-spacing-2) 0;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+}
+
+.ui-list-row__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ui-list-row__headline {
+  font-size: var(--md-sys-typescale-body-large-size);
+  line-height: var(--md-sys-typescale-body-large-line-height);
+  font-weight: var(--md-sys-typescale-body-large-weight);
+  letter-spacing: var(--md-sys-typescale-body-large-tracking);
+}
+
+.ui-list-row__supporting {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+  font-weight: var(--md-sys-typescale-body-medium-weight);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
+
+/* The icon and the text share one line and one colour; the icon's `currentColor` follows the text. */
+.ui-list-row__supporting--with-icon {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-spacing-1);
+  color: var(--md-sys-color-tertiary);
+}
+
+.ui-list-row__supporting--with-icon > svg {
+  flex: none;
+}
+
+.ui-list-row__leading {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.ui-list-row__trailing {
+  flex: none;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.ui-list-row__trailing:not(.ui-list-row__control) {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-spacing-2);
+}
+
+.ui-list-row__trailing > svg {
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.ui-list-row--muted .ui-list-row__headline {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.ui-list-row--destructive .ui-list-row__headline {
+  color: var(--md-sys-color-error);
+}
+
+.ui-list-row--labelled {
+  padding: 0;
+}
+
+.ui-list-row__label,
+.ui-list-row__link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--md-sys-spacing-4);
+  box-sizing: border-box;
+  min-height: 3.5rem;
+  padding: var(--md-sys-spacing-2) 0;
+}
+
+.ui-list-row__label {
+  cursor: pointer;
+}
+
+.ui-list-row__label:has(.ui-list-row__control :disabled:not(option):not(optgroup)) {
+  cursor: default;
+}
+
+.ui-list-row__label:has(.ui-list-row__control :disabled:not(option):not(optgroup)) .ui-list-row__headline,
+.ui-list-row__label:has(.ui-list-row__control :disabled:not(option):not(optgroup)) .ui-list-row__supporting {
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+}
+
+.ui-list-row__activate {
+  align-items: flex-start;
+  justify-content: center;
+  /* Stretch over the row's own vertical padding so the hover layer covers the row's full height. */
+  align-self: stretch;
+  margin: calc(-1 * var(--md-sys-spacing-2)) 0;
+  box-sizing: border-box;
+  padding: var(--md-sys-spacing-2) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* An activatable row's state layer reaches the inset past its content on both sides: the row bleeds into the column's inline margin and pads its content back by the same amount, so the text stays aligned with the column's content edge. */
+.ui-list-row--bleed {
+  --ui-list-row-inset: var(--md-sys-spacing-4);
+  margin-inline: calc(-1 * var(--ui-list-row-inset));
+}
+
+/* The `<li>` carries the state layer so it spans the trailing element, a separate control beside the text button. The button's `::after` stretches over the whole `<li>`, so a click anywhere in the layer activates the row; a leading or trailing control sits above it and keeps its own click. */
+.ui-list-row--activatable {
+  position: relative;
+  padding-inline: var(--ui-list-row-inset);
+}
+
+.ui-list-row__activate::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+/* Lifts a leading or trailing control above the activate button's `::after`; a leading one precedes the button, so position alone is not enough. `:where` gives the rule no specificity: a control that positions itself, as Checkbox's input does over its 48dp target, keeps its own box. */
+:where(.ui-list-row--activatable :is(.ui-list-row__leading, .ui-list-row__trailing) :is(a, button, input, select, textarea, [tabindex])) {
+  position: relative;
+  z-index: 1;
+}
+
+.ui-list-row__link {
+  padding-inline: var(--ui-list-row-inset);
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (max-width: 599.98px) {
+  .ui-list-row--stack-trailing {
+    flex-wrap: wrap;
+  }
+
+  .ui-list-row--stack-trailing .ui-list-row__text {
+    flex-basis: 100%;
+  }
+}
+
+/* A row whose control is disabled is not interactive, so its label draws no state layer. */
+.ui-list-row__label:has(.ui-list-row__control :disabled:not(option):not(optgroup)) {
+  background-image: none;
+}
+
+/* A link row's leading content sits outside the link, so the row's inset moves from the link onto the `<li>` at the start, keeping the leading content where the link's text would have started. */
+.ui-list-row--bleed.ui-list-row--leading:not(.ui-list-row--activatable) {
+  padding-inline-start: var(--ui-list-row-inset);
+}
+
+.ui-list-row--leading .ui-list-row__link {
+  padding-inline-start: 0;
+}

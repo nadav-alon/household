@@ -1,0 +1,128 @@
+@import './fonts.css';
+
+:root {
+  --md-sys-typescale-font-family: Roboto, system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+
+  --md-sys-typescale-display-large-size: 3.5625rem;
+  --md-sys-typescale-display-large-line-height: 4rem;
+  --md-sys-typescale-display-large-weight: 400;
+  --md-sys-typescale-display-large-tracking: -0.25px;
+  --md-sys-typescale-display-medium-size: 2.8125rem;
+  --md-sys-typescale-display-medium-line-height: 3.25rem;
+  --md-sys-typescale-display-medium-weight: 400;
+  --md-sys-typescale-display-medium-tracking: 0;
+  --md-sys-typescale-display-small-size: 2.25rem;
+  --md-sys-typescale-display-small-line-height: 2.75rem;
+  --md-sys-typescale-display-small-weight: 400;
+  --md-sys-typescale-display-small-tracking: 0;
+
+  --md-sys-typescale-headline-large-size: 2rem;
+  --md-sys-typescale-headline-large-line-height: 2.5rem;
+  --md-sys-typescale-headline-large-weight: 400;
+  --md-sys-typescale-headline-large-tracking: 0;
+  --md-sys-typescale-headline-medium-size: 1.75rem;
+  --md-sys-typescale-headline-medium-line-height: 2.25rem;
+  --md-sys-typescale-headline-medium-weight: 400;
+  --md-sys-typescale-headline-medium-tracking: 0;
+  --md-sys-typescale-headline-small-size: 1.5rem;
+  --md-sys-typescale-headline-small-line-height: 2rem;
+  --md-sys-typescale-headline-small-weight: 400;
+  --md-sys-typescale-headline-small-tracking: 0;
+
+  --md-sys-typescale-title-large-size: 1.375rem;
+  --md-sys-typescale-title-large-line-height: 1.75rem;
+  --md-sys-typescale-title-large-weight: 400;
+  --md-sys-typescale-title-large-tracking: 0;
+  --md-sys-typescale-title-medium-size: 1rem;
+  --md-sys-typescale-title-medium-line-height: 1.5rem;
+  --md-sys-typescale-title-medium-weight: 500;
+  --md-sys-typescale-title-medium-tracking: 0.15px;
+  --md-sys-typescale-title-small-size: 0.875rem;
+  --md-sys-typescale-title-small-line-height: 1.25rem;
+  --md-sys-typescale-title-small-weight: 500;
+  --md-sys-typescale-title-small-tracking: 0.1px;
+
+  --md-sys-typescale-body-large-size: 1rem;
+  --md-sys-typescale-body-large-line-height: 1.5rem;
+  --md-sys-typescale-body-large-weight: 400;
+  --md-sys-typescale-body-large-tracking: 0.5px;
+  --md-sys-typescale-body-medium-size: 0.875rem;
+  --md-sys-typescale-body-medium-line-height: 1.25rem;
+  --md-sys-typescale-body-medium-weight: 400;
+  --md-sys-typescale-body-medium-tracking: 0.25px;
+  --md-sys-typescale-body-small-size: 0.75rem;
+  --md-sys-typescale-body-small-line-height: 1rem;
+  --md-sys-typescale-body-small-weight: 400;
+  --md-sys-typescale-body-small-tracking: 0.4px;
+
+  --md-sys-typescale-label-large-size: 0.875rem;
+  --md-sys-typescale-label-large-line-height: 1.25rem;
+  --md-sys-typescale-label-large-weight: 500;
+  --md-sys-typescale-label-large-tracking: 0.1px;
+  --md-sys-typescale-label-medium-size: 0.75rem;
+  --md-sys-typescale-label-medium-line-height: 1rem;
+  --md-sys-typescale-label-medium-weight: 500;
+  --md-sys-typescale-label-medium-tracking: 0.5px;
+  --md-sys-typescale-label-small-size: 0.6875rem;
+  --md-sys-typescale-label-small-line-height: 1rem;
+  --md-sys-typescale-label-small-weight: 500;
+  --md-sys-typescale-label-small-tracking: 0.5px;
+
+  --md-sys-spacing-1: 0.25rem;
+  --md-sys-spacing-2: 0.5rem;
+  --md-sys-spacing-3: 0.75rem;
+  --md-sys-spacing-4: 1rem;
+  --md-sys-spacing-6: 1.5rem;
+  --md-sys-spacing-8: 2rem;
+
+  /* The navigation bar's height and the rail's width: 80dp (label-medium labels). The offsets below are 0 until a `Navigation` is mounted; shell/Navigation.css then sets the one on screen from this size. */
+  --shell-navigation-size: 5rem;
+  --shell-bar-height: 0px;
+  --shell-rail-width: 0px;
+  --shell-content-width: 45rem;
+  /* The content column's inline padding: 16dp, 24dp from the expanded window class. Components placed against the content's end edge (the FAB) read it. */
+  --shell-column-padding: var(--md-sys-spacing-4);
+  /* The top app bar and the full-screen Dialog header share these insets and this height. */
+  /* The top app bar's start padding, without and with a navigation button, and the button's width. shell/TopAppBar.css pads the bar from these and the title offset below is built from them, so the two cannot drift. */
+  --shell-top-bar-padding-start: var(--md-sys-spacing-4);
+  --shell-top-bar-padding-start-with-navigation: var(--md-sys-spacing-1);
+  --shell-top-bar-height: 4rem;
+  --shell-top-bar-navigation-width: 3rem;
+  /* The distance from the window's inline-start edge to the top app bar's title: the rail plus the bar's start padding (shell/TopAppBar.css adds the button and the bar's gap while a navigation button is shown). */
+  --shell-title-start: calc(var(--shell-rail-width) + var(--shell-top-bar-padding-start));
+  /* Where a start-aligned content column (class `shell-content-start`) begins: one column padding before the title edge, so that its inline padding puts the content's start edge on the title. */
+  --shell-column-start: calc(var(--shell-title-start) - var(--shell-column-padding));
+  /* How far the bottom edge is kept clear for the FAB and Snackbar: the larger of the bar and the safe area, not their sum, because the bar height already includes the inset while a Navigation is mounted (shell/Navigation.css). With no bar and no inset it is 0. */
+  --shell-bottom-clearance: max(var(--shell-bar-height), env(safe-area-inset-bottom, 0px));
+
+  --md-sys-shape-corner-extra-small: 4px;
+  --md-sys-shape-corner-small: 8px;
+  --md-sys-shape-corner-medium: 12px;
+  --md-sys-shape-corner-large: 16px;
+  --md-sys-shape-corner-extra-large: 28px;
+  --md-sys-shape-corner-full: 9999px;
+
+  --md-sys-elevation-level0: none;
+  --md-sys-elevation-level1: 0 1px 2px color-mix(in srgb, var(--md-sys-color-shadow) 30%, transparent),
+    0 1px 3px 1px color-mix(in srgb, var(--md-sys-color-shadow) 15%, transparent);
+  --md-sys-elevation-level2: 0 1px 2px color-mix(in srgb, var(--md-sys-color-shadow) 30%, transparent),
+    0 2px 6px 2px color-mix(in srgb, var(--md-sys-color-shadow) 15%, transparent);
+  --md-sys-elevation-level3: 0 1px 3px color-mix(in srgb, var(--md-sys-color-shadow) 30%, transparent),
+    0 4px 8px 3px color-mix(in srgb, var(--md-sys-color-shadow) 15%, transparent);
+}
+
+/* From 600px the bar is a rail, so only the safe area is left to clear. */
+@media (min-width: 600px) {
+  :root {
+    --shell-bottom-clearance: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+/* The expanded window class (840px and up) uses 24dp margins; the navigation button sits 12dp in so its icon is on the margin. */
+@media (min-width: 840px) {
+  :root {
+    --shell-column-padding: var(--md-sys-spacing-6);
+    --shell-top-bar-padding-start: var(--md-sys-spacing-6);
+    --shell-top-bar-padding-start-with-navigation: var(--md-sys-spacing-3);
+  }
+}

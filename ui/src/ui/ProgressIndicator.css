@@ -1,0 +1,119 @@
+.ui-progress {
+  display: block;
+}
+
+/* The linear bar is 4dp thick: a secondary-container track with a primary bar sliding along it. */
+.ui-progress--linear {
+  position: relative;
+  overflow: hidden;
+  height: 0.25rem;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+}
+
+.ui-progress__bar {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 40%;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-primary);
+  animation: ui-progress-slide 1.6s ease-in-out infinite;
+}
+
+/*
+ * The determinate bar is an active indicator, a 4dp gap, then the track, which ends in a 4dp primary stop
+ * indicator so the extent stays visible on a low-contrast track.
+ */
+.ui-progress--determinate {
+  display: flex;
+  overflow: visible;
+  background: none;
+}
+
+.ui-progress__active {
+  /* Shrinks when the gap would not fit in what the track leaves, so the row never outgrows the track. */
+  flex: 0 1 auto;
+  min-width: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-primary);
+}
+
+/* A value past its target draws the active indicator in the error colour. */
+.ui-progress--exceeded .ui-progress__active {
+  background: var(--md-sys-color-error);
+}
+
+.ui-progress__remaining {
+  position: relative;
+  flex: 1;
+  margin-inline-start: 0.25rem;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+}
+
+.ui-progress__remaining::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  /* Never wider than the remaining track, so a near-full stop cannot reach back over the gap. */
+  width: min(0.25rem, 100%);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-primary);
+}
+
+.ui-progress--empty .ui-progress__remaining {
+  margin-inline-start: 0;
+}
+
+/* The circular indicator is 48dp, its ring 4dp thick. */
+.ui-progress--circular {
+  width: 3rem;
+  height: 3rem;
+  animation: ui-progress-spin 1.4s linear infinite;
+}
+
+.ui-progress__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ui-progress__track {
+  fill: none;
+  stroke: var(--md-sys-color-secondary-container);
+  stroke-width: 4;
+}
+
+.ui-progress__arc {
+  fill: none;
+  stroke: var(--md-sys-color-primary);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 40 100;
+}
+
+/* Slides along the inline axis, so it runs the other way under rtl. */
+@keyframes ui-progress-slide {
+  from {
+    inset-inline-start: -40%;
+  }
+  to {
+    inset-inline-start: 100%;
+  }
+}
+
+@keyframes ui-progress-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* A still indicator still says work is under way: the bar rests part-filled and the arc stays put. */
+@media (prefers-reduced-motion: reduce) {
+  .ui-progress__bar,
+  .ui-progress--circular {
+    animation: none;
+  }
+}

@@ -1,0 +1,78 @@
+.ui-segmented {
+  display: inline-flex;
+}
+
+.ui-segmented__option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--md-sys-spacing-2);
+  box-sizing: border-box;
+  height: 2.5rem;
+  padding: 0 var(--md-sys-spacing-3);
+  border: 1px solid var(--md-sys-color-outline);
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+  cursor: pointer;
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line-height);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+}
+
+.ui-segmented__option + .ui-segmented__option {
+  margin-inline-start: -1px;
+}
+
+.ui-segmented__option:first-child {
+  border-start-start-radius: var(--md-sys-shape-corner-full);
+  border-end-start-radius: var(--md-sys-shape-corner-full);
+}
+
+.ui-segmented__option:last-child {
+  border-start-end-radius: var(--md-sys-shape-corner-full);
+  border-end-end-radius: var(--md-sys-shape-corner-full);
+}
+
+.ui-segmented__option[aria-pressed='true'] {
+  background-color: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.ui-segmented__option::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 0;
+  width: 100%;
+  height: max(100%, 3rem);
+  transform: translateY(-50%);
+}
+
+@media (max-width: 599.98px) {
+  .ui-segmented--fill {
+    display: flex;
+    inline-size: 100%;
+  }
+
+  .ui-segmented--fill .ui-segmented__option {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .ui-segmented--fill .ui-segmented__label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.ui-segmented--icon-only .ui-segmented__option {
+  flex: none;
+  /* Three 48dp-wide segments overlapping by the 1px borders make a 144dp control: 3 × (3rem + 2px / 3) − 2px. */
+  width: calc(3rem + 2px / 3);
+  padding: 0;
+}
