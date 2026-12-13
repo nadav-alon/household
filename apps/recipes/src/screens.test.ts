@@ -332,20 +332,6 @@ describe('Recipe view app bar title', () => {
   })
 })
 
-describe('Stacked row trailing slot', () => {
-  // Pins the household-ui contract this repo relies on when it passes `stackTrailing`: the stacking rule applies
-  // below 600px only.
-  const listRowCss = readFileSync('../../ui/src/ui/ListRow.css', 'utf8')
-  const stackRule = /\.ui-list-row--stack-trailing\s*\{[^}]*flex-wrap:\s*wrap/
-
-  it('keeps household-ui\'s stack-trailing rule inside the below-600px media query', () => {
-    const block = /@media \(max-width: 599\.98px\)\s*\{([\s\S]*?\n\})/.exec(listRowCss)?.[1] ?? ''
-    expect(block).toMatch(stackRule)
-    expect(block).toMatch(/\.ui-list-row--stack-trailing \.ui-list-row__text\s*\{[^}]*flex-basis:\s*100%/)
-    expect(listRowCss.replace(block, '')).not.toMatch(stackRule)
-  })
-})
-
 describe('stacked alert banners', () => {
   const rule = /((?:\.[\w-]+(?: [+>] \.[\w-]+)*,\s*)*\.ui-alert-banner \+ \.ui-alert-banner(?:,\s*[^{}]+?)?)\s*\{([^}]*)\}/.exec(css)
   const selectors = (rule?.[1] ?? '').split(',').map((selector) => selector.trim())

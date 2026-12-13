@@ -707,7 +707,7 @@ describe('RecipeView Add to Catalogue', () => {
 })
 
 describe('RecipeView Catalogue hand-off row layout', () => {
-  it('stacks the flag and hand-off under the text of an Unlinked Ingredient, and no other row', () => {
+  it('keeps the flag and hand-off in the trailing slot of an Unlinked Ingredient, as on every other row', () => {
     render(
       <RecipeView
         recipeId={rid}
@@ -717,9 +717,7 @@ describe('RecipeView Catalogue hand-off row layout', () => {
         {...defaults}
       />,
     )
-    expect(line('Salt').closest('li')).toHaveClass('ui-list-row--stack-trailing')
-    expect(line('Flour').closest('li')).not.toHaveClass('ui-list-row--stack-trailing')
-    expect(line('Pepper').closest('li')).not.toHaveClass('ui-list-row--stack-trailing')
+    for (const name of ['Flour', 'Salt', 'Pepper']) expect(line(name).closest('li')).not.toHaveClass('ui-list-row--stack-trailing')
   })
 })
 

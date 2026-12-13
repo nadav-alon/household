@@ -135,7 +135,6 @@ function IngredientLine({
       headline={ingredientLabel(ingredient, items)}
       supporting={detail || undefined}
       muted={status.kind === 'missing'}
-      stackTrailing={offersHandOff}
       trailing={
         flagged !== null || action !== undefined ? (
           <div class="trailing-cluster">
