@@ -43,12 +43,13 @@ export function PlatformGuard({ db }: { db: Firestore }) {
 
   if (check === null || check === 'ok') return null
   if (check === 'failed') {
-    return <AlertBanner message="Couldn't check your platform version. Check your connection and reload." />
+    return <AlertBanner edge message="Couldn't check your platform version. Check your connection and reload." />
   }
   if (dismissed) return null
   if (check === 'appOutdated') {
     return (
       <AlertBanner
+        edge
         onDismiss={() => setDismissed(true)}
         message="This app is out of date for your Household's data setup. Reload to get the latest version."
         action={{ label: 'Reload', onAction: reloadToUpdate }}
@@ -57,6 +58,7 @@ export function PlatformGuard({ db }: { db: Firestore }) {
   }
   return (
     <AlertBanner
+      edge
       onDismiss={() => setDismissed(true)}
       message="This Household's data setup is out of date. Some things may not work until it is updated."
       action={{ label: 'Setup guide', onAction: () => window.open(HOUSEHOLD_SETUP_DOC_URL, '_blank', 'noopener,noreferrer') }}
