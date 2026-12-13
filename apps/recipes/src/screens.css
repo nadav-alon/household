@@ -249,10 +249,10 @@ main.screen.sign-in {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
-  font-size: var(--md-sys-typescale-title-medium-size);
-  font-weight: var(--md-sys-typescale-title-medium-weight);
-  line-height: var(--md-sys-typescale-title-medium-line-height);
-  letter-spacing: var(--md-sys-typescale-title-medium-tracking);
+  font-size: var(--md-sys-typescale-title-small-size);
+  font-weight: var(--md-sys-typescale-title-small-weight);
+  line-height: var(--md-sys-typescale-title-small-line-height);
+  letter-spacing: var(--md-sys-typescale-title-small-tracking);
 }
 
 /* A row's Move and Remove icon buttons keep their 48px targets and sit apart so a tap lands on one of them. */
