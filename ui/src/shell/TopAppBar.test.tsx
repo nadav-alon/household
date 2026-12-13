@@ -87,7 +87,7 @@ describe('TopAppBar padding', () => {
     expect(read('src/ui/tokens.css')).toContain('--shell-top-bar-padding-start-with-navigation: var(--md-sys-spacing-1);')
   })
 
-  it('ends 16dp from the end edge below 840px, and the actions slot 4dp from it when the slot has content', () => {
+  it('ends 16dp from the end edge below 840px, and an icon or text actions slot 4dp from it when the slot has content', () => {
     const base = outsideMediaBlock(css, '(min-width: 840px)')
     expect(base).toMatch(/\.shell-top-bar\s*{[^}]*--shell-top-bar-padding-end:\s*var\(--md-sys-spacing-4\)/)
     expect(base).toMatch(/__actions:not\(:empty\)\)\s*{[^}]*--shell-top-bar-padding-end:\s*var\(--md-sys-spacing-1\)/)
@@ -106,7 +106,7 @@ describe('TopAppBar margins in the expanded window class', () => {
     )
   })
 
-  it('ends 24dp from the end edge from 840px, the actions slot 12dp in', () => {
+  it('ends 24dp from the end edge from 840px, an icon or text actions slot 12dp in', () => {
     const block = mediaBlock(css, expanded)
     expect(block).toMatch(/\.shell-top-bar\s*{[^}]*--shell-top-bar-padding-end:\s*var\(--md-sys-spacing-6\)/)
     expect(block).toMatch(/__actions:not\(:empty\)\)\s*{[^}]*--shell-top-bar-padding-end:\s*var\(--md-sys-spacing-3\)/)

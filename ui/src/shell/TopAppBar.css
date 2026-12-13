@@ -69,7 +69,7 @@
   transform: scaleX(-1);
 }
 
-/* The end margin follows the start one in the expanded window class; an actions slot with content sits 12dp in so its icon is on the 24dp margin. */
+/* The end margin follows the start one in the expanded window class; an actions slot whose last action is an icon or text button sits 12dp in so its icon is on the 24dp margin (a filled or tonal last action takes the full margin, below). */
 @media (min-width: 840px) {
   .shell-top-bar {
     --shell-top-bar-padding-end: var(--md-sys-spacing-6);
