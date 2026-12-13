@@ -8,6 +8,36 @@ const rulesStarting = (selector: string) => [...css.matchAll(new RegExp(`${selec
 const rule = (selector: string) => new RegExp(`${selector}\\s*\\{[^}]*\\}`).exec(css)?.[0] ?? ''
 
 describe('screen layout', () => {
+  it("pads the column inline with the kit's --shell-column-padding", () => {
+    expect(rule('\\.screen')).toMatch(/padding-inline:\s*var\(--shell-column-padding\)/)
+    expect(rule('\\.recipe-messages')).toMatch(/padding:\s*0 var\(--shell-column-padding\)/)
+  })
+
+  // The kit's tokens at a width: the base declarations, then (from 840px) the expanded overrides, the last declaration winning.
+  const kitTokens = readFileSync('../../ui/src/ui/tokens.css', 'utf8')
+  const expandedAt = kitTokens.indexOf('@media (min-width: 840px)')
+  const resolve = (expression: string, tokens: string): number => {
+    let text = expression
+    for (let i = 0; i < 20 && text.includes('var('); i++) {
+      text = text.replace(/var\((--[\w-]+)\)/g, (_, name: string) => {
+        const match = [...tokens.matchAll(new RegExp(`${name}:\\s*([^;]+);`, 'g'))].at(-1)
+        if (!match) throw new Error(`no token ${name}`)
+        return match[1].replace(/\s+/g, ' ')
+      })
+    }
+    const numeric = text.replace(/(-?[\d.]+)rem/g, (_, n: string) => `(${Number(n) * 16})`).replace(/([\d.]+)px/g, '$1')
+    return Function(`const calc = (x) => x; return (${numeric})`)() as number
+  }
+
+  it.each([
+    ['below 840px', kitTokens.slice(0, expandedAt), 16],
+    ['from 840px', kitTokens, 24],
+  ])('puts the content on the bar title %s: the column start plus the column padding is the title start', (_width, tokens, padding) => {
+    expect(expandedAt).toBeGreaterThan(0)
+    expect(resolve('var(--shell-column-padding)', tokens)).toBe(padding)
+    expect(resolve('var(--shell-column-start) + var(--shell-column-padding)', tokens)).toBe(resolve('var(--shell-title-start)', tokens))
+  })
+
   it('styles no bare main, article or form, which would fight household-ui\'s CentredCard', () => {
     expect(css).not.toMatch(/^(main|article|form)\s*[,{]/m)
   })

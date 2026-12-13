@@ -8,7 +8,8 @@
   max-width: var(--shell-content-width);
   min-width: 0;
   margin: 0 auto;
-  padding: var(--md-sys-spacing-4);
+  padding-block: var(--md-sys-spacing-4);
+  padding-inline: var(--shell-column-padding);
   overflow-wrap: anywhere;
 }
 
@@ -18,11 +19,11 @@
   width: 100%;
   max-width: var(--shell-content-width);
   margin: 0 auto;
-  padding: 0 var(--md-sys-spacing-4);
+  padding: 0 var(--shell-column-padding);
   overflow-wrap: anywhere;
 }
 
-/* From 600px the column starts where the top app bar's title does (household-ui's --shell-column-start, 16dp before the title so the
+/* From 600px the column starts where the top app bar's title does (household-ui's --shell-column-start, one column padding before the title so the
    column's own padding puts the content on it) instead of centring under a full-width bar. It may not outgrow the room right of its start. */
 @media (min-width: 600px) {
   .screen,
