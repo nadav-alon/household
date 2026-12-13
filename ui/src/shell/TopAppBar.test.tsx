@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { act, fireEvent, render, screen, within } from '@testing-library/preact'
 import { TopAppBar, TopAppBarActions, TopAppBarBack, TopAppBarNavigation } from './TopAppBar.tsx'
-import { declaration, mediaBlock, outsideMediaBlock, read, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
+import { declaration, escape, mediaBlock, outsideMediaBlock, read, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 
 const css = 'src/shell/TopAppBar.css'
 
@@ -110,6 +110,19 @@ describe('TopAppBar margins in the expanded window class', () => {
     const block = mediaBlock(css, expanded)
     expect(block).toMatch(/\.shell-top-bar\s*{[^}]*--shell-top-bar-padding-end:\s*var\(--md-sys-spacing-6\)/)
     expect(block).toMatch(/__actions:not\(:empty\)\)\s*{[^}]*--shell-top-bar-padding-end:\s*var\(--md-sys-spacing-3\)/)
+  })
+})
+
+describe('TopAppBar with a contained last action', () => {
+  const contained = escape('.shell-top-bar:has(.shell-top-bar__actions > :last-child:is(.ui-button--filled, .ui-button--tonal))')
+
+  it('gives a filled or tonal last action the full window margin: 16dp, 24dp from 840px', () => {
+    expect(outsideMediaBlock(css, '(min-width: 840px)')).toMatch(
+      new RegExp(`${contained}\\s*{[^}]*--shell-top-bar-padding-end:\\s*var\\(--md-sys-spacing-4\\)`),
+    )
+    expect(mediaBlock(css, '(min-width: 840px)')).toMatch(
+      new RegExp(`${contained}\\s*{[^}]*--shell-top-bar-padding-end:\\s*var\\(--md-sys-spacing-6\\)`),
+    )
   })
 })
 
