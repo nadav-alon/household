@@ -65,12 +65,17 @@ describe('screen column on desktop', () => {
     expect(wide, 'no 600px media block with a `.screen, .recipe-messages` rule found').not.toBe('')
   })
 
-  it('starts at the bar title from 600px, for the screen and the messages above the editor alike', () => {
-    expect(wide).toMatch(/margin-inline:\s*var\(--shell-column-start\)\s+auto/)
+  it('starts at the same place on every screen, for the screen and the messages above the editor alike', () => {
+    expect(wide).toMatch(/margin-inline:\s*var\(--screen-column-start\)\s+auto/)
+  })
+
+  it('starts where the title sits after a Back button, not where a bar without one puts its title', () => {
+    expect(wide).toMatch(/--screen-column-start:[^;]*--shell-top-bar-navigation-width/)
+    expect(wide).not.toMatch(/--shell-column-start/)
   })
 
   it('never outgrows the room right of its start', () => {
-    expect(wide).toMatch(/width:\s*calc\(100%\s*-\s*var\(--shell-column-start\)\)/)
+    expect(wide).toMatch(/width:\s*calc\(100%\s*-\s*var\(--screen-column-start\)\)/)
   })
 })
 

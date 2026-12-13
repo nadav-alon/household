@@ -23,13 +23,24 @@
   overflow-wrap: anywhere;
 }
 
+<<<<<<< HEAD
 /* From 600px the column starts where the top app bar's title does (household-ui's --shell-column-start, one column padding before the title so the
    column's own padding puts the content on it) instead of centring under a full-width bar. It may not outgrow the room right of its start. */
+=======
+/* From 600px the column starts where the top app bar's title sits once the bar has a Back button (16dp before it, so the column's own padding
+   puts the content on it), instead of centring under a full-width bar. Home's bar has no Back button, so household-ui's --shell-column-start
+   would put Home 44px left of the Recipe view; every screen shares this one start so the content does not shift sideways between them.
+   The column may not outgrow the room right of its start. */
+>>>>>>> c6c97861 (Start every screen's desktop column at the same place, after a Back button's title offset)
 @media (min-width: 600px) {
   .screen,
   .recipe-messages {
-    width: calc(100% - var(--shell-column-start));
-    margin-inline: var(--shell-column-start) auto;
+    --screen-column-start: calc(
+      var(--shell-rail-width) + var(--shell-top-bar-padding-start-with-navigation) + var(--shell-top-bar-navigation-width) +
+        var(--md-sys-spacing-2) - var(--shell-column-padding)
+    );
+    width: calc(100% - var(--screen-column-start));
+    margin-inline: var(--screen-column-start) auto;
   }
 }
 
