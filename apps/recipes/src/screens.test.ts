@@ -273,6 +273,11 @@ describe('floating button and snackbar placement', () => {
 })
 
 describe('sign-in screen', () => {
+  it('spans the window with auto inline margins', () => {
+    expect(rule('main\\.screen\\.sign-in')).toMatch(/width:\s*100%/)
+    expect(rule('main\\.screen\\.sign-in')).toMatch(/margin-inline:\s*auto/)
+  })
+
   // The kit half is pinned by the ui-button class checks in src/gate/AuthGate.test.tsx; this test only checks no local min-height remains.
   it('centres its content and leaves the sign-in button\'s 48px target to the kit', () => {
     expect(rule('main\\.screen\\.sign-in')).toMatch(/align-items:\s*center/)
@@ -402,6 +407,12 @@ describe('floating button on desktop', () => {
 })
 
 describe('loading screen', () => {
+  it('spans the window with auto inline margins, declared after the 600px .screen rule so that rule cannot override them', () => {
+    expect(rule('\\.screen--loading')).toMatch(/width:\s*100%/)
+    expect(rule('\\.screen--loading')).toMatch(/margin-inline:\s*auto/)
+    expect(css.indexOf('.screen--loading {')).toBeGreaterThan(css.indexOf('@media (min-width: 600px)'))
+  })
+
   it('centres its content in the viewport less the TopAppBar, from the kit\'s height token', () => {
     expect(rule('\\.screen--loading')).toMatch(/align-content:\s*center/)
     expect(rule('\\.screen--loading')).toMatch(/min-height:\s*calc\(100dvh - var\(--shell-top-bar-height\)\)/)
