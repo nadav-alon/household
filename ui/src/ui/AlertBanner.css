@@ -5,6 +5,8 @@
   /* The icon's size and the gap after it are named once: the phone layout sizes the message's row from them. */
   --ui-alert-banner-icon-size: 1.5rem;
   --ui-alert-banner-gap: var(--md-sys-spacing-2);
+  /* The dismiss button's width, which IconButton sets to 3rem: the phone layout reserves it on the message's row. */
+  --ui-alert-banner-dismiss-size: 3rem;
   gap: var(--ui-alert-banner-gap);
   padding: var(--md-sys-spacing-2);
   padding-inline: var(--shell-column-padding);
@@ -58,9 +60,9 @@
     flex-basis: calc(100% - var(--ui-alert-banner-icon-size) - var(--ui-alert-banner-gap));
   }
 
-  /* The dismiss button (3rem) stays beside the message, so its room and gap leave the message's row. */
+  /* The dismiss button stays beside the message, so its room and gap leave the message's row. */
   .ui-alert-banner:has(.ui-button--text):has(.ui-icon-button) .ui-alert-banner__text {
-    flex-basis: calc(100% - var(--ui-alert-banner-icon-size) - 3rem - 2 * var(--ui-alert-banner-gap));
+    flex-basis: calc(100% - var(--ui-alert-banner-icon-size) - var(--ui-alert-banner-dismiss-size) - 2 * var(--ui-alert-banner-gap));
   }
 
   .ui-alert-banner:has(.ui-button--text) .ui-button--text {

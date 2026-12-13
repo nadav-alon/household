@@ -137,6 +137,7 @@ describe('AlertBanner icon', () => {
     expect(declaration(css, '.ui-alert-banner > svg', 'width')).toBe('var(--ui-alert-banner-icon-size)')
     expect(declaration(css, '.ui-alert-banner > svg', 'height')).toBe('var(--ui-alert-banner-icon-size)')
     expect(declaration(css, '.ui-alert-banner', 'gap')).toBe('var(--ui-alert-banner-gap)')
+    expect(declaration(css, '.ui-alert-banner', '--ui-alert-banner-dismiss-size')).toBe('3rem')
   })
 
   it('keeps the icon from shrinking', () => {
@@ -166,8 +167,8 @@ describe('AlertBanner compact layout', () => {
 
   it('keeps the dismiss button beside the message and the action on its own row below it', () => {
     const block = mediaBlock(css, compact)
-    expect(block).toMatch(/:has\(\.ui-icon-button\) \.ui-alert-banner__text\s*{[^}]*flex-basis:\s*calc\(100% - var\(--ui-alert-banner-icon-size\) - 3rem - 2 \* var\(--ui-alert-banner-gap\)\)/)
-    expect(block).toMatch(/\.ui-button--text\s*{[^}]*order:\s*1/)
+    expect(block).toMatch(/:has\(\.ui-icon-button\) \.ui-alert-banner__text\s*{[^}]*flex-basis:\s*calc\(100% - var\(--ui-alert-banner-icon-size\) - var\(--ui-alert-banner-dismiss-size\) - 2 \* var\(--ui-alert-banner-gap\)\)/)
+    expect(block).toMatch(/\.ui-alert-banner:has\(\.ui-button--text\) \.ui-button--text\s*{[^}]*order:\s*1/)
   })
 
   it('leaves the wide layout on one row', () => {
