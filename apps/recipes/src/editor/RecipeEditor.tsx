@@ -114,6 +114,15 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
     if (!entry) form.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus()
   }, [])
   const [addedKey, setAddedKey] = useState<number | null>(null)
+  // Ingredients are summarised on one row until tapped open; a new one starts open.
+  const [openKeys, setOpenKeys] = useState<ReadonlySet<number>>(new Set())
+  const setOpen = (key: number, open: boolean) =>
+    setOpenKeys((keys) => {
+      const next = new Set(keys)
+      if (open) next.add(key)
+      else next.delete(key)
+      return next
+    })
   useEffect(() => {
     if (addedKey !== null) form.current?.querySelector<HTMLElement>(`[data-row-key="${addedKey}"]`)?.focus()
   }, [addedKey])
@@ -227,6 +236,8 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
               <IngredientRow
                 key={ingredient.key}
                 ingredient={ingredient}
+                open={openKeys.has(ingredient.key) || INGREDIENT_FIELDS.some((field) => errorOf(fieldId.ingredient(ingredient, field)) !== undefined)}
+                onToggle={(open) => setOpen(ingredient.key, open)}
                 fieldProps={fieldProps}
                 items={items}
                 position={i + 1}
@@ -244,6 +255,7 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
               onClick={() => {
                 const ingredient = emptyIngredient()
                 change({ ingredients: [...draft.ingredients, ingredient] })
+                setOpen(ingredient.key, true)
                 setAddedKey(ingredient.key)
               }}
             >
@@ -284,8 +296,13 @@ interface FieldProps {
   readonly error: string | undefined
 }
 
+const INGREDIENT_FIELDS = ['name', 'quantity'] as const
+
 interface IngredientRowProps {
   readonly ingredient: IngredientDraft
+  /** Whether the whole card is shown rather than its one-line summary. */
+  readonly open: boolean
+  readonly onToggle: (open: boolean) => void
   /** The id of a field, with the message of the problem it was refused for, if any. */
   readonly fieldProps: (id: string) => FieldProps
   /** Every Item the Catalogue has, or null until they have arrived. */
@@ -299,17 +316,33 @@ interface IngredientRowProps {
   readonly onRemove: () => void
 }
 
-function IngredientRow({ ingredient, fieldProps, items, position, last, handOff, onChange, onMove, onRemove }: IngredientRowProps) {
+function IngredientRow({ ingredient, open, onToggle, fieldProps, items, position, last, handOff, onChange, onMove, onRemove }: IngredientRowProps) {
   const row = `Ingredient ${position}`
   const handOffNoteId = useUniqueId()
   const link = linkStatus(ingredient.link, items)
   const assumed = ingredient.link.kind === 'assumed'
   const blank = ingredient.name.trim() === ''
   const toggleAssumed = (ticked: boolean) => onChange({ link: ticked ? ASSUMED : UNLINKED })
+  if (!open) {
+    const amount = [ingredient.quantity.trim(), ingredient.unit].filter((part) => part !== '').join(' ')
+    const status = ingredient.link.kind === 'linked' ? 'linked' : assumed ? 'assumed' : 'not linked'
+    return (
+      <div class="row-card" role="group" aria-label={row}>
+        <div class="row-card-header">
+          <button type="button" class="row-card-summary" aria-expanded="false" aria-label={`Edit ${row}`} onClick={() => onToggle(true)}>
+            {[blank ? row : ingredient.name, amount, status].filter((part) => part !== '').join(' · ')}
+          </button>
+          <RowControls label={row} first={position === 1} last={last} onMove={onMove} onRemove={onRemove} />
+        </div>
+      </div>
+    )
+  }
   return (
     <div class="row-card" role="group" aria-label={row}>
       <RowCardHeader label={row} first={position === 1} last={last} onMove={onMove} onRemove={onRemove}>
-        {blank ? row : ingredient.name}
+        <button type="button" class="row-card-summary" aria-expanded="true" aria-label={`Collapse ${row}`} onClick={() => onToggle(false)}>
+          {blank ? row : ingredient.name}
+        </button>
       </RowCardHeader>
       <TextField label="Name" aria-label={`${row} name`} data-row-key={ingredient.key}
         {...fieldProps(fieldId.ingredient(ingredient, 'name'))}
