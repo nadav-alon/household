@@ -48,8 +48,8 @@ const headerOf = (card: HTMLElement) => card.querySelector<HTMLElement>('.row-ca
 const openPicker = (row: string, action: 'Choose' | 'Change' = 'Choose') =>
   fireEvent.click(screen.getByRole('button', { name: `${action} Item for ${row}` }))
 /** Opens every Ingredient's summary row, as a person editing a saved Recipe taps the one they mean to change. */
-const expandIngredients = () => screen.queryAllByRole('button', { name: /^Edit Ingredient \d+$/ }).forEach((button) => fireEvent.click(button))
-const pickerRow = (name: string) => screen.getByRole('button', { name })
+const expandIngredients = () => screen.queryAllByRole('button', { expanded: false, name: / · / }).forEach((button) => fireEvent.click(button))
+const pickerRow = (name: string) => screen.getAllByRole('button', { name }).filter((button) => !button.hasAttribute('aria-expanded'))[0]
 /** The names of the Items the open picker lists, in order. */
 const listedItems = () =>
   within(screen.getByRole('dialog'))
@@ -389,7 +389,7 @@ describe('RecipeEditor linking an Ingredient to an Item', () => {
     expect(screen.getByRole('dialog', { name: 'Choose an Item for Milk' })).toBeInTheDocument()
     expect(search()).toHaveFocus()
     expect(search()).toHaveValue('Milk')
-    expect(screen.getAllByRole('button', { name: /^(Milk|Oat milk)$/ })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: /^(Milk|Oat milk)$/ }).filter((button) => !button.hasAttribute('aria-expanded'))).toHaveLength(2)
     fireEvent.input(search(), { target: { value: 'MILK' } })
     const dialog = within(screen.getByRole('dialog'))
     expect(listedItems()).toEqual(['Milk', 'Oat milk'])
@@ -1652,22 +1652,30 @@ describe('RecipeEditor collapsed Ingredients', () => {
 
   it('shows each saved Ingredient as one summary row, without its fields', () => {
     renderSaved()
-    expect(screen.getByRole('button', { name: 'Edit Ingredient 1' })).toHaveTextContent('Eggs · 4 piece · linked')
-    expect(screen.getByRole('button', { name: 'Edit Ingredient 2' })).toHaveTextContent('Water · assumed')
-    expect(screen.getByRole('button', { name: 'Edit Ingredient 3' })).toHaveTextContent('Salt · not linked')
+    expect(screen.getByRole('button', { name: 'Eggs · 4 piece · linked' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('button', { name: 'Water · assumed' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Salt · unlinked' })).toBeInTheDocument()
     expect(screen.queryByLabelText('Ingredient 1 name')).toBeNull()
     expect(screen.getByRole('button', { name: 'Move Ingredient 2 down' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Remove Ingredient 2' })).toBeInTheDocument()
   })
 
-  it('opens an Ingredient when its summary is tapped, and closes it again, keeping its edits', () => {
+  it('says a link to a deleted Item is broken, on the summary', () => {
+    const broken: RecipeEntry = { id: entry.id, recipe: { ...entry.recipe, ingredients: [{ name: 'Eggs', itemId: core.itemId('gone') }] } }
+    render(<RecipeEditor store={fakeRecipeStore([broken])} itemsPort={itemsPort()} entry={broken} />)
+    expect(screen.getByRole('button', { name: 'Eggs · link broken' })).toBeInTheDocument()
+  })
+
+  it('opens an Ingredient when its summary is tapped, and closes it again, keeping its edits and focus', () => {
     renderSaved()
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Ingredient 3' }))
-    expect(screen.getByRole('button', { name: 'Edit Ingredient 1' })).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(screen.getByRole('button', { name: 'Salt · unlinked' }))
+    expect(screen.getByRole('button', { name: 'Eggs · 4 piece · linked' })).toHaveAttribute('aria-expanded', 'false')
     fireEvent.input(field('Ingredient 3 name'), { target: { value: 'Sea salt' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Collapse Ingredient 3' }))
+    const toggle = screen.getByRole('button', { name: 'Sea salt' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(toggle)
     expect(screen.queryByLabelText('Ingredient 3 name')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Edit Ingredient 3' })).toHaveTextContent('Sea salt · not linked')
+    expect(screen.getByRole('button', { name: 'Sea salt · unlinked' })).toBe(toggle)
   })
 
   it('leaves a newly added Ingredient open, and the saved ones collapsed', () => {
@@ -1679,10 +1687,20 @@ describe('RecipeEditor collapsed Ingredients', () => {
 
   it('opens a collapsed Ingredient a refused Save has a problem with, and focuses its field', () => {
     renderSaved()
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Ingredient 3' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Salt · unlinked' }))
     fireEvent.input(field('Ingredient 3 quantity'), { target: { value: 'lots' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Collapse Ingredient 3' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Salt' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(field('Ingredient 3 quantity')).toHaveFocus()
+  })
+
+  it('keeps an Ingredient a refused Save opened open while its blocker is typed away', () => {
+    renderSaved()
+    fireEvent.click(screen.getByRole('button', { name: 'Eggs · 4 piece · linked' }))
+    fireEvent.input(field('Ingredient 1 name'), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Ingredient 1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.input(field('Ingredient 1 name'), { target: { value: 'S' } })
+    expect(field('Ingredient 1 name')).toBeInTheDocument()
   })
 })

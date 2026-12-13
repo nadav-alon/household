@@ -37,6 +37,7 @@ import {
   editedFields,
   emptyStep,
   fieldId,
+  INGREDIENT_PARTS,
   fieldProblems,
   linkedTo,
   UNLINKED,
@@ -148,6 +149,11 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
     if (found.length === 0) found.push(...schemaProblems(recipe).map((message) => ({ message })))
     setBlockers(found)
     if (found.length > 0) {
+      // Open every Ingredient a refusal is about, so its field is there to fix; later edits leave it as it is.
+      const refused = draft.ingredients.filter((ingredient) =>
+        INGREDIENT_PARTS.some((part) => found.some((problem) => problem.field === fieldId.ingredient(ingredient, part))),
+      )
+      if (refused.length > 0) setOpenKeys((keys) => new Set([...keys, ...refused.map((ingredient) => ingredient.key)]))
       setRefusals((n) => n + 1)
       return
     }
@@ -236,7 +242,7 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
               <IngredientRow
                 key={ingredient.key}
                 ingredient={ingredient}
-                open={openKeys.has(ingredient.key) || INGREDIENT_FIELDS.some((field) => errorOf(fieldId.ingredient(ingredient, field)) !== undefined)}
+                open={openKeys.has(ingredient.key)}
                 onToggle={(open) => setOpen(ingredient.key, open)}
                 fieldProps={fieldProps}
                 items={items}
@@ -296,8 +302,6 @@ interface FieldProps {
   readonly error: string | undefined
 }
 
-const INGREDIENT_FIELDS = ['name', 'quantity'] as const
-
 interface IngredientRowProps {
   readonly ingredient: IngredientDraft
   /** Whether the whole card is shown rather than its one-line summary. */
@@ -323,27 +327,18 @@ function IngredientRow({ ingredient, open, onToggle, fieldProps, items, position
   const assumed = ingredient.link.kind === 'assumed'
   const blank = ingredient.name.trim() === ''
   const toggleAssumed = (ticked: boolean) => onChange({ link: ticked ? ASSUMED : UNLINKED })
-  if (!open) {
-    const amount = [ingredient.quantity.trim(), ingredient.unit].filter((part) => part !== '').join(' ')
-    const status = ingredient.link.kind === 'linked' ? 'linked' : assumed ? 'assumed' : 'not linked'
-    return (
-      <div class="row-card" role="group" aria-label={row}>
-        <div class="row-card-header">
-          <button type="button" class="row-card-summary" aria-expanded="false" aria-label={`Edit ${row}`} onClick={() => onToggle(true)}>
-            {[blank ? row : ingredient.name, amount, status].filter((part) => part !== '').join(' · ')}
-          </button>
-          <RowControls label={row} first={position === 1} last={last} onMove={onMove} onRemove={onRemove} />
-        </div>
-      </div>
-    )
-  }
+  const amount = [ingredient.quantity.trim(), ingredient.unit].filter((part) => part !== '').join(' ')
+  const title = blank ? row : ingredient.name
+  const word = LINK_WORDS[link.kind === 'none' ? (assumed ? 'assumed' : 'unlinked') : link.kind]
   return (
     <div class="row-card" role="group" aria-label={row}>
       <RowCardHeader label={row} first={position === 1} last={last} onMove={onMove} onRemove={onRemove}>
-        <button type="button" class="row-card-summary" aria-expanded="true" aria-label={`Collapse ${row}`} onClick={() => onToggle(false)}>
-          {blank ? row : ingredient.name}
+        <button type="button" class="row-card-summary" aria-expanded={open} onClick={() => onToggle(!open)}>
+          {open ? title : [title, amount, word].filter((part) => part !== '').join(' · ')}
         </button>
       </RowCardHeader>
+      {open && (
+        <>
       <TextField label="Name" aria-label={`${row} name`} data-row-key={ingredient.key}
         {...fieldProps(fieldId.ingredient(ingredient, 'name'))}
         value={ingredient.name} onInput={(e) => onChange({ name: e.currentTarget.value })} />
@@ -425,9 +420,20 @@ function IngredientRow({ ingredient, open, onToggle, fieldProps, items, position
       {!assumed && (
         <ItemPicker label={row} name={ingredient.name.trim()} handOff={ingredient.link.kind === 'unlinked' ? handOff : undefined} linked={ingredient.link.kind === 'linked' ? ingredient.link.itemId : null} items={items ?? []} onPick={(item) => onChange({ ...(blank && { name: item.name }), link: linkedTo(item.id) })} />
       )}
+        </>
+      )}
     </div>
   )
 }
+
+/** The word a collapsed Ingredient's summary ends with for its link. */
+const LINK_WORDS = {
+  live: 'linked',
+  unchecked: 'linked',
+  'soft-deleted': 'link broken',
+  assumed: 'assumed',
+  unlinked: 'unlinked',
+} as const
 
 const SAVE_FIRST_NOTE = 'Save the Recipe first to add this to the Catalogue.'
 
