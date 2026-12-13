@@ -983,7 +983,9 @@ describe('RecipeEditor item picker without an Ingredient name', () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalled())
     expect(stored(store)[0].recipe.ingredients).toEqual([{ name: 'Oat milk', itemId: 'oat-milk' }])
   })
+})
 
+describe('RecipeEditor filling the Ingredient name from a picked Item', () => {
   it('leaves a name already typed alone', () => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
@@ -991,6 +993,28 @@ describe('RecipeEditor item picker without an Ingredient name', () => {
     openPicker('Ingredient 1')
     fireEvent.click(pickerRow('Oat milk'))
     expect(field('Ingredient 1 name')).toHaveValue('Milk')
+  })
+
+  it('treats a whitespace-only name as blank', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
+    fireEvent.input(field('Ingredient 1 name'), { target: { value: '   ' } })
+    openPicker('Ingredient 1')
+    fireEvent.click(pickerRow('Oat milk'))
+    expect(field('Ingredient 1 name')).toHaveValue('Oat milk')
+  })
+
+  it('clears the refusal to name the Ingredient and titles the card with the Item name', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    fireEvent.input(field('Title'), { target: { value: 'Porridge' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
+    fireEvent.input(field('Ingredient 1 quantity'), { target: { value: '2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(field('Ingredient 1 name')).toHaveAttribute('aria-invalid', 'true')
+    openPicker('Ingredient 1')
+    fireEvent.click(pickerRow('Oat milk'))
+    expect(field('Ingredient 1 name')).not.toHaveAttribute('aria-invalid')
+    expect(screen.getByRole('group', { name: 'Ingredient 1' }).querySelector('.row-card-title')).toHaveTextContent('Oat milk')
   })
 })
 

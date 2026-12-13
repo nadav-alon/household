@@ -304,11 +304,12 @@ function IngredientRow({ ingredient, fieldProps, items, position, last, handOff,
   const handOffNoteId = useUniqueId()
   const link = linkStatus(ingredient.link, items)
   const assumed = ingredient.link.kind === 'assumed'
+  const blank = ingredient.name.trim() === ''
   const toggleAssumed = (ticked: boolean) => onChange({ link: ticked ? ASSUMED : UNLINKED })
   return (
     <div class="row-card" role="group" aria-label={row}>
       <RowCardHeader label={row} first={position === 1} last={last} onMove={onMove} onRemove={onRemove}>
-        {ingredient.name.trim() === '' ? row : ingredient.name}
+        {blank ? row : ingredient.name}
       </RowCardHeader>
       <TextField label="Name" aria-label={`${row} name`} data-row-key={ingredient.key}
         {...fieldProps(fieldId.ingredient(ingredient, 'name'))}
@@ -389,7 +390,7 @@ function IngredientRow({ ingredient, fieldProps, items, position, last, handOff,
         </ul>
       )}
       {!assumed && (
-        <ItemPicker label={row} name={ingredient.name.trim()} handOff={ingredient.link.kind === 'unlinked' ? handOff : undefined} linked={ingredient.link.kind === 'linked' ? ingredient.link.itemId : null} items={items ?? []} onPick={(item) => onChange(ingredient.name.trim() === '' ? { name: item.name, link: linkedTo(item.id) } : { link: linkedTo(item.id) })} />
+        <ItemPicker label={row} name={ingredient.name.trim()} handOff={ingredient.link.kind === 'unlinked' ? handOff : undefined} linked={ingredient.link.kind === 'linked' ? ingredient.link.itemId : null} items={items ?? []} onPick={(item) => onChange({ ...(blank && { name: item.name }), link: linkedTo(item.id) })} />
       )}
     </div>
   )
