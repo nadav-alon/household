@@ -52,3 +52,17 @@ test('replaceRoutes leaves no extra history entry', async ({ page }) => {
   await page.goBack()
   await expect(page).toHaveURL('about:blank')
 })
+
+test('a one-line step field in the editor is as tall as a single-line field', async ({ page }) => {
+  await openSignedIn(page, '#/recipes/egg-fried-rice/edit')
+  const title = page.getByLabel('Title')
+  await expect(title).toBeVisible()
+  const heightOf = (box: { height: number } | null) => Math.round(box?.height ?? 0)
+  const single = heightOf(await title.boundingBox())
+  expect(single).toBe(56)
+
+  // field-sizing sizes a textarea to its text, so a step cut down to one line is the one-line case.
+  const step = page.locator('.step-row textarea').first()
+  await step.fill('Stir')
+  expect(heightOf(await step.boundingBox())).toBe(single)
+})
