@@ -185,7 +185,7 @@ textarea {
   text-decoration: none;
 }
 
-/* The signed-out screen: the app's line and its one action, centred in the window, not in the start-aligned column the other screens use. */
+/* The signed-out screen: the app's line and its one action, centred in the window. */
 main.screen.sign-in {
   width: 100%;
   margin-inline: auto;
@@ -324,7 +324,7 @@ main.screen.sign-in {
   min-block-size: 3rem;
 }
 
-/* A screen waiting for its data: the progress indicator and its label, centred in the viewport under the app bar, centred in the window, not in the start-aligned column the other screens use. */
+/* A screen waiting for its data: the progress indicator and its label, centred in the window under the app bar, not in the start-aligned column the other screens use. */
 .screen--loading {
   width: 100%;
   margin-inline: auto;
