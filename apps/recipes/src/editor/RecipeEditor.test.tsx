@@ -994,12 +994,31 @@ describe('RecipeEditor item picker with no match', () => {
     render(<RecipeEditor store={fakeRecipeStore([entry])} itemsPort={itemsPort()} entry={entry} />)
     openPicker('Ingredient 1')
     fireEvent.input(search(), { target: { value: 'zzz' } })
-    expect(screen.getByText(/No Items match/)).toBeInTheDocument()
-    expect(screen.getByText(/No Items match/)).toHaveTextContent('No Items match "zzz".')
-    expect(screen.getByText('All Items:')).toBeInTheDocument()
+    const message = screen.getByText(/No Items match/)
+    expect(message).toHaveTextContent('No Items match "zzz".')
+    const caption = screen.getByText('All Items:')
     expect(listedItems()).toEqual(['Milk', 'Oat milk', 'Flour', 'Beef'])
     const list = within(screen.getByRole('dialog')).getByText('Flour').closest('ul')!
-    expect(screen.getByText(/No Items match/).compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(message.compareDocumentPosition(caption) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(caption.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('captions the list "Other Items:" when the Ingredient is already linked', () => {
+    const linked = entryOf('beef')
+    render(<RecipeEditor store={fakeRecipeStore([linked])} itemsPort={itemsPort()} entry={linked} />)
+    openPicker('Ingredient 1', 'Change')
+    fireEvent.input(search(), { target: { value: 'zzz' } })
+    expect(screen.getByText('Other Items:')).toBeInTheDocument()
+    expect(screen.queryByText('All Items:')).toBeNull()
+  })
+
+  it('does not caption an empty list', () => {
+    render(<RecipeEditor store={fakeRecipeStore([entry])} itemsPort={itemsPort([])} entry={entry} />)
+    openPicker('Ingredient 1')
+    fireEvent.input(search(), { target: { value: 'zzz' } })
+    expect(screen.getByText(/No Items match/)).toBeInTheDocument()
+    expect(screen.queryByText('All Items:')).toBeNull()
+    expect(screen.queryByText('Other Items:')).toBeNull()
   })
 
   it('captions the fallback list only while nothing matches', () => {
