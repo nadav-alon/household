@@ -409,3 +409,8 @@ main.screen.sign-in {
   margin: 0;
   color: var(--md-sys-color-on-surface-variant);
 }
+
+/* An Ingredient's state action is a button in the row's trailing cluster; it is 48px tall rather than the kit's 40px so a tap on consecutive rows lands on the one it aimed at. */
+.trailing-cluster > button.ui-button {
+  min-height: 48px;
+}
