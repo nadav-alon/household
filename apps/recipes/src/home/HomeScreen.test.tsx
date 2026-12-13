@@ -221,13 +221,15 @@ describe('HomeScreen', () => {
     expect(location.hash).toBe('#/recipes/3')
   })
 
-  it('ends every Recipe row in a decorative chevron, in each section', () => {
+  it('ends every Recipe row in a decorative 24dp chevron, in each section', () => {
     render(<HomeScreen recipeStore={store()} itemsPort={itemsPort()} />)
     const rows = screen.getAllByRole('listitem')
     expect(rows).toHaveLength(3)
     for (const row of rows) {
-      const chevron = within(row).getByTestId('recipe-row-chevron')
+      const chevron = row.querySelector('.trailing-cluster > svg')
       expect(chevron).toHaveAttribute('aria-hidden', 'true')
+      expect(chevron).toHaveAttribute('width', '1.5rem')
+      expect(chevron).toHaveAttribute('height', '1.5rem')
     }
   })
 

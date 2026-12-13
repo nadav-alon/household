@@ -9,6 +9,7 @@ import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
 import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { Fab } from 'household-ui/ui/Fab.tsx'
+import { Icon } from 'household-ui/ui/Icon.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { SearchBar } from 'household-ui/ui/SearchBar.tsx'
@@ -121,7 +122,7 @@ function Section({ title, list, empty, missingItems }: SectionProps) {
               trailing={
                 <span class="trailing-cluster">
                   {isWanted(entry.recipe) && <span class="pill wanted-tag">Want to make</span>}
-                  <ChevronRight class="row-chevron" aria-hidden="true" data-testid="recipe-row-chevron" />
+                  <Icon symbol={ChevronRight} size="1.5rem" />
                 </span>
               }
               href={href}

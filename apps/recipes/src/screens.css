@@ -284,13 +284,6 @@ main.screen.sign-in {
   gap: var(--md-sys-spacing-2);
 }
 
-/* A row's trailing chevron is a 24dp icon (Material 3 lists), not the kit's 1em default. */
-.trailing-cluster > .row-chevron {
-  width: 1.5rem;
-  height: 1.5rem;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
 /* The one pill shape: an Ingredient flag on the Recipe view and the Wanted tag on Home share it. */
 .pill {
   display: inline-block;
