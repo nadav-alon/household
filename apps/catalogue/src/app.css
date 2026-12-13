@@ -9,7 +9,7 @@
   box-sizing: border-box;
   max-width: var(--shell-content-width);
   margin: 0 auto;
-  padding: 0 var(--md-sys-spacing-4);
+  padding: 0 var(--shell-column-padding);
 }
 
 @media (min-width: 600px) {
@@ -29,12 +29,8 @@
   margin-block-start: var(--md-sys-spacing-2);
 }
 
-/* The expanded window class uses 24dp margins: the column's inline padding grows from 16dp, and the top app bar's inset follows it so the bar's content stays inside the column's content edges. The inset is the kit's `--shell-top-bar-column-inset` (set in its TopAppBar.css, not a documented API) with its `(100% - width) / 2` arithmetic repeated here; a kit change to either needs this override revisited. */
+/* The expanded window class uses 24dp margins: the column's inline padding is the kit's `--shell-column-padding`, which grows from 16dp there (the FAB reads the same token to meet the column's end edge), and the top app bar's inset follows it so the bar's content stays inside the column's content edges. The inset is the kit's `--shell-top-bar-column-inset` (set in its TopAppBar.css, not a documented API) with its `(100% - width) / 2` arithmetic repeated here; a kit change to either needs this override revisited. */
 @media (min-width: 840px) {
-  .app-content main {
-    padding-inline: var(--md-sys-spacing-6);
-  }
-
   .shell-top-bar[data-content-width] {
     --shell-top-bar-column-inset: calc((100% - var(--shell-content-width)) / 2 + var(--md-sys-spacing-6));
   }
