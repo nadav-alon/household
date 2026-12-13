@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { doc, getDoc, type Firestore } from 'firebase/firestore'
 import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
 import { core } from 'data-platform'
+import { reloadToUpdate } from 'household-ui/ui/updates.ts'
 
 /** The platform's own setup guide, deployed and versioned with it. */
 export const HOUSEHOLD_SETUP_DOC_URL =
@@ -49,7 +50,8 @@ export function PlatformGuard({ db }: { db: Firestore }) {
     return (
       <AlertBanner
         onDismiss={() => setDismissed(true)}
-        message="This app is out of date for your Household's data setup. Update the app to keep using it safely."
+        message="This app is out of date for your Household's data setup. Reload to get the latest version."
+        action={{ label: 'Reload', onAction: reloadToUpdate }}
       />
     )
   }
