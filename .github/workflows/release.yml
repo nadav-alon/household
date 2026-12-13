@@ -149,5 +149,10 @@ jobs:
             echo "::error::FIREBASE_PROJECT_ID is set but the FIREBASE_SERVICE_ACCOUNT repo secret is not; deploy needs it to write meta/platform (docs/household-setup.md)." >&2
             exit 1
           fi
+          # Owner-only key file, removed when the step ends; the variable itself is dropped so
+          # the deploy's process tree sees only the file's path.
+          umask 077
+          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
           echo "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          unset FIREBASE_SERVICE_ACCOUNT
           npm run deploy -- --project "$PROJECT_ID"
