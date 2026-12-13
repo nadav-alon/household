@@ -86,7 +86,7 @@ export function AuthGate({ client, children }: AuthGateProps) {
 
     case 'checking':
       return (
-        <LoadingScreen title="Recipes" label={CHECKING_LABEL} showLabel />
+        <LoadingScreen title="Recipes" label={CHECKING_LABEL} />
       )
 
     case 'signed-out':
