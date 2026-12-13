@@ -74,6 +74,22 @@ describe('screen column on desktop', () => {
   })
 })
 
+describe('Cook button on the Recipe view', () => {
+  const block = /@media \(min-width: 600px\)\s*\{\s*\.recipe-view > \.ui-button--filled\s*\{[^}]*\}/.exec(css)?.[0] ?? ''
+
+  it('hugs its label at the start of the column from 600px', () => {
+    expect(block).toMatch(/align-self:\s*flex-start/)
+  })
+
+  it('stays full width below 600px', () => {
+    const outsideMedia = css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')
+    const hugging = [...outsideMedia.matchAll(/([^{}]*)\{([^}]*)\}/g)].filter(
+      ([, selector, body]) => /align-self/.test(body ?? '') && (selector ?? '').split(',').some((part) => /\.recipe-view\s*>/.test(part) || /^\s*\.ui-button[\w-]*\s*$/.test(part)),
+    )
+    expect(hugging.map(([, selector]) => selector?.trim()), 'a rule outside a media block sets align-self on a .recipe-view child or on every .ui-button').toEqual([])
+  })
+})
+
 describe('pre-Household cards', () => {
   it('wrap long text so a 360px screen does not scroll sideways', () => {
     expect(rule('\\.ui-centred-card')).toMatch(/overflow-wrap:\s*anywhere/)
