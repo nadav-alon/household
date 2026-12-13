@@ -447,8 +447,9 @@ interface ItemPickerProps {
 /**
  * A dialog that searches the live Items by name, showing each one's State, and offers each match to link to; it opens
  * with the search filled in with the Ingredient's name (an empty search lists every pickable Item) and closes once an
- * Item is picked. When a query matches nothing it says so above the full list and offers the Catalogue hand-off, or says
- * to save the Recipe first.
+ * Item is picked. When a query matches nothing it says so, naming the query, and captions the full list below as a
+ * fallback ("All Items:", or "Other Items:" when one is already linked); it offers the Catalogue hand-off, or says to
+ * save the Recipe first.
  */
 function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerProps) {
   const [open, setOpen] = useState(false)
@@ -461,7 +462,8 @@ function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerP
   const needle = query.trim().toLowerCase()
   const pickable = items.filter((item) => !item.deleted && item.id !== linked)
   const matches = pickable.filter((item) => item.name.toLowerCase().includes(needle))
-  // With nothing matching, the full list stays under the message so the picker is never a dead end.
+  const noMatch = needle !== '' && matches.length === 0
+  // With nothing matching, the full list stays under the message, captioned as a fallback, so the picker is never a dead end.
   const listed = matches.length === 0 ? pickable : matches
   const close = () => {
     setOpen(false)
@@ -488,13 +490,14 @@ function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerP
             if (e.key === 'Enter') e.preventDefault()
           }}
         />
-        {needle !== '' && matches.length === 0 && (
+        {noMatch && (
           <p>
-            No Items match.{' '}
+            No Items match "{query.trim()}".{' '}
             {handOff?.kind === 'save-first' && SAVE_FIRST_NOTE}
             {handOff?.kind === 'link' && <CatalogueHandOff href={handOff.href}>Add {name} to the Catalogue</CatalogueHandOff>}
           </p>
         )}
+        {noMatch && listed.length > 0 && <p>{linked === null ? 'All Items:' : 'Other Items:'}</p>}
         <ul>
           {listed.map((item) => (
             <ListRow
