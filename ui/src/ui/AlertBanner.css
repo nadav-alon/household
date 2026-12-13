@@ -44,3 +44,18 @@
     padding-inline: var(--md-sys-spacing-6);
   }
 }
+
+/* On the phone a text action drops under the message, end-aligned, so the message keeps the full measure beside the icon; the dismiss button follows it on that row. */
+@media (max-width: 599.98px) {
+  .ui-alert-banner:has(.ui-button--text) {
+    flex-wrap: wrap;
+  }
+
+  .ui-alert-banner:has(.ui-button--text) .ui-alert-banner__text {
+    flex-basis: calc(100% - 1.5rem - var(--md-sys-spacing-2));
+  }
+
+  .ui-alert-banner:has(.ui-button--text) .ui-button--text {
+    margin-inline-start: auto;
+  }
+}

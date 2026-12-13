@@ -136,3 +136,19 @@ describe('AlertBanner window margin', () => {
     expect(mediaBlock(css, '(min-width: 840px)')).toMatch(/\.ui-alert-banner\s*{[^}]*padding-inline:\s*var\(--md-sys-spacing-6\)/)
   })
 })
+
+describe('AlertBanner compact layout', () => {
+  const css = 'src/ui/AlertBanner.css'
+  const compact = '(max-width: 599.98px)'
+
+  it('puts a text action under the message, end-aligned, below 600px', () => {
+    const block = mediaBlock(css, compact)
+    expect(block).toMatch(/\.ui-alert-banner:has\(\.ui-button--text\)\s*{[^}]*flex-wrap:\s*wrap/)
+    expect(block).toMatch(/\.ui-alert-banner:has\(\.ui-button--text\) \.ui-alert-banner__text\s*{[^}]*flex-basis:\s*calc\(100% - 1\.5rem - var\(--md-sys-spacing-2\)\)/)
+    expect(block).toMatch(/\.ui-alert-banner:has\(\.ui-button--text\) \.ui-button--text\s*{[^}]*margin-inline-start:\s*auto/)
+  })
+
+  it('leaves the wide layout on one row', () => {
+    expect(outsideMediaBlock(css, compact)).not.toContain('flex-wrap')
+  })
+})
