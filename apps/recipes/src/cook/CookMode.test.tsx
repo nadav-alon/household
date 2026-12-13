@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/pre
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { recipes, type core } from 'data-platform'
 import type { ItemsById } from '../recipes/makeability.ts'
+import { ConnectivityProvider } from '../connectivity/connectivity.tsx'
 import { CookMode } from './CookMode.tsx'
 
 const rid = recipes.recipeId('r1')
@@ -112,17 +113,58 @@ describe('CookMode Start over and Done', () => {
     expect(localStorage.length).toBe(1)
   })
 
+  const offline = { online: () => false, subscribe: () => () => {} }
+  const cookOffline = (r: recipes.Recipe) =>
+    render(
+      <ConnectivityProvider source={offline}>
+        <CookMode recipeId={rid} recipe={r} items={items} backHref="#/" onSetWanted={onSetWanted} />
+      </ConnectivityProvider>,
+    )
+  const rerenderOffline = (view: ReturnType<typeof cookOffline>, r: recipes.Recipe) =>
+    view.rerender(
+      <ConnectivityProvider source={offline}>
+        <CookMode recipeId={rid} recipe={r} items={items} backHref="#/" onSetWanted={onSetWanted} />
+      </ConnectivityProvider>,
+    )
+
   it('Done finishes once the Recipe shows it is not Wanted, even while the write has not settled (offline)', async () => {
     onSetWanted.mockReturnValueOnce(new Promise<void>(() => {}))
-    const view = cook(recipe({ wanted: true }))
+    const view = cookOffline(recipe({ wanted: true }))
     fireEvent.click(screen.getByRole('checkbox', { name: /Flour/ }))
     fireEvent.click(within(stepper()).getByRole('button', { name: 'Cook' }))
     location.hash = '#/cook'
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    expect(onSetWanted).toHaveBeenCalledWith(false)
     expect(location.hash).toBe('#/cook')
-    view.rerender(<CookMode recipeId={rid} recipe={recipe()} items={items} backHref="#/" onSetWanted={onSetWanted} />)
+    rerenderOffline(view, recipe())
     await waitFor(() => expect(location.hash).toBe('#/'))
     expect(localStorage.length).toBe(0)
+  })
+
+  it('Done waits for the write online, even once the Recipe shows it is not Wanted', async () => {
+    onSetWanted.mockReturnValueOnce(new Promise<void>(() => {}))
+    const view = cook(recipe({ wanted: true }))
+    fireEvent.click(within(stepper()).getByRole('button', { name: 'Cook' }))
+    location.hash = '#/cook'
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    view.rerender(<CookMode recipeId={rid} recipe={recipe()} items={items} backHref="#/" onSetWanted={onSetWanted} />)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(location.hash).toBe('#/cook')
+  })
+
+  it('a write refused after an offline Done has finished neither brings Cook mode back nor throws', async () => {
+    let refuse: (error: Error) => void = () => {}
+    onSetWanted.mockReturnValueOnce(new Promise<void>((_, reject) => (refuse = reject)))
+    const view = cookOffline(recipe({ wanted: true }))
+    fireEvent.click(within(stepper()).getByRole('button', { name: 'Cook' }))
+    location.hash = '#/cook'
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    rerenderOffline(view, recipe())
+    await waitFor(() => expect(location.hash).toBe('#/'))
+    refuse(new Error('refused'))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(screen.queryByText('refused')).toBeNull()
+    expect(location.hash).toBe('#/')
   })
 
   it('Done on a Recipe that is not Wanted only clears the ticks', () => {
