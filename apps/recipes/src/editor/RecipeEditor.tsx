@@ -389,7 +389,7 @@ function IngredientRow({ ingredient, fieldProps, items, position, last, handOff,
         </ul>
       )}
       {!assumed && (
-        <ItemPicker label={row} name={ingredient.name.trim()} handOff={ingredient.link.kind === 'unlinked' ? handOff : undefined} linked={ingredient.link.kind === 'linked' ? ingredient.link.itemId : null} items={items ?? []} onPick={(item) => onChange({ link: linkedTo(item.id) })} />
+        <ItemPicker label={row} name={ingredient.name.trim()} handOff={ingredient.link.kind === 'unlinked' ? handOff : undefined} linked={ingredient.link.kind === 'linked' ? ingredient.link.itemId : null} items={items ?? []} onPick={(item) => onChange(ingredient.name.trim() === '' ? { name: item.name, link: linkedTo(item.id) } : { link: linkedTo(item.id) })} />
       )}
     </div>
   )

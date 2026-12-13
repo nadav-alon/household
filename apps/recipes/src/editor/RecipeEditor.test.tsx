@@ -969,6 +969,29 @@ describe('RecipeEditor item picker without an Ingredient name', () => {
     expect(screen.getByRole('dialog', { name: 'Choose an Item for Ingredient 1' })).toBeInTheDocument()
     expect(listedItems()).toEqual(['Milk', 'Oat milk', 'Flour', 'Beef'])
   })
+
+  it('fills a blank name from the chosen Item, so Save accepts it', async () => {
+    const store = fakeRecipeStore()
+    const onSaved = vi.fn()
+    render(<RecipeEditor store={store} itemsPort={itemsPort()} onSaved={onSaved} />)
+    fireEvent.input(field('Title'), { target: { value: 'Porridge' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
+    openPicker('Ingredient 1')
+    fireEvent.click(pickerRow('Oat milk'))
+    expect(field('Ingredient 1 name')).toHaveValue('Oat milk')
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(onSaved).toHaveBeenCalled())
+    expect(stored(store)[0].recipe.ingredients).toEqual([{ name: 'Oat milk', itemId: 'oat-milk' }])
+  })
+
+  it('leaves a name already typed alone', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
+    fireEvent.input(field('Ingredient 1 name'), { target: { value: 'Milk' } })
+    openPicker('Ingredient 1')
+    fireEvent.click(pickerRow('Oat milk'))
+    expect(field('Ingredient 1 name')).toHaveValue('Milk')
+  })
 })
 
 describe('RecipeEditor item picker with no match', () => {
