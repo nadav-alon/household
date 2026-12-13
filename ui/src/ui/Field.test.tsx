@@ -14,6 +14,10 @@ describe('Field control', () => {
     expect(declaration(css, '.ui-field__control', 'border-radius')).toBe('var(--md-sys-shape-corner-extra-small)')
   })
 
+  it('tracks its typed text at body-large, which form controls do not inherit', () => {
+    expect(declaration(css, '.ui-field__control', 'letter-spacing')).toBe('var(--md-sys-typescale-body-large-tracking)')
+  })
+
   it('leaves the outline to the frame, whose border is outline at rest, primary when focused and error when invalid', () => {
     expect(declaration(css, '.ui-field__outline', 'border')).toBe('1px solid var(--md-sys-color-outline)')
     expect(declaration(css, '.ui-field__control:focus ~ .ui-field__outline', 'border-color')).toBe('var(--md-sys-color-primary)')
