@@ -8,6 +8,11 @@ const rulesStarting = (selector: string) => [...css.matchAll(new RegExp(`${selec
 const rule = (selector: string) => new RegExp(`${selector}\\s*\\{[^}]*\\}`).exec(css)?.[0] ?? ''
 
 describe('screen layout', () => {
+  it("pads the column inline with the kit's --shell-column-padding, so the content stays on the title from 840px", () => {
+    expect(rule('\\.screen')).toMatch(/padding-inline:\s*var\(--shell-column-padding\)/)
+    expect(rule('\\.recipe-messages')).toMatch(/padding:\s*0 var\(--shell-column-padding\)/)
+  })
+
   it('styles no bare main, article or form, which would fight household-ui\'s CentredCard', () => {
     expect(css).not.toMatch(/^(main|article|form)\s*[,{]/m)
   })
