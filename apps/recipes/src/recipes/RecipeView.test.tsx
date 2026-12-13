@@ -368,9 +368,9 @@ describe('RecipeView actually out', () => {
     expect(screen.getByRole('button', { name: 'Mark Flour as out' })).toBeInTheDocument()
   })
 
-  it('shows the action as the text "Actually out"', () => {
+  it('shows the action as the text "Mark out"', () => {
     renderWith(fakeItemsPort([watched('enough')]), flour)
-    expect(actuallyOut()).toHaveTextContent('Actually out')
+    expect(actuallyOut()).toHaveTextContent('Mark out')
   })
 
   it('offers "actually out" on a Linked Ingredient whose Item is not out, and sets it out', async () => {
@@ -417,13 +417,13 @@ describe('RecipeView actually out', () => {
     expect(noActuallyOut()).toBeNull()
   })
 
-  const notOut = (name = 'Flour') => within(line(name)).getByRole('button', { name: `Mark ${name} as not out` })
-  const noNotOut = (scope: Pick<typeof screen, 'queryByRole'> = screen) => scope.queryByRole('button', { name: /^Mark .* as not out$/ })
+  const notOut = (name = 'Flour') => within(line(name)).getByRole('button', { name: `Mark ${name} as at home` })
+  const noNotOut = (scope: Pick<typeof screen, 'queryByRole'> = screen) => scope.queryByRole('button', { name: /^Mark .* as at home$/ })
 
-  it('offers "Not out" on a Linked Ingredient whose Item is out, and sets it enough', async () => {
+  it('offers "Mark at home" on a Linked Ingredient whose Item is out, and sets it enough', async () => {
     const port = fakeItemsPort([watched('out')])
     renderWith(port, flour)
-    expect(notOut()).toHaveTextContent('Not out')
+    expect(notOut()).toHaveTextContent('Mark at home')
     await click(notOut())
     expect(port.stateHistory(id('flour'))).toEqual(['enough'])
     expect(noNotOut()).toBeNull()
@@ -433,11 +433,11 @@ describe('RecipeView actually out', () => {
 
   it('names the Item, not the Ingredient, in the "marked as not out" message', async () => {
     renderWith(fakeItemsPort([watched('out', 'pasta')]), { name: 'Spaghetti', itemId: id('pasta') })
-    await click(screen.getByRole('button', { name: 'Mark Spaghetti as not out' }))
+    await click(screen.getByRole('button', { name: 'Mark Spaghetti as at home' }))
     expect(screen.getByRole('status')).toHaveTextContent(/^pasta marked as not out$/)
   })
 
-  it('restores Running low when "Not out" follows "Actually out" on a Running low Item', async () => {
+  it('restores Running low when "Mark at home" follows "Mark out" on a Running low Item', async () => {
     const port = fakeItemsPort([watched('running low')])
     renderWith(port, flour)
     await click(actuallyOut())
@@ -445,7 +445,7 @@ describe('RecipeView actually out', () => {
     expect(port.stateHistory(id('flour'))).toEqual(['out', 'running low'])
   })
 
-  it('falls back to enough when the Item was set elsewhere and marked out again after "Actually out" here', async () => {
+  it('falls back to enough when the Item was set elsewhere and marked out again after "Mark out" here', async () => {
     const port = fakeItemsPort([watched('running low')])
     renderWith(port, flour)
     await click(actuallyOut())
@@ -455,13 +455,13 @@ describe('RecipeView actually out', () => {
     expect(port.stateHistory(id('flour'))).toEqual(['out', 'enough', 'out', 'enough'])
   })
 
-  it('offers "Not out" after the Item is marked out here', async () => {
+  it('offers "Mark at home" after the Item is marked out here', async () => {
     renderWith(fakeItemsPort([watched('enough')]), flour)
     await click(actuallyOut())
     expect(notOut()).toBeInTheDocument()
   })
 
-  it('offers "Not out" only on a Linked Ingredient whose Item is out', () => {
+  it('offers "Mark at home" only on a Linked Ingredient whose Item is out', () => {
     renderWith(fakeItemsPort([watched('enough'), watched('out', 'gone', true)]), flour, { name: 'Salt' }, { name: 'Water', assumed: true }, { name: 'Gone', itemId: id('gone') })
     expect(noNotOut()).toBeNull()
   })
@@ -480,7 +480,7 @@ describe('RecipeView actually out', () => {
     expect(noActuallyOut()).toBeNull()
   })
 
-  it('disables "Not out" and ignores a second click while the write is pending', async () => {
+  it('disables "Mark at home" and ignores a second click while the write is pending', async () => {
     const port = fakeItemsPort([watched('out')])
     const calls: core.State[] = []
     port.setItemState = (_id, state) => {
@@ -494,7 +494,7 @@ describe('RecipeView actually out', () => {
     expect(calls).toEqual(['enough'])
   })
 
-  it('reports a refused "Not out" write', async () => {
+  it('reports a refused "Mark at home" write', async () => {
     const port = fakeItemsPort([watched('out')])
     port.setItemState = () => Promise.reject(new Error('denied'))
     renderWith(port, flour)
@@ -504,7 +504,7 @@ describe('RecipeView actually out', () => {
     expect(screen.queryByText(/marked as not out/)).toBeNull()
   })
 
-  it('keeps the "marked as out" Undo when a "Not out" write is refused', async () => {
+  it('keeps the "marked as out" Undo when a "Mark at home" write is refused', async () => {
     const port = fakeItemsPort([watched('enough')])
     renderWith(port, flour)
     await click(actuallyOut())
@@ -548,7 +548,7 @@ describe('RecipeView actually out', () => {
     renderWith(port, { name: 'Spaghetti', itemId: id('pasta') })
     await click(screen.getByRole('button', { name: 'Mark Spaghetti as out' }))
     expect(screen.getByRole('status')).toHaveTextContent(/^pasta marked as out(Undo)?$/)
-    await click(screen.getByRole('button', { name: 'Mark Spaghetti as not out' }))
+    await click(screen.getByRole('button', { name: 'Mark Spaghetti as at home' }))
     expect(screen.getByRole('status')).toHaveTextContent(/^pasta marked as not out$/)
     expect(screen.queryByRole('button', { name: /Undo/ })).toBeNull()
   })

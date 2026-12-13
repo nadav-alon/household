@@ -887,7 +887,7 @@ describe('App offline banner', () => {
     fireEvent.click(screen.getByRole('switch', { name: 'Want to make' }))
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Want to make' })).toBeChecked())
   })
-  it('does not refuse "Actually out" while offline', async () => {
+  it('does not refuse "Mark out" while offline', async () => {
     location.hash = recipeHref(r1)
     const egg = core.itemId('egg')
     const recipeStore = fakeRecipeStore([

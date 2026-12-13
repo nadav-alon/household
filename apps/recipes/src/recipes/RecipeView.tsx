@@ -37,14 +37,14 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-/** The Item a "Not out" tap marks, named in its snackbar. */
+/** The Item a "Mark at home" tap marks, named in its snackbar. */
 interface ItemMarking {
   /** The name of the Item whose State changes, which the snackbar names rather than the Ingredient. */
   itemName: string
   itemId: core.ItemId
 }
 
-/** What "actually out" changed, so Undo can put the Item back. */
+/** What "Mark out" changed, so Undo can put the Item back. */
 interface MarkedOut extends ItemMarking {
   previous: core.State
 }
@@ -122,9 +122,9 @@ function IngredientLine({
   const offersHandOff = itemId === undefined && status.kind !== 'assumed' && catalogueHref !== undefined
   const action =
     status.kind === 'at home' && itemId !== undefined && item !== undefined ? (
-      itemAction('out', 'Actually out', () => onActuallyOut({ itemName: item.name, itemId, previous: item.state }))
+      itemAction('out', 'Mark out', () => onActuallyOut({ itemName: item.name, itemId, previous: item.state }))
     ) : status.kind === 'missing' && status.reason === 'item out' && itemId !== undefined && item !== undefined ? (
-      itemAction('not out', 'Not out', () => onNotOut({ itemName: item.name, itemId }))
+      itemAction('at home', 'Mark at home', () => onNotOut({ itemName: item.name, itemId }))
     ) : offersHandOff && catalogueHref !== undefined ? (
       <CatalogueHandOff href={catalogueHref} aria-label={`Add ${name} to Catalogue`}>
         Add
