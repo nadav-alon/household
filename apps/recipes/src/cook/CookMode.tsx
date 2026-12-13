@@ -121,6 +121,18 @@ export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: Coo
     clear()
     returnTo(backHref)
   }
+  // A write made offline reaches the local copy at once but is answered only once the connection returns, so Done
+  // finishes when the Recipe shows it is no longer Wanted, as the Recipe view does, not only when the write settles.
+  const [unWanting, setUnWanting] = useState(false)
+  const finished = useRef(false)
+  const finishOnce = () => {
+    if (finished.current) return
+    finished.current = true
+    finish()
+  }
+  useEffect(() => {
+    if (unWanting && !isWanted(recipe)) finishOnce()
+  })
   const next = stages[stages.indexOf(stage) + 1]
   return (
     <TopAppBar title={recipe.title}>
@@ -153,10 +165,15 @@ export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: Coo
           <Button
             variant="filled"
             onClick={() => {
-              // Making the Recipe un-Wants it. Offline the write is refused: say so and stay, ticks kept, so Done can be tried again.
-              if (!isWanted(recipe)) return finish()
+              // Making the Recipe un-Wants it. Done finishes once the Recipe shows it is no longer Wanted, or the write
+              // settles; if the write fails, say so and stay, ticks kept, so Done can be tried again.
+              if (!isWanted(recipe)) return finishOnce()
               setFailure(null)
-              onSetWanted(false).then(finish, (error: unknown) => setFailure(error instanceof Error ? error.message : String(error)))
+              setUnWanting(true)
+              onSetWanted(false).then(finishOnce, (error: unknown) => {
+                setUnWanting(false)
+                setFailure(error instanceof Error ? error.message : String(error))
+              })
             }}
           >
             Done

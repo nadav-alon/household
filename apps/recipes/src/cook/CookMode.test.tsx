@@ -112,6 +112,19 @@ describe('CookMode Start over and Done', () => {
     expect(localStorage.length).toBe(1)
   })
 
+  it('Done finishes once the Recipe shows it is not Wanted, even while the write has not settled (offline)', async () => {
+    onSetWanted.mockReturnValueOnce(new Promise<void>(() => {}))
+    const view = cook(recipe({ wanted: true }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Flour/ }))
+    fireEvent.click(within(stepper()).getByRole('button', { name: 'Cook' }))
+    location.hash = '#/cook'
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    expect(location.hash).toBe('#/cook')
+    view.rerender(<CookMode recipeId={rid} recipe={recipe()} items={items} backHref="#/" onSetWanted={onSetWanted} />)
+    await waitFor(() => expect(location.hash).toBe('#/'))
+    expect(localStorage.length).toBe(0)
+  })
+
   it('Done on a Recipe that is not Wanted only clears the ticks', () => {
     cook()
     tickSomething()
