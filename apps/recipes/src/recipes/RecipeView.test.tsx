@@ -693,8 +693,8 @@ describe('RecipeView Add to Catalogue', () => {
         {...defaults}
       />,
     )
-    expect(screen.getAllByText('Add to Catalogue')).toHaveLength(1)
-    const href = within(line('Salt')).getByText('Add to Catalogue').getAttribute('href')!
+    expect(screen.getAllByRole('link', { name: /to Catalogue$/ })).toHaveLength(1)
+    const href = within(line('Salt')).getByRole('link', { name: 'Add Salt to Catalogue' }).getAttribute('href')!
     expect(href).toBe(addToCatalogueHref(rid, 1, 'Salt'))
     expect(href).toMatch(/^\/household\/catalogue\/#\/items\?add=Salt&return=/)
   })
