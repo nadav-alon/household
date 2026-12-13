@@ -15,6 +15,7 @@ vi.mock('firebase/firestore', async (importOriginal) => ({
 }))
 
 import { core } from 'data-platform'
+import { resetUpdateWatch, startUpdateWatch } from 'household-ui/ui/updates.ts'
 import { HOUSEHOLD_SETUP_DOC_URL, PlatformGuard } from './PlatformGuard.tsx'
 import { expectAlertBanner } from '../test/alert-banner.ts'
 import { App } from '../App.tsx'
@@ -54,6 +55,25 @@ describe('PlatformGuard', () => {
     render(<PlatformGuard db={db} />)
     expect(await screen.findByRole('alert')).toHaveTextContent(/This app is out of date/)
     expect(screen.queryByRole('button', { name: 'Setup guide' })).toBeNull()
+  })
+
+  it('offers Reload on the app-out-of-date notice, which activates the waiting build', async () => {
+    mocks.data = { version: core.PLATFORM_VERSION, minRequiredPlatform: '99.0.0' }
+    const updateSW = vi.fn()
+    let needRefresh: (() => void) | undefined
+    startUpdateWatch((options) => {
+      needRefresh = options.onNeedRefresh
+      return updateSW
+    })
+    needRefresh?.()
+    try {
+      render(<PlatformGuard db={db} />)
+      expect(await screen.findByRole('alert')).toHaveTextContent(/Reload to get the latest version\./)
+      fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
+      expect(updateSW).toHaveBeenCalledWith(true)
+    } finally {
+      resetUpdateWatch()
+    }
   })
 
   it('opens the household setup guide in a new tab and leaves the app in place', async () => {
