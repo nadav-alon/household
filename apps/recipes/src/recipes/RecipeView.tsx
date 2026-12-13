@@ -23,7 +23,7 @@ export interface RecipeViewProps {
   recipeId: RecipeId
   recipe: recipes.Recipe
   items: ItemsById
-  /** Where "actually out" writes an Item's State. */
+  /** Where "Mark out" writes an Item's State. */
   itemsPort: ItemsPort
   /** Where the link to the Recipe's editor points. */
   editHref: string
@@ -37,14 +37,14 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-/** The Item a "Not out" tap marks, named in its snackbar. */
+/** The Item a "Mark at home" tap marks, named in its snackbar. */
 interface ItemMarking {
   /** The name of the Item whose State changes, which the snackbar names rather than the Ingredient. */
   itemName: string
   itemId: core.ItemId
 }
 
-/** What "actually out" changed, so Undo can put the Item back. */
+/** What "Mark out" changed, so Undo can put the Item back. */
 interface MarkedOut extends ItemMarking {
   previous: core.State
 }
@@ -94,8 +94,8 @@ function IngredientLine({
   items,
   bought,
   busy,
-  onActuallyOut,
-  onNotOut,
+  onMarkOut,
+  onMarkAtHome,
 }: {
   ingredient: recipes.Ingredient
   /** The Catalogue hand-off for an Unlinked Ingredient; absent when it has no name to hand over. */
@@ -104,9 +104,9 @@ function IngredientLine({
   /** Whether the Ingredient is Bought on its Recipe, which is when an Unlinked one counts as at home. */
   bought: boolean
   busy: boolean
-  onActuallyOut: (marking: MarkedOut) => void
+  onMarkOut: (marking: MarkedOut) => void
   /** Puts an Out Item back to the State it had before it was marked out here, or `enough` when that is not known. */
-  onNotOut: (marking: ItemMarking) => void
+  onMarkAtHome: (marking: ItemMarking) => void
 }) {
   const status = classifyIngredient(ingredient, items, bought)
   const flagged = flag(status)
@@ -114,17 +114,17 @@ function IngredientLine({
   const detail = ingredientDetail(ingredient)
   const name = ingredient.name.trim()
   const itemId = ingredient.itemId
-  const itemAction = (label: string, text: string, onClick: () => void) => (
-    <Button variant="text" aria-label={`Mark ${name} as ${label}`} disabled={busy} onClick={onClick}>
+  const itemAction = (text: string, onClick: () => void) => (
+    <Button variant="text" aria-label={`${text}: ${name}`} disabled={busy} onClick={onClick}>
       {text}
     </Button>
   )
   const offersHandOff = itemId === undefined && status.kind !== 'assumed' && catalogueHref !== undefined
   const action =
     status.kind === 'at home' && itemId !== undefined && item !== undefined ? (
-      itemAction('out', 'Actually out', () => onActuallyOut({ itemName: item.name, itemId, previous: item.state }))
+      itemAction('Mark out', () => onMarkOut({ itemName: item.name, itemId, previous: item.state }))
     ) : status.kind === 'missing' && status.reason === 'item out' && itemId !== undefined && item !== undefined ? (
-      itemAction('not out', 'Not out', () => onNotOut({ itemName: item.name, itemId }))
+      itemAction('Mark at home', () => onMarkAtHome({ itemName: item.name, itemId }))
     ) : offersHandOff && catalogueHref !== undefined ? (
       <CatalogueHandOff href={catalogueHref} aria-label={`Add ${name} to Catalogue`}>
         Add
@@ -239,10 +239,10 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, cookH
     })
 
   // The snackbar shows one message at a time, so this replaces any "marked as out" Undo.
-  const markNotOut = (marking: ItemMarking) =>
+  const markAtHome = (marking: ItemMarking) =>
     setItemState(marking.itemId, markedOut.current.get(marking.itemId)?.marking.previous ?? 'enough', () => {
       markedOut.current.delete(marking.itemId)
-      showSnackbar({ text: `${marking.itemName} marked as not out` })
+      showSnackbar({ text: `${marking.itemName} marked as at home` })
     })
 
   const articleRef = useRef<HTMLElement | null>(null)
@@ -301,8 +301,8 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, cookH
                   items={items}
                   bought={isBought(recipe, ingredient.name)}
                   busy={ingredient.itemId !== undefined && inFlight.has(ingredient.itemId)}
-                  onActuallyOut={markOut}
-                  onNotOut={markNotOut}
+                  onMarkOut={markOut}
+                  onMarkAtHome={markAtHome}
                 />
               ))}
             </ul>

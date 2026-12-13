@@ -37,7 +37,7 @@ describe('CookMode stages', () => {
     expect(screen.getByText('Flour')).toBeInTheDocument()
     expect(screen.getByText('200 g')).toBeInTheDocument()
     expect(screen.getByText('Out')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /actually out|not out|add to catalogue/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /mark .* as|add to catalogue/i })).toBeNull()
   })
 
   it('walks Gather, Prep and Cook with Next, and Next is gone on the last stage', () => {

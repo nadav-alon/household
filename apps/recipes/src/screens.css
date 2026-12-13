@@ -409,3 +409,8 @@ main.screen.sign-in {
   margin: 0;
   color: var(--md-sys-color-on-surface-variant);
 }
+
+/* An Ingredient's state action is a button in the row's trailing cluster. Its visible box is grown to 48px, rather than leaving the 48px target to the kit's `.ui-button` hit area as the hand-off and Source rules do, because the ticket asks for a 48px button. A row holding one is therefore 64px, against 56px for a row holding `Add` or a bare pill; that is accepted. */
+.trailing-cluster > button.ui-button {
+  min-height: 48px;
+}

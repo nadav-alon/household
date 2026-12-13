@@ -381,3 +381,9 @@ describe('loading screen', () => {
     expect(rule('\\.screen--loading')).toMatch(/padding-bottom:\s*var\(--md-sys-spacing-4\)/)
   })
 })
+
+describe('an Ingredient state action in the trailing cluster', () => {
+  it('is at least 48px tall', () => {
+    expect(rule('\\.trailing-cluster > button\\.ui-button')).toMatch(/min-height:\s*48px/)
+  })
+})
