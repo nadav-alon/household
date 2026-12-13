@@ -371,7 +371,6 @@ describe('floating button on desktop', () => {
   })
 })
 
-<<<<<<< HEAD
 describe('loading screen', () => {
   it('centres its content in the viewport less the TopAppBar, from the kit\'s height token', () => {
     expect(rule('\\.screen--loading')).toMatch(/align-content:\s*center/)
@@ -380,10 +379,11 @@ describe('loading screen', () => {
 
   it('sits where the sign-in content does, with no room kept for the New Recipe button', () => {
     expect(rule('\\.screen--loading')).toMatch(/padding-bottom:\s*var\(--md-sys-spacing-4\)/)
-=======
+  })
+})
+
 describe('an Ingredient state action in the trailing cluster', () => {
   it('is at least 48px tall', () => {
     expect(rule('\\.trailing-cluster > button\\.ui-button')).toMatch(/min-height:\s*48px/)
->>>>>>> 731dbbd4 (Make the Ingredient state actions 48px tall)
   })
 })
