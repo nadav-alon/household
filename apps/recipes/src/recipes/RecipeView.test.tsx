@@ -776,22 +776,32 @@ describe('RecipeView Want to make', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('permission-denied')
   })
 
-  it('disables the switch offline with "Needs a connection", and works again once back online', () => {
+  it('keeps the switch usable offline, with no "Needs a connection" note', () => {
     const calls: boolean[] = []
-    const source = fakeConnectivity(false)
     render(
-      <ConnectivityProvider source={source}>
+      <ConnectivityProvider source={fakeConnectivity(false)}>
         <RecipeView recipeId={rid} recipe={recipe({})} items={items} itemsPort={fakeItemsPort([])} {...defaults} onSetWanted={async (w) => void calls.push(w)} />
       </ConnectivityProvider>,
     )
     const toggle = screen.getByRole('switch', { name: 'Want to make' })
-    expect(toggle).toBeDisabled()
-    expect(toggle).toHaveAccessibleDescription('Needs a connection')
-    act(() => source.set(true))
     expect(toggle).not.toBeDisabled()
     expect(toggle).not.toHaveAccessibleDescription()
     expect(screen.queryByText('Needs a connection')).toBeNull()
     fireEvent.click(toggle)
     expect(calls).toEqual([true])
+  })
+
+  it('frees the switch once the Recipe shows the new value, without waiting for the server to answer an offline write', () => {
+    const never = () => new Promise<void>(() => {})
+    const ui = (wanted: boolean) => (
+      <ConnectivityProvider source={fakeConnectivity(false)}>
+        <RecipeView recipeId={rid} recipe={recipe(wanted ? { wanted: true } : {})} items={items} itemsPort={fakeItemsPort([])} {...defaults} onSetWanted={never} />
+      </ConnectivityProvider>
+    )
+    const { rerender } = render(ui(false))
+    fireEvent.click(screen.getByRole('switch', { name: 'Want to make' }))
+    expect(screen.getByRole('switch', { name: 'Want to make' })).toBeDisabled()
+    rerender(ui(true))
+    expect(screen.getByRole('switch', { name: 'Want to make' })).not.toBeDisabled()
   })
 })

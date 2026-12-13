@@ -366,10 +366,6 @@ main.screen.sign-in {
   display: contents;
 }
 
-.wanted-offline-note {
-  color: var(--md-sys-color-on-surface-variant);
-}
-
 /* Cook mode's step checklist: the first unticked step stands out from the rest. */
 .cook-steps {
   margin: 0;
