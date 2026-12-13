@@ -804,4 +804,53 @@ describe('RecipeView Want to make', () => {
     rerender(ui(true))
     expect(screen.getByRole('switch', { name: 'Want to make' })).not.toBeDisabled()
   })
+
+  it('shows the failure and keeps the switch usable when an offline write is refused after the switch was freed', async () => {
+    let refuse = (_: Error) => {}
+    const onSetWanted = () => new Promise<void>((_, reject) => (refuse = reject))
+    const ui = (wanted: boolean) => (
+      <ConnectivityProvider source={fakeConnectivity(false)}>
+        <RecipeView recipeId={rid} recipe={recipe(wanted ? { wanted: true } : {})} items={items} itemsPort={fakeItemsPort([])} {...defaults} onSetWanted={onSetWanted} />
+      </ConnectivityProvider>
+    )
+    const { rerender } = render(ui(false))
+    fireEvent.click(screen.getByRole('switch', { name: 'Want to make' }))
+    rerender(ui(true))
+    refuse(new Error('permission-denied'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('permission-denied')
+    expect(screen.getByRole('switch', { name: 'Want to make' })).not.toBeDisabled()
+  })
+
+  it('sends a second write from the fresh value once freed, and an earlier write settling does not free the switch', async () => {
+    const calls: boolean[] = []
+    const settles: Array<() => void> = []
+    const onSetWanted = (w: boolean) => {
+      calls.push(w)
+      return new Promise<void>((resolve) => settles.push(resolve))
+    }
+    const ui = (wanted: boolean) => (
+      <ConnectivityProvider source={fakeConnectivity(false)}>
+        <RecipeView recipeId={rid} recipe={recipe(wanted ? { wanted: true } : {})} items={items} itemsPort={fakeItemsPort([])} {...defaults} onSetWanted={onSetWanted} />
+      </ConnectivityProvider>
+    )
+    const { rerender } = render(ui(false))
+    fireEvent.click(screen.getByRole('switch', { name: 'Want to make' }))
+    rerender(ui(true))
+    fireEvent.click(screen.getByRole('switch', { name: 'Want to make' }))
+    expect(calls).toEqual([true, false])
+    settles[0]()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(screen.getByRole('switch', { name: 'Want to make' })).toBeDisabled()
+  })
+
+  it('online, keeps the switch disabled until the write settles when the Recipe does not change', async () => {
+    let settle = () => {}
+    view({}, () => new Promise<void>((resolve) => (settle = resolve)))
+    const toggle = screen.getByRole('switch', { name: 'Want to make' })
+    fireEvent.click(toggle)
+    expect(toggle).toBeDisabled()
+    settle()
+    await waitFor(() => expect(toggle).not.toBeDisabled())
+  })
 })

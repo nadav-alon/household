@@ -204,13 +204,18 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, cookH
   // switch frees up when the Recipe shows the new value, not only when the write settles.
   const wanted = isWanted(recipe)
   useEffect(() => setWantedPending(false), [wanted])
+  // Only the latest write may free the switch when it settles; an earlier one answering late must not.
+  const latestWantedWrite = useRef(0)
   const toggleWanted = () => {
     if (wantedPending) return
     setFailure(null)
     setWantedPending(true)
-    onSetWanted(!isWanted(recipe))
+    const write = ++latestWantedWrite.current
+    onSetWanted(!wanted)
       .catch((error: unknown) => setFailure(messageOf(error)))
-      .finally(() => setWantedPending(false))
+      .finally(() => {
+        if (write === latestWantedWrite.current) setWantedPending(false)
+      })
   }
 
   // What each Item was marked out as in this view, while it stays out. `seenOut` is set once `items` has shown the
@@ -267,7 +272,7 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, cookH
         </Button>
         <Switch
           label="Want to make"
-          checked={isWanted(recipe)}
+          checked={wanted}
           disabled={wantedPending}
           onChange={toggleWanted}
         />
