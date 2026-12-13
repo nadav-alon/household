@@ -153,7 +153,7 @@ describe('Row card', () => {
     expect(rule('\\.row-card')).toMatch(/padding:\s*var\(--md-sys-spacing-4\)/)
   })
 
-  it('sets the title, which a step shares, in the title-small tokens, below the section heading's title-medium', () => {
+  it('sets the title, which a step shares, in the title-small tokens, one role below the section heading', () => {
     const title = rule('\\.row-card-title')
     for (const part of ['size', 'weight', 'line-height', 'tracking']) {
       expect(title).toMatch(new RegExp(`var\\(--md-sys-typescale-title-small-${part}\\)`))
