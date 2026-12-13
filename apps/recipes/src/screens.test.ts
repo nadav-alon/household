@@ -274,6 +274,11 @@ describe('floating button and snackbar placement', () => {
 
 describe('sign-in screen', () => {
   // The kit half is pinned by the ui-button class checks in src/gate/AuthGate.test.tsx; this test only checks no local min-height remains.
+  it('is centred in the window, not in the start-aligned column', () => {
+    expect(rule('main\\.screen\\.sign-in')).toMatch(/width:\s*100%/)
+    expect(rule('main\\.screen\\.sign-in')).toMatch(/margin-inline:\s*auto/)
+  })
+
   it('centres its content and leaves the sign-in button\'s 48px target to the kit', () => {
     expect(rule('main\\.screen\\.sign-in')).toMatch(/align-items:\s*center/)
     expect(rule('main\\.screen\\.sign-in')).toMatch(/justify-content:\s*center/)
@@ -402,6 +407,11 @@ describe('floating button on desktop', () => {
 })
 
 describe('loading screen', () => {
+  it('is centred in the window, not in the start-aligned column', () => {
+    expect(rule('\\.screen--loading')).toMatch(/width:\s*100%/)
+    expect(rule('\\.screen--loading')).toMatch(/margin-inline:\s*auto/)
+  })
+
   it('centres its content in the viewport less the TopAppBar, from the kit\'s height token', () => {
     expect(rule('\\.screen--loading')).toMatch(/align-content:\s*center/)
     expect(rule('\\.screen--loading')).toMatch(/min-height:\s*calc\(100dvh - var\(--shell-top-bar-height\)\)/)
