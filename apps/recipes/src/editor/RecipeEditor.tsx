@@ -489,11 +489,12 @@ function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerP
         />
         {needle !== '' && matches.length === 0 && (
           <p>
-            No Items match.{' '}
+            No Items match "{query.trim()}".{' '}
             {handOff?.kind === 'save-first' && SAVE_FIRST_NOTE}
             {handOff?.kind === 'link' && <CatalogueHandOff href={handOff.href}>Add {name} to the Catalogue</CatalogueHandOff>}
           </p>
         )}
+        {needle !== '' && matches.length === 0 && <p>All Items:</p>}
         <ul>
           {listed.map((item) => (
             <ListRow
