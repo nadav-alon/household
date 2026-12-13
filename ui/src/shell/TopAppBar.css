@@ -35,6 +35,11 @@
   --shell-top-bar-padding-end: var(--md-sys-spacing-1);
 }
 
+/* A last action with a container (a filled or tonal button) has no icon inset to make up, so it takes the full window margin. */
+.shell-top-bar:has(.shell-top-bar__actions > :last-child:is(.ui-button--filled, .ui-button--tonal)) {
+  --shell-top-bar-padding-end: var(--md-sys-spacing-4);
+}
+
 .shell-top-bar__title {
   flex: 1;
   margin: 0;
@@ -64,7 +69,7 @@
   transform: scaleX(-1);
 }
 
-/* The end margin follows the start one in the expanded window class; an actions slot with content sits 12dp in so its icon is on the 24dp margin. */
+/* The end margin follows the start one in the expanded window class; an actions slot whose last action is an icon or text button sits 12dp in so its icon is on the 24dp margin (a filled or tonal last action takes the full margin, below). */
 @media (min-width: 840px) {
   .shell-top-bar {
     --shell-top-bar-padding-end: var(--md-sys-spacing-6);
@@ -72,6 +77,10 @@
 
   .shell-top-bar:has(.shell-top-bar__actions:not(:empty)) {
     --shell-top-bar-padding-end: var(--md-sys-spacing-3);
+  }
+
+  .shell-top-bar:has(.shell-top-bar__actions > :last-child:is(.ui-button--filled, .ui-button--tonal)) {
+    --shell-top-bar-padding-end: var(--md-sys-spacing-6);
   }
 }
 
