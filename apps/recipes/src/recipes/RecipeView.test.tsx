@@ -707,17 +707,14 @@ describe('RecipeView Add to Catalogue', () => {
 })
 
 describe('RecipeView Catalogue hand-off row layout', () => {
-  it('keeps the flag and hand-off in the trailing slot of an Unlinked Ingredient, as on every other row', () => {
-    render(
-      <RecipeView
-        recipeId={rid}
-        recipe={recipe({ ingredients: [{ name: 'Flour', itemId: id('flour') }, { name: 'Salt' }, { name: 'Pepper', assumed: true }] })}
-        items={items}
-        itemsPort={fakeItemsPort([])}
-        {...defaults}
-      />,
-    )
-    for (const name of ['Flour', 'Salt', 'Pepper']) expect(line(name).closest('li')).not.toHaveClass('ui-list-row--stack-trailing')
+  it('keeps the flag and hand-off together in the trailing slot of an Unlinked Ingredient, without stacking the row', () => {
+    render(<RecipeView recipeId={rid} recipe={recipe({ ingredients: [{ name: 'Salt' }] })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
+    const row = line('Salt')
+    expect(row).not.toHaveClass('ui-list-row--stack-trailing')
+    const cluster = row.querySelector<HTMLElement>('.ui-list-row__trailing > .trailing-cluster')
+    expect(cluster).not.toBeNull()
+    expect(within(cluster!).getByText('Not in the Catalogue')).toBeInTheDocument()
+    expect(within(cluster!).getByRole('link', { name: 'Add Salt to Catalogue' })).toBeInTheDocument()
   })
 })
 
