@@ -37,6 +37,7 @@ import {
   editedFields,
   emptyStep,
   fieldId,
+  INGREDIENT_PARTS,
   fieldProblems,
   linkedTo,
   UNLINKED,
@@ -114,6 +115,15 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
     if (!entry) form.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus()
   }, [])
   const [addedKey, setAddedKey] = useState<number | null>(null)
+  // Ingredients are summarised on one row until tapped open; a new one starts open.
+  const [openKeys, setOpenKeys] = useState<ReadonlySet<number>>(new Set())
+  const setOpen = (key: number, open: boolean) =>
+    setOpenKeys((keys) => {
+      const next = new Set(keys)
+      if (open) next.add(key)
+      else next.delete(key)
+      return next
+    })
   useEffect(() => {
     if (addedKey !== null) form.current?.querySelector<HTMLElement>(`[data-row-key="${addedKey}"]`)?.focus()
   }, [addedKey])
@@ -139,6 +149,11 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
     if (found.length === 0) found.push(...schemaProblems(recipe).map((message) => ({ message })))
     setBlockers(found)
     if (found.length > 0) {
+      // Open every Ingredient a refusal is about, so its field is there to fix; later edits leave it as it is.
+      const refused = draft.ingredients.filter((ingredient) =>
+        INGREDIENT_PARTS.some((part) => found.some((problem) => problem.field === fieldId.ingredient(ingredient, part))),
+      )
+      if (refused.length > 0) setOpenKeys((keys) => new Set([...keys, ...refused.map((ingredient) => ingredient.key)]))
       setRefusals((n) => n + 1)
       return
     }
@@ -227,6 +242,8 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
               <IngredientRow
                 key={ingredient.key}
                 ingredient={ingredient}
+                open={openKeys.has(ingredient.key)}
+                onToggle={(open) => setOpen(ingredient.key, open)}
                 fieldProps={fieldProps}
                 items={items}
                 position={i + 1}
@@ -244,6 +261,7 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
               onClick={() => {
                 const ingredient = emptyIngredient()
                 change({ ingredients: [...draft.ingredients, ingredient] })
+                setOpen(ingredient.key, true)
                 setAddedKey(ingredient.key)
               }}
             >
@@ -286,6 +304,9 @@ interface FieldProps {
 
 interface IngredientRowProps {
   readonly ingredient: IngredientDraft
+  /** Whether the whole card is shown rather than its one-line summary. */
+  readonly open: boolean
+  readonly onToggle: (open: boolean) => void
   /** The id of a field, with the message of the problem it was refused for, if any. */
   readonly fieldProps: (id: string) => FieldProps
   /** Every Item the Catalogue has, or null until they have arrived. */
@@ -299,18 +320,25 @@ interface IngredientRowProps {
   readonly onRemove: () => void
 }
 
-function IngredientRow({ ingredient, fieldProps, items, position, last, handOff, onChange, onMove, onRemove }: IngredientRowProps) {
+function IngredientRow({ ingredient, open, onToggle, fieldProps, items, position, last, handOff, onChange, onMove, onRemove }: IngredientRowProps) {
   const row = `Ingredient ${position}`
   const handOffNoteId = useUniqueId()
   const link = linkStatus(ingredient.link, items)
   const assumed = ingredient.link.kind === 'assumed'
   const blank = ingredient.name.trim() === ''
   const toggleAssumed = (ticked: boolean) => onChange({ link: ticked ? ASSUMED : UNLINKED })
+  const amount = [ingredient.quantity.trim(), ingredient.unit].filter((part) => part !== '').join(' ')
+  const title = blank ? row : ingredient.name
+  const word = LINK_WORDS[link.kind === 'none' ? (assumed ? 'assumed' : 'unlinked') : link.kind]
   return (
     <div class="row-card" role="group" aria-label={row}>
       <RowCardHeader label={row} first={position === 1} last={last} onMove={onMove} onRemove={onRemove}>
-        {blank ? row : ingredient.name}
+        <button type="button" class="row-card-summary" aria-expanded={open} onClick={() => onToggle(!open)}>
+          {open ? title : [title, amount, word].filter((part) => part !== '').join(' · ')}
+        </button>
       </RowCardHeader>
+      {open && (
+        <>
       <TextField label="Name" aria-label={`${row} name`} data-row-key={ingredient.key}
         {...fieldProps(fieldId.ingredient(ingredient, 'name'))}
         value={ingredient.name} onInput={(e) => onChange({ name: e.currentTarget.value })} />
@@ -392,9 +420,20 @@ function IngredientRow({ ingredient, fieldProps, items, position, last, handOff,
       {!assumed && (
         <ItemPicker label={row} name={ingredient.name.trim()} handOff={ingredient.link.kind === 'unlinked' ? handOff : undefined} linked={ingredient.link.kind === 'linked' ? ingredient.link.itemId : null} items={items ?? []} onPick={(item) => onChange({ ...(blank && { name: item.name }), link: linkedTo(item.id) })} />
       )}
+        </>
+      )}
     </div>
   )
 }
+
+/** The word a collapsed Ingredient's summary ends with for its link. */
+const LINK_WORDS = {
+  live: 'linked',
+  unchecked: 'linked',
+  'soft-deleted': 'link broken',
+  assumed: 'assumed',
+  unlinked: 'unlinked',
+} as const
 
 const SAVE_FIRST_NOTE = 'Save the Recipe first to add this to the Catalogue.'
 

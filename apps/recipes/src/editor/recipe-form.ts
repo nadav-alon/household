@@ -135,11 +135,15 @@ function quantityText(quantity: number): string {
 }
 
 /** The ids of the form's fields, which a problem names and the editor puts on the inputs. */
+/** The parts of an Ingredient that can be refused, each with its own field. */
+export const INGREDIENT_PARTS = ['name', 'quantity'] as const
+export type IngredientPart = (typeof INGREDIENT_PARTS)[number]
+
 export const fieldId = {
   title: 'recipe-field-title',
   servings: 'recipe-field-servings',
   sourceUrl: 'recipe-field-source-url',
-  ingredient: (ingredient: IngredientDraft, part: 'name' | 'quantity') => `recipe-field-ingredient-${ingredient.key}-${part}`,
+  ingredient: (ingredient: IngredientDraft, part: IngredientPart) => `recipe-field-ingredient-${ingredient.key}-${part}`,
   prepStep: (step: StepDraft) => `recipe-field-prep-step-${step.key}`,
   step: (step: StepDraft) => `recipe-field-step-${step.key}`,
 }
