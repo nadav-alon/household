@@ -8,8 +8,6 @@ import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { Switch } from 'household-ui/ui/Switch.tsx'
-import { useUniqueId } from 'household-ui/ui/useUniqueId.ts'
-import { useOnline } from '../connectivity/connectivity.tsx'
 import type { ItemsPort } from '../items/items-port.ts'
 import { BackButton } from '../shell/BackButton.tsx'
 import { CatalogueHandOff } from '../shell/CatalogueHandOff.tsx'
@@ -201,16 +199,23 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, cookH
       })
   }
 
-  const online = useOnline()
-  const offlineNoteId = useUniqueId()
   const [wantedPending, setWantedPending] = useState(false)
+  // A write made offline reaches the local copy at once but is answered only once the connection returns, so the
+  // switch frees up when the Recipe shows the new value, not only when the write settles.
+  const wanted = isWanted(recipe)
+  useEffect(() => setWantedPending(false), [wanted])
+  // Only the latest write may free the switch when it settles; an earlier one answering late must not.
+  const latestWantedWrite = useRef(0)
   const toggleWanted = () => {
     if (wantedPending) return
     setFailure(null)
     setWantedPending(true)
-    onSetWanted(!isWanted(recipe))
+    const write = ++latestWantedWrite.current
+    onSetWanted(!wanted)
       .catch((error: unknown) => setFailure(messageOf(error)))
-      .finally(() => setWantedPending(false))
+      .finally(() => {
+        if (write === latestWantedWrite.current) setWantedPending(false)
+      })
   }
 
   // What each Item was marked out as in this view, while it stays out. `seenOut` is set once `items` has shown the
@@ -267,16 +272,10 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, cookH
         </Button>
         <Switch
           label="Want to make"
-          checked={isWanted(recipe)}
-          disabled={wantedPending || !online}
-          aria-describedby={online ? undefined : offlineNoteId}
+          checked={wanted}
+          disabled={wantedPending}
           onChange={toggleWanted}
         />
-        {!online && (
-          <p id={offlineNoteId} class="wanted-offline-note">
-            Needs a connection
-          </p>
-        )}
         {recipe.servings !== undefined && <p>Servings: {recipe.servings}</p>}
         {recipe.sourceUrl !== undefined && (
           <p>
