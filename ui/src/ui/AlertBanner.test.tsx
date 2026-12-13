@@ -76,8 +76,8 @@ describe('AlertBanner text type', () => {
 })
 
 describe('AlertBanner shape', () => {
-  it('has the medium corner', () => {
-    expect(declaration('src/ui/AlertBanner.css', '.ui-alert-banner', 'border-radius')).toBe('var(--md-sys-shape-corner-medium)')
+  it('has square corners, as it spans the window edge to edge', () => {
+    expect(declaration('src/ui/AlertBanner.css', '.ui-alert-banner', 'border-radius')).toBe('0')
   })
 })
 
