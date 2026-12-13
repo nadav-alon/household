@@ -127,7 +127,7 @@ function IngredientLine({
       itemAction('not out', 'Not out', () => onNotOut({ itemName: item.name, itemId }))
     ) : offersHandOff && catalogueHref !== undefined ? (
       <CatalogueHandOff href={catalogueHref} aria-label={`Add ${name} to Catalogue`}>
-        Add to Catalogue
+        Add
       </CatalogueHandOff>
     ) : undefined
   return (
@@ -135,7 +135,6 @@ function IngredientLine({
       headline={ingredientLabel(ingredient, items)}
       supporting={detail || undefined}
       muted={status.kind === 'missing'}
-      stackTrailing={offersHandOff}
       trailing={
         flagged !== null || action !== undefined ? (
           <div class="trailing-cluster">

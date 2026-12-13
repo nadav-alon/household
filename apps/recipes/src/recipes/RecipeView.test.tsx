@@ -693,8 +693,8 @@ describe('RecipeView Add to Catalogue', () => {
         {...defaults}
       />,
     )
-    expect(screen.getAllByText('Add to Catalogue')).toHaveLength(1)
-    const href = within(line('Salt')).getByText('Add to Catalogue').getAttribute('href')!
+    expect(screen.getAllByRole('link', { name: /to Catalogue$/ })).toHaveLength(1)
+    const href = within(line('Salt')).getByRole('link', { name: 'Add Salt to Catalogue' }).getAttribute('href')!
     expect(href).toBe(addToCatalogueHref(rid, 1, 'Salt'))
     expect(href).toMatch(/^\/household\/catalogue\/#\/items\?add=Salt&return=/)
   })
@@ -707,19 +707,14 @@ describe('RecipeView Add to Catalogue', () => {
 })
 
 describe('RecipeView Catalogue hand-off row layout', () => {
-  it('stacks the flag and hand-off under the text of an Unlinked Ingredient, and no other row', () => {
-    render(
-      <RecipeView
-        recipeId={rid}
-        recipe={recipe({ ingredients: [{ name: 'Flour', itemId: id('flour') }, { name: 'Salt' }, { name: 'Pepper', assumed: true }] })}
-        items={items}
-        itemsPort={fakeItemsPort([])}
-        {...defaults}
-      />,
-    )
-    expect(line('Salt').closest('li')).toHaveClass('ui-list-row--stack-trailing')
-    expect(line('Flour').closest('li')).not.toHaveClass('ui-list-row--stack-trailing')
-    expect(line('Pepper').closest('li')).not.toHaveClass('ui-list-row--stack-trailing')
+  it('keeps the flag and hand-off together in the trailing slot of an Unlinked Ingredient, without stacking the row', () => {
+    render(<RecipeView recipeId={rid} recipe={recipe({ ingredients: [{ name: 'Salt' }] })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
+    const row = line('Salt')
+    expect(row).not.toHaveClass('ui-list-row--stack-trailing')
+    const cluster = row.querySelector<HTMLElement>('.ui-list-row__trailing > .trailing-cluster')
+    expect(cluster).not.toBeNull()
+    expect(within(cluster!).getByText('Not in the Catalogue')).toBeInTheDocument()
+    expect(within(cluster!).getByRole('link', { name: 'Add Salt to Catalogue' })).toBeInTheDocument()
   })
 })
 

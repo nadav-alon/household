@@ -261,6 +261,7 @@ main.screen.sign-in {
 
 /* A row's trailing cluster (an Ingredient's flag and action, a Wanted Recipe's tag and chevron) sits together at the row's end, a standard gap apart. */
 .trailing-cluster {
+  white-space: nowrap; /* keeps the flag and its action on the name's line at phone width */
   display: flex;
   align-items: center;
   gap: var(--md-sys-spacing-2);
