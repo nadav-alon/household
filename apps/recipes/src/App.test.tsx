@@ -899,7 +899,7 @@ describe('App offline banner', () => {
         <App recipeStore={recipeStore} itemsPort={itemsPort} />
       </ConnectivityProvider>,
     )
-    fireEvent.click(await screen.findByRole('button', { name: 'Mark Egg as out' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark out: Egg' }))
     await waitFor(() => expect(itemsPort.stateHistory(egg)).toEqual(['out']))
   })
 })
