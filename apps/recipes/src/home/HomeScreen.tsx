@@ -121,7 +121,7 @@ function Section({ title, list, empty, missingItems }: SectionProps) {
               trailing={
                 <span class="trailing-cluster">
                   {isWanted(entry.recipe) && <span class="pill wanted-tag">Want to make</span>}
-                  <ChevronRight aria-hidden="true" data-testid="recipe-row-chevron" />
+                  <ChevronRight class="row-chevron" aria-hidden="true" data-testid="recipe-row-chevron" />
                 </span>
               }
               href={href}

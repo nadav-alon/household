@@ -323,6 +323,16 @@ describe('Home row trailing slot', () => {
   })
 })
 
+describe('Home row chevron', () => {
+  it('renders at the 24dp trailing-icon size, in on-surface-variant', () => {
+    const chevron = rule('\\.trailing-cluster > \\.row-chevron')
+    expect(chevron).toMatch(/width:\s*1\.5rem/)
+    expect(chevron).toMatch(/height:\s*1\.5rem/)
+    expect(chevron).toMatch(/color:\s*var\(--md-sys-color-on-surface-variant\)/)
+    expect(readFileSync('src/home/HomeScreen.tsx', 'utf8')).toMatch(/<ChevronRight class="row-chevron"/)
+  })
+})
+
 describe('Recipe view body title', () => {
   it('matches the bar title\'s size, weight and line-height and leaves a gap before the content that follows', () => {
     const body = rule('\\.recipe-title')
