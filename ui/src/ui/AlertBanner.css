@@ -48,7 +48,7 @@
   color: var(--md-sys-color-on-secondary-container);
 }
 
-/* On the phone a text action drops under the message, end-aligned, so the message keeps the full measure beside the icon; the dismiss button follows it on that row. */
+/* On the phone a text action drops under the message, end-aligned, so the message keeps the full measure beside the icon and the dismiss button, which stays on the first row. */
 @media (max-width: 599.98px) {
   .ui-alert-banner:has(.ui-button--text) {
     flex-wrap: wrap;
@@ -58,7 +58,13 @@
     flex-basis: calc(100% - var(--ui-alert-banner-icon-size) - var(--ui-alert-banner-gap));
   }
 
+  /* The dismiss button (3rem) stays beside the message, so its room and gap leave the message's row. */
+  .ui-alert-banner:has(.ui-button--text):has(.ui-icon-button) .ui-alert-banner__text {
+    flex-basis: calc(100% - var(--ui-alert-banner-icon-size) - 3rem - 2 * var(--ui-alert-banner-gap));
+  }
+
   .ui-alert-banner:has(.ui-button--text) .ui-button--text {
+    order: 1;
     margin-inline-start: auto;
   }
 }
