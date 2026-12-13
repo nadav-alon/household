@@ -24,12 +24,14 @@ export interface AlertBannerProps {
   action?: (ButtonAction & { href?: never }) | LinkAction
   /** When given, the banner shows a dismiss button that calls it; hiding the banner is the caller's to do. */
   onDismiss?: () => void
+  /** Set when the banner spans the window edge to edge (above the app bar): it then has square corners. Inset in a column, leave it unset and the corners stay rounded. */
+  edge?: boolean
 }
 
-/** A full-width banner announced to assistive tech as an alert. */
-export function AlertBanner({ message, tone = 'urgent', action, onDismiss }: AlertBannerProps) {
+/** A banner announced to assistive tech as an alert. */
+export function AlertBanner({ message, tone = 'urgent', action, onDismiss, edge = false }: AlertBannerProps) {
   return (
-    <div role="alert" class={`ui-alert-banner ui-alert-banner--${tone}`}>
+    <div role="alert" class={`ui-alert-banner ui-alert-banner--${tone}${edge ? ' ui-alert-banner--edge' : ''}`}>
       <Icon symbol={tone === 'urgent' ? ErrorIcon : InfoIcon} size="1.5rem" />
       <p class="ui-alert-banner__text">{message}</p>
       {action &&

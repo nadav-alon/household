@@ -76,8 +76,16 @@ describe('AlertBanner text type', () => {
 })
 
 describe('AlertBanner shape', () => {
-  it('has square corners, as it spans the window edge to edge', () => {
-    expect(declaration('src/ui/AlertBanner.css', '.ui-alert-banner', 'border-radius')).toBe('0')
+  it('keeps the medium corner by default', () => {
+    render(<AlertBanner message="x" />)
+    expect(screen.getByRole('alert')).not.toHaveClass('ui-alert-banner--edge')
+    expect(declaration('src/ui/AlertBanner.css', '.ui-alert-banner', 'border-radius')).toBe('var(--md-sys-shape-corner-medium)')
+  })
+
+  it('has square corners when it spans the window edge to edge', () => {
+    render(<AlertBanner message="x" edge />)
+    expect(screen.getByRole('alert')).toHaveClass('ui-alert-banner--edge')
+    expect(declaration('src/ui/AlertBanner.css', '.ui-alert-banner--edge', 'border-radius')).toBe('0')
   })
 })
 
@@ -123,6 +131,14 @@ describe('AlertBanner icon', () => {
     expect(alert().querySelector('svg')!.innerHTML).toContain('currentColor')
   })
 
+  it('sizes the icon from the named custom property the phone layout also reads', () => {
+    const css = 'src/ui/AlertBanner.css'
+    expect(declaration(css, '.ui-alert-banner', '--ui-alert-banner-icon-size')).toBe('1.5rem')
+    expect(declaration(css, '.ui-alert-banner > svg', 'width')).toBe('var(--ui-alert-banner-icon-size)')
+    expect(declaration(css, '.ui-alert-banner > svg', 'height')).toBe('var(--ui-alert-banner-icon-size)')
+    expect(declaration(css, '.ui-alert-banner', 'gap')).toBe('var(--ui-alert-banner-gap)')
+  })
+
   it('keeps the icon from shrinking', () => {
     expect(declaration('src/ui/AlertBanner.css', '.ui-alert-banner > svg', 'flex-shrink')).toBe('0')
   })
@@ -131,9 +147,9 @@ describe('AlertBanner icon', () => {
 describe('AlertBanner window margin', () => {
   const css = 'src/ui/AlertBanner.css'
 
-  it('pads its inline edges by the 16dp window margin, 24dp from 840px', () => {
-    expect(outsideMediaBlock(css, '(min-width: 840px)')).toMatch(/\.ui-alert-banner\s*{[^}]*padding-inline:\s*var\(--md-sys-spacing-4\)/)
-    expect(mediaBlock(css, '(min-width: 840px)')).toMatch(/\.ui-alert-banner\s*{[^}]*padding-inline:\s*var\(--md-sys-spacing-6\)/)
+  it('pads its inline edges by the window margin token', () => {
+    expect(declaration(css, '.ui-alert-banner', 'padding-inline')).toBe('var(--shell-column-padding)')
+    expect(mediaBlock(css, '(min-width: 840px)')).toBe('')
   })
 })
 
@@ -144,7 +160,7 @@ describe('AlertBanner compact layout', () => {
   it('puts a text action under the message, end-aligned, below 600px', () => {
     const block = mediaBlock(css, compact)
     expect(block).toMatch(/\.ui-alert-banner:has\(\.ui-button--text\)\s*{[^}]*flex-wrap:\s*wrap/)
-    expect(block).toMatch(/\.ui-alert-banner:has\(\.ui-button--text\) \.ui-alert-banner__text\s*{[^}]*flex-basis:\s*calc\(100% - 1\.5rem - var\(--md-sys-spacing-2\)\)/)
+    expect(block).toMatch(/\.ui-alert-banner:has\(\.ui-button--text\) \.ui-alert-banner__text\s*{[^}]*flex-basis:\s*calc\(100% - var\(--ui-alert-banner-icon-size\) - var\(--ui-alert-banner-gap\)\)/)
     expect(block).toMatch(/\.ui-alert-banner:has\(\.ui-button--text\) \.ui-button--text\s*{[^}]*margin-inline-start:\s*auto/)
   })
 

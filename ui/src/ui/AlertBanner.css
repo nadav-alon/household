@@ -2,14 +2,24 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--md-sys-spacing-2);
+  /* The icon's size and the gap after it are named once: the phone layout sizes the message's row from them. */
+  --ui-alert-banner-icon-size: 1.5rem;
+  --ui-alert-banner-gap: var(--md-sys-spacing-2);
+  gap: var(--ui-alert-banner-gap);
   padding: var(--md-sys-spacing-2);
-  padding-inline: var(--md-sys-spacing-4);
+  padding-inline: var(--shell-column-padding);
+  border-radius: var(--md-sys-shape-corner-medium);
+}
+
+/* A banner attached to the window edge, edge to edge, rounds no corner: only a free corner of an edge-attached surface is rounded. */
+.ui-alert-banner--edge {
   border-radius: 0;
 }
 
 /* The leading icon keeps its 24dp when the text wraps; it inherits the banner's on-colour. */
 .ui-alert-banner > svg {
+  width: var(--ui-alert-banner-icon-size);
+  height: var(--ui-alert-banner-icon-size);
   flex-shrink: 0;
 }
 
@@ -38,13 +48,6 @@
   color: var(--md-sys-color-on-secondary-container);
 }
 
-/* The expanded window class uses the 24dp window margin. */
-@media (min-width: 840px) {
-  .ui-alert-banner {
-    padding-inline: var(--md-sys-spacing-6);
-  }
-}
-
 /* On the phone a text action drops under the message, end-aligned, so the message keeps the full measure beside the icon; the dismiss button follows it on that row. */
 @media (max-width: 599.98px) {
   .ui-alert-banner:has(.ui-button--text) {
@@ -52,7 +55,7 @@
   }
 
   .ui-alert-banner:has(.ui-button--text) .ui-alert-banner__text {
-    flex-basis: calc(100% - 1.5rem - var(--md-sys-spacing-2));
+    flex-basis: calc(100% - var(--ui-alert-banner-icon-size) - var(--ui-alert-banner-gap));
   }
 
   .ui-alert-banner:has(.ui-button--text) .ui-button--text {

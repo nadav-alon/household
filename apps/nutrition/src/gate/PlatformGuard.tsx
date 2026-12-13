@@ -42,10 +42,11 @@ export function PlatformGuard({ db }: { db: Firestore }) {
 
   if (check === null || check === 'ok') return null
   if (check === 'failed') {
-    return <AlertBanner message="Couldn't check your platform version. Check your connection and reload." />
+    return <AlertBanner edge message="Couldn't check your platform version. Check your connection and reload." />
   }
   return (
     <AlertBanner
+      edge
       message="You need to update your platform deploy."
       action={{ label: 'Open the household setup guide', onAction: () => window.location.assign(HOUSEHOLD_SETUP_DOC_URL) }}
     />

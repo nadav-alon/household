@@ -67,6 +67,7 @@ export function Root() {
     <>
       {error !== null && (
         <AlertBanner
+          edge
           message={`${error} The link was ignored.`}
           onDismiss={() => setState({ config, error: null, proposed: null, kit })}
         />
