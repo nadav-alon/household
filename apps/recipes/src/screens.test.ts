@@ -82,7 +82,11 @@ describe('Cook button on the Recipe view', () => {
   })
 
   it('stays full width below 600px', () => {
-    expect(css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')).not.toMatch(/\.recipe-view > \.ui-button--filled/)
+    const outsideMedia = css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')
+    const hugging = [...outsideMedia.matchAll(/([^{}]*)\{([^}]*)\}/g)].filter(
+      ([, selector, body]) => /align-self/.test(body ?? '') && (selector ?? '').split(',').some((part) => /\.recipe-view\s*>/.test(part) || /^\s*\.ui-button[\w-]*\s*$/.test(part)),
+    )
+    expect(hugging.map(([, selector]) => selector?.trim()), 'a rule outside a media block sets align-self on a .recipe-view child or on every .ui-button').toEqual([])
   })
 })
 
