@@ -18,6 +18,7 @@
 # FIREBASE_SERVICE_ACCOUNT secret like deploy.yml (docs/household-setup.md). Left unset, no deploy
 # runs. A deploy that fails fails the job without un-releasing the tag; re-running it deploys the
 # same tag again without re-tagging. A later push that tags nothing new deploys nothing either.
+# The credential is given to the deploy step alone; install, checks, build and tagging never see it.
 name: Release
 
 on:
@@ -38,8 +39,6 @@ jobs:
     defaults:
       run:
         working-directory: platform
-    env:
-      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -134,21 +133,21 @@ jobs:
           git fetch origin "refs/tags/$TAG:refs/tags/$TAG"
           git worktree add "$RUNNER_TEMP/release" "$TAG"
           cd "$RUNNER_TEMP/release" && npm ci -w data-platform --include-workspace-root
-      - name: Write the service account key
-        if: always() && !cancelled() && steps.deploy-target.outputs.project-id != '' && env.FIREBASE_SERVICE_ACCOUNT != ''
-        run: echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/service-account.json"
-      - name: Fail if FIREBASE_SERVICE_ACCOUNT is missing
-        # Left to Deploy the release, a missing key reaches applicationDefault() with
-        # GOOGLE_APPLICATION_CREDENTIALS='' and throws there, without ever naming the secret.
-        if: always() && !cancelled() && steps.deploy-target.outputs.project-id != '' && env.FIREBASE_SERVICE_ACCOUNT == ''
-        run: |
-          echo "::error::FIREBASE_PROJECT_ID is set but the FIREBASE_SERVICE_ACCOUNT repo secret is not; deploy needs it to write meta/platform (docs/household-setup.md)." >&2
-          exit 1
       - name: Deploy the release
-        if: always() && !cancelled() && steps.deploy-target.outputs.project-id != '' && env.FIREBASE_SERVICE_ACCOUNT != ''
+        # The only step that sees the deploy credential: install, checks, build and tagging run
+        # without it. A missing key is named here, since left to applicationDefault() it throws
+        # with GOOGLE_APPLICATION_CREDENTIALS='' and never mentions the secret.
+        if: always() && !cancelled() && steps.deploy-target.outputs.project-id != ''
         working-directory: ${{ runner.temp }}/release/platform
         env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
           GOOGLE_APPLICATION_CREDENTIALS: ${{ format('{0}/service-account.json', runner.temp) }}
           PROJECT_ID: ${{ steps.deploy-target.outputs.project-id }}
-        run: npm run deploy -- --project "$PROJECT_ID"
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::FIREBASE_PROJECT_ID is set but the FIREBASE_SERVICE_ACCOUNT repo secret is not; deploy needs it to write meta/platform (docs/household-setup.md)." >&2
+            exit 1
+          fi
+          echo "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          npm run deploy -- --project "$PROJECT_ID"
