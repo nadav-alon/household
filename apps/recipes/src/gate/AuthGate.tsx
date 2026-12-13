@@ -82,7 +82,7 @@ export function AuthGate({ client, children }: AuthGateProps) {
 
   switch (state.status) {
     case 'starting':
-      return <LoadingScreen title="Recipes" label="Loading" />
+      return <LoadingScreen title="Recipes" label={CHECKING_LABEL} />
 
     case 'checking':
       return (
