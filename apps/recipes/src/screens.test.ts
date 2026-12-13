@@ -74,6 +74,20 @@ describe('screen column on desktop', () => {
     expect(wide).not.toMatch(/--shell-column-start/)
   })
 
+  it('follows the kit\'s with-Back-button title offset: the same four tokens, less the column\'s own padding', () => {
+    const tokens = (text: string) => [...text.matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1])
+    const kit = readFileSync('../../ui/src/shell/TopAppBar.css', 'utf8')
+    const kitOffset = /--shell-title-start:\s*calc\(([^;]*)\);/.exec(kit)?.[1] ?? ''
+    expect(kitOffset, 'no --shell-title-start rule found in TopAppBar.css').not.toBe('')
+    const own = /--screen-column-start:\s*calc\(([^;]*)\);/.exec(wide)?.[1] ?? ''
+    expect(tokens(own)).toEqual([...tokens(kitOffset), '--shell-column-padding'])
+  })
+
+  it("subtracts the padding the column really has, so the content lands on the title", () => {
+    expect(rule("\\.screen")).toMatch(/padding-inline:\s*var\(--shell-column-padding\)/)
+    expect(rule("\\.recipe-messages")).toMatch(/padding:\s*0 var\(--shell-column-padding\)/)
+  })
+
   it('never outgrows the room right of its start', () => {
     expect(wide).toMatch(/width:\s*calc\(100%\s*-\s*var\(--screen-column-start\)\)/)
   })
