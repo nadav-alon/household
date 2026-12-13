@@ -33,6 +33,13 @@
   }
 }
 
+/* The Recipe view's Cook button fills the column on a phone and, from 600px, hugs its label at the column's start. */
+@media (min-width: 600px) {
+  .recipe-view > .ui-button--filled {
+    align-self: flex-start;
+  }
+}
+
 /* A column of controls inside a card, which pads itself. */
 .stack {
   display: flex;

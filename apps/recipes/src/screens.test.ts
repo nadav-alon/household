@@ -74,6 +74,18 @@ describe('screen column on desktop', () => {
   })
 })
 
+describe('Cook button on the Recipe view', () => {
+  const block = /@media \(min-width: 600px\)\s*\{\s*\.recipe-view > \.ui-button--filled\s*\{[^}]*\}/.exec(css)?.[0] ?? ''
+
+  it('hugs its label at the start of the column from 600px', () => {
+    expect(block).toMatch(/align-self:\s*flex-start/)
+  })
+
+  it('stays full width below 600px', () => {
+    expect(css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')).not.toMatch(/\.recipe-view > \.ui-button--filled/)
+  })
+})
+
 describe('pre-Household cards', () => {
   it('wrap long text so a 360px screen does not scroll sideways', () => {
     expect(rule('\\.ui-centred-card')).toMatch(/overflow-wrap:\s*anywhere/)
