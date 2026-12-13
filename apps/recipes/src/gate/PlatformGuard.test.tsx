@@ -33,6 +33,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  resetUpdateWatch()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
@@ -66,14 +67,12 @@ describe('PlatformGuard', () => {
       return updateSW
     })
     needRefresh?.()
-    try {
-      render(<PlatformGuard db={db} />)
-      expect(await screen.findByRole('alert')).toHaveTextContent(/Reload to get the latest version\./)
-      fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
-      expect(updateSW).toHaveBeenCalledWith(true)
-    } finally {
-      resetUpdateWatch()
-    }
+    render(<PlatformGuard db={db} />)
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent(/Reload to get the latest version\./)
+    expect(alert).not.toHaveTextContent(/Update the app/)
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
+    expect(updateSW).toHaveBeenCalledWith(true)
   })
 
   it('opens the household setup guide in a new tab and leaves the app in place', async () => {
