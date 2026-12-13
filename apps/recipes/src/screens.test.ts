@@ -370,3 +370,14 @@ describe('floating button on desktop', () => {
     expect(readFileSync('index.html', 'utf8')).toMatch(/<div id="app" class="shell-content-start">/)
   })
 })
+
+describe('loading screen', () => {
+  it('centres its content in the viewport less the TopAppBar, from the kit\'s height token', () => {
+    expect(rule('\\.screen--loading')).toMatch(/align-content:\s*center/)
+    expect(rule('\\.screen--loading')).toMatch(/min-height:\s*calc\(100dvh - var\(--shell-top-bar-height\)\)/)
+  })
+
+  it('sits where the sign-in content does, with no room kept for the New Recipe button', () => {
+    expect(rule('\\.screen--loading')).toMatch(/padding-bottom:\s*var\(--md-sys-spacing-4\)/)
+  })
+})

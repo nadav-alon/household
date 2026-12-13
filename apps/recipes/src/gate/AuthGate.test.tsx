@@ -147,15 +147,23 @@ describe('AuthGate first membership check', () => {
     expectAppBarAbove('Checking your Household')
   })
 
-  it('does not claim to check the Household before anyone is known to be signed in', () => {
+  it('shows the app bar above the same progress label before anyone is known to be signed in', () => {
     renderGate()
-    expect(screen.getByRole('progressbar', { name: 'Loading' })).toBeInTheDocument()
-    expect(screen.queryByRole('progressbar', { name: 'Checking your Household' })).toBeNull()
+    expectAppBarAbove('Checking your Household')
   })
 
-  it('shows the app bar above the Loading progress before anyone is known to be signed in', () => {
+  it('keeps the same visible label from the first wait to the membership check', async () => {
+    mocks.householdExists.mockReturnValue(new Promise(() => {}))
     renderGate()
-    expectAppBarAbove('Loading')
+    expect(screen.getByText('Checking your Household')).toBeVisible()
+    mocks.listener!(user)
+    await screen.findByRole('progressbar', { name: 'Checking your Household' })
+    expect(screen.getByText('Checking your Household')).toBeVisible()
+  })
+
+  it('has no third wording while the gate waits', () => {
+    renderGate()
+    expect(screen.queryByText('Loading')).toBeNull()
   })
 
   it('shows the progressbar, not the Sign in screen, while the check after signing in is pending', async () => {
