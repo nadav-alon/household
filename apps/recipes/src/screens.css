@@ -122,12 +122,13 @@ textarea {
   color: var(--md-sys-color-on-surface-variant);
 }
 
-/* Where the browser can size a textarea to its text, a Prep Step or Step's textarea is one or two lines tall and grows
-   with its text, so nothing scrolls inside it. Elsewhere it keeps its rows height and its scrollbar. */
+/* Where the browser can size a textarea to its text, a Prep Step or Step's textarea is the 56px of a single-line field at one
+   line (its padding is what the line and the border leave) and grows with its text, so nothing scrolls inside it. Elsewhere it keeps its rows height and its scrollbar. */
 @supports (field-sizing: content) {
   .step-row textarea {
     field-sizing: content;
-    min-height: 2lh;
+    min-height: 3.5rem;
+    padding-block: calc((3.5rem - 2px - 1lh) / 2);
     overflow-y: hidden;
     resize: none;
   }
