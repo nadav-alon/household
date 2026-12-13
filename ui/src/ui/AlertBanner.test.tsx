@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/preact'
-import { declaration, read, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
+import { declaration, mediaBlock, outsideMediaBlock, read, tokenUsage, typeDeclarations, typeRoleDeclarations } from '../testing/css.ts'
 import ErrorIcon from '~icons/material-symbols/error'
 import InfoIcon from '~icons/material-symbols/info'
 import { AlertBanner } from './AlertBanner.tsx'
@@ -125,5 +125,14 @@ describe('AlertBanner icon', () => {
 
   it('keeps the icon from shrinking', () => {
     expect(declaration('src/ui/AlertBanner.css', '.ui-alert-banner > svg', 'flex-shrink')).toBe('0')
+  })
+})
+
+describe('AlertBanner window margin', () => {
+  const css = 'src/ui/AlertBanner.css'
+
+  it('pads its inline edges by the 16dp window margin, 24dp from 840px', () => {
+    expect(outsideMediaBlock(css, '(min-width: 840px)')).toMatch(/\.ui-alert-banner\s*{[^}]*padding-inline:\s*var\(--md-sys-spacing-4\)/)
+    expect(mediaBlock(css, '(min-width: 840px)')).toMatch(/\.ui-alert-banner\s*{[^}]*padding-inline:\s*var\(--md-sys-spacing-6\)/)
   })
 })

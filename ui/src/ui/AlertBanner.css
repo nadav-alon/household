@@ -3,7 +3,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--md-sys-spacing-2);
-  padding: var(--md-sys-spacing-2) var(--md-sys-spacing-4);
+  padding: var(--md-sys-spacing-2);
+  padding-inline: var(--md-sys-spacing-4);
   border-radius: 0;
 }
 
@@ -35,4 +36,11 @@
 .ui-alert-banner--advisory {
   background: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
+}
+
+/* The expanded window class uses the 24dp window margin. */
+@media (min-width: 840px) {
+  .ui-alert-banner {
+    padding-inline: var(--md-sys-spacing-6);
+  }
 }
