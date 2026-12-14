@@ -66,3 +66,12 @@ A mark that an Ingredient or step has been done in cook mode. Ticks belong to th
 Household, and are forgotten when the Recipe's Ingredients or steps are edited, or on Start over or Done.
 Not the Bought flag, which is the Household's and lives on the Recipe.
 _Avoid_: check, done (for the mark)
+
+### Nutrition
+
+**Computed Nutrition**:
+A Recipe's Nutrition per Serving added up from its Ingredients' linked Items' Foods: g and kg through the
+Food's grams per Serving, ml and l through its ml per Serving, a piece as one Serving; tsp, tbsp, cup and
+an Ingredient with no quantity do not convert. Whole-Recipe totals divide by Servings. It exists only when
+every Ingredient converts; otherwise the Recipe lists the blocking Ingredients. A Recipe shows its entered
+`source` Nutrition first, then a complete Computed Nutrition, then its entered `estimate`.

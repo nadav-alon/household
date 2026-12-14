@@ -7,6 +7,7 @@ import { emulatorConfig, emulatorKit } from './gate/emulator.ts'
 import { PlatformGuard } from './gate/PlatformGuard.tsx'
 import { SetupScreen } from './gate/SetupScreen.tsx'
 import { App } from './App.tsx'
+import { firestoreFoodsPort } from './foods/firestore-foods-port.ts'
 import { firestoreItemsPort } from './items/firestore-items-port.ts'
 import { firestoreRecipeStore } from './recipes/recipe-store.ts'
 import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
@@ -91,5 +92,6 @@ function Connected({ config, kit }: { config: FirebaseWebConfig; kit: LocalKit |
 function SignedIn({ db }: { db: Firestore }) {
   const recipeStore = useMemo(() => firestoreRecipeStore(db), [db])
   const itemsPort = useMemo(() => firestoreItemsPort(db), [db])
-  return <App recipeStore={recipeStore} itemsPort={itemsPort} />
+  const foodsPort = useMemo(() => firestoreFoodsPort(db), [db])
+  return <App recipeStore={recipeStore} itemsPort={itemsPort} foodsPort={foodsPort} />
 }
