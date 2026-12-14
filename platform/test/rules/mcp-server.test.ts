@@ -540,6 +540,26 @@ test("log_food takes mlPerServing for a quick entry, and an entry from a Food co
   assert.equal(refused.isError, true);
 });
 
+test("log_food from a Food copies its gramsPerServing; a quick entry has none", async () => {
+  await seedLocalHousehold("owner-with-foods");
+  await withMcp("owner@example.com", async (client, db) => {
+    const idOf = (result: Awaited<ReturnType<Client["callTool"]>>) =>
+      (JSON.parse((result.content as { text: string }[])[0]?.text ?? "{}") as { id: string }).id;
+    const added = await client.callTool({
+      name: "add_food",
+      arguments: { name: "Weighed dish", perServing: NEW_PER_SERVING, gramsPerServing: 250 },
+    });
+    const fromFood = await client.callTool({ name: "log_food", arguments: { foodId: idOf(added), servings: 2 } });
+    const quick = await client.callTool({
+      name: "log_food",
+      arguments: { name: "Quick dish", nutrition: NEW_PER_SERVING },
+    });
+
+    assert.equal((await storedEntry(db, idOf(fromFood)))?.gramsPerServing, 250, "per serving, not times the 2 servings");
+    assert.equal((await storedEntry(db, idOf(quick)))?.gramsPerServing, undefined);
+  });
+});
+
 test("log_food from a drink Food copies its mlPerServing and ignores one given", async () => {
   await seedLocalHousehold("owner-with-foods");
   await withMcp("owner@example.com", async (client, db) => {

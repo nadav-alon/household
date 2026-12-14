@@ -15,6 +15,7 @@ import {
   type LogEntrySource,
 } from "../nutrition/log-entry.ts";
 import { optionalMillilitersSchema, type Milliliters } from "../nutrition/hydration.ts";
+import type { PositiveGrams } from "../nutrition/positive-grams.ts";
 import { guessMealType, guessMealTypeAtClock } from "../nutrition/meal-type.ts";
 import { nutritionSchema, scaleNutrition, type Nutrition } from "../nutrition/nutrition.ts";
 
@@ -26,7 +27,8 @@ import { nutritionSchema, scaleNutrition, type Nutrition } from "../nutrition/nu
  * 8601 date-time; one with no offset is the machine's local time) to now, and `mealType` to a
  * guess from `eatenAt`'s clock time: the offset it carries, or the machine's local time when it
  * carries none. `mlPerServing` is a quick entry's drink volume per serving; with a `foodId` it is
- * ignored and the entry takes the Food's own.
+ * ignored and the entry takes the Food's own. An entry from a `foodId` also snapshots the Food's
+ * `gramsPerServing`; a quick entry has none.
  */
 export const logFoodInputSchema = z
   .object({
@@ -74,6 +76,7 @@ export async function logFood(
   let perServing: Nutrition;
   let entryEstimated: true | undefined;
   let entryMlPerServing: Milliliters | undefined;
+  let entryGramsPerServing: PositiveGrams | undefined;
   if (foodId !== undefined) {
     if (name !== undefined || nutrition !== undefined) {
       throw new Error("Give either a foodId or a name with nutrition, not both.");
@@ -88,6 +91,7 @@ export async function logFood(
     perServing = food.perServing;
     entryEstimated = food.estimated;
     entryMlPerServing = food.mlPerServing;
+    entryGramsPerServing = food.gramsPerServing;
   } else {
     if (name === undefined || nutrition === undefined) {
       throw new Error("Give a foodId, or a name with nutrition for a quick entry.");
@@ -108,6 +112,7 @@ export async function logFood(
     servings,
     nutrition: scaleNutrition(perServing, servings),
     ...(entryMlPerServing === undefined ? {} : { mlPerServing: entryMlPerServing }),
+    ...(entryGramsPerServing === undefined ? {} : { gramsPerServing: entryGramsPerServing }),
     ...(entryEstimated === undefined ? {} : { estimated: entryEstimated }),
   });
   const created = await addDoc(
