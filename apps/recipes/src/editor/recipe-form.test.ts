@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { core } from 'data-platform'
+import { core, nutrition } from 'data-platform'
 import { validatedRecipe, type Recipe } from '../recipes/recipe-store.ts'
 import { draftOf, editedFields, emptyDraft, emptyIngredient, emptyStep, fieldId, fieldProblems, isClean, moved, recipeOf } from './recipe-form.ts'
 
@@ -220,5 +220,49 @@ describe('isClean', () => {
     draft.steps.push(emptyStep())
     expect(isClean(draft, stew)).toBe(false)
     expect(isClean(draftOf(recipeOf(draft, stew)), stew)).toBe(true)
+  })
+})
+
+describe('Nutrition per Serving', () => {
+  const perServing = { kcal: nutrition.kcal(320), proteinG: nutrition.grams(9), carbsG: nutrition.grams(41), fatG: nutrition.grams(13) }
+  const entered = { ...stew, nutrition: { perServing: perServing, kind: 'estimate' as const } }
+  const typed = { kcal: '320', proteinG: '9', carbsG: '41', fatG: '13', kind: 'source' as const }
+
+  it('draws the entered values and kind from a Recipe, and blank ones from a Recipe without', () => {
+    expect(draftOf(entered).nutrition).toEqual({ ...typed, kind: 'estimate' })
+    expect(draftOf(stew).nutrition).toEqual({ kcal: '', proteinG: '', carbsG: '', fatG: '', kind: '' })
+  })
+
+  it('saves entered values and kind, round-trips them, and a changed value saves', () => {
+    const saved = recipeOf({ ...draftOf(stew), nutrition: typed }, stew)
+    expect(saved.nutrition).toEqual({ perServing, kind: 'source' })
+    expect(validatedRecipe(saved)).toBeDefined()
+    expect(draftOf(saved).nutrition).toEqual(typed)
+    expect(recipeOf({ ...draftOf(entered), nutrition: { ...draftOf(entered).nutrition, kcal: '400' } }, entered).nutrition?.perServing.kcal).toBe(400)
+  })
+
+  it('clears the Nutrition when every field is blank', () => {
+    const cleared = recipeOf({ ...draftOf(entered), nutrition: draftOf(stew).nutrition }, entered)
+    expect('nutrition' in cleared).toBe(false)
+  })
+
+  it('keeps fields the form does not edit', () => {
+    const loose = { ...entered, nutrition: { ...entered.nutrition, extra: 1 } } as unknown as Recipe
+    expect(recipeOf(draftOf(loose), loose).nutrition).toMatchObject({ extra: 1 })
+  })
+
+  it('refuses a half-filled set, a bad number or a missing kind, naming each field; accepts blank', () => {
+    const titled = { ...emptyDraft(), title: 'Soup' }
+    expect(fieldProblems(titled)).toEqual([])
+    expect(fieldProblems({ ...titled, nutrition: { ...typed, fatG: '', kind: '' } }).map((p) => p.field)).toEqual([fieldId.nutrition('fatG'), fieldId.nutrition('kind')])
+    expect(fieldProblems({ ...titled, nutrition: { ...typed, kcal: '-1' } }).map((p) => p.field)).toEqual([fieldId.nutrition('kcal')])
+    expect(fieldProblems({ ...titled, nutrition: typed })).toEqual([])
+  })
+
+  it('counts a changed nutrition field as edited and a changed value as dirty', () => {
+    const before = draftOf(entered)
+    const after = { ...before, nutrition: { ...before.nutrition, proteinG: '10' } }
+    expect(editedFields(before, after)).toEqual([fieldId.nutrition('proteinG')])
+    expect(isClean(after, entered)).toBe(false)
   })
 })
