@@ -480,6 +480,21 @@ describe('LogScreen confirm step', () => {
     expect(logged).toMatchObject({ servings: 0.75, nutrition: { kcal: 375 } })
   })
 
+  it('keeps the Grams typed as typed, through an intermediate 0, and logs the exact quotient', async () => {
+    const { foods, log, onDone } = await setup()
+    await foods.add({ ...schnitzelFields, name: 'Rice', place: undefined, gramsPerServing: nutrition.positiveGrams(300) })
+    fireEvent.click(await screen.findByRole('button', { name: /^(?!Log ).*Rice/ }))
+    const grams = screen.getByLabelText('Grams')
+    fireEvent.input(grams, { target: { value: '0' } })
+    expect(grams).toHaveValue(0)
+    expect(screen.queryByText('Servings must be a positive number.')).toBeNull()
+    fireEvent.input(grams, { target: { value: '100' } })
+    expect(grams).toHaveValue(100)
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(entriesOn(log, TODAY).find((entry) => entry.name === 'Rice')?.servings).toBe(100 / 300)
+  })
+
   it('offers Servings only for a Food without grams per Serving', async () => {
     await setup()
     fireEvent.click(await screen.findByRole('button', { name: /^(?!Log ).*Schnitzel plate/ }))
