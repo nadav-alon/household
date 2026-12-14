@@ -59,7 +59,7 @@ export function createHouseholdServer(db: Firestore): McpServer {
     "list_foods",
     {
       description:
-        "Every live Food the Household has saved, with its `place`, `perServing` Nutrition, `mlPerServing` (the volume of one serving in ml, when it is a drink) and `itemId` (the Item it is made from, when linked), so an existing Food can be reused instead of adding a duplicate. Soft-deleted Foods are left out.",
+        "Every live Food the Household has saved, with its `place`, `perServing` Nutrition, `mlPerServing` (the volume of one serving in ml, when it is a drink), `gramsPerServing` (the mass of one serving in grams, when known) and `itemId` (the Item it is made from, when linked), so an existing Food can be reused instead of adding a duplicate. Soft-deleted Foods are left out.",
       annotations: READ_ONLY,
     },
     async () => asJson(await readFoods(db)),
@@ -95,7 +95,7 @@ export function createHouseholdServer(db: Firestore): McpServer {
     "add_food",
     {
       description:
-        "Add a Food to the Household: a dish or product that is not a Recipe. Check list_foods first and reuse an existing Food rather than adding a duplicate. `perServing` is the Nutrition (kcal, proteinG, carbsG, fatG) of one serving, which `servingLabel` may describe (\"1 plate\"); `place` is where it is eaten or bought; for a drink, `mlPerServing` is the volume of one serving in ml (a positive number), and leave it out for anything that is not a drink. A guess from a photo or a description rather than a label or source MUST be saved with `estimated: true`; leave `estimated` out only for numbers taken from a label or source. Returns the new Food's id.",
+        "Add a Food to the Household: a dish or product that is not a Recipe. Check list_foods first and reuse an existing Food rather than adding a duplicate. `perServing` is the Nutrition (kcal, proteinG, carbsG, fatG) of one serving, which `servingLabel` may describe (\"1 plate\"); `place` is where it is eaten or bought; for a drink, `mlPerServing` is the volume of one serving in ml (a positive number), and leave it out for anything that is not a drink; `gramsPerServing` is the mass of one serving in grams (a positive number), left out when unknown. A guess from a photo or a description rather than a label or source MUST be saved with `estimated: true`; leave `estimated` out only for numbers taken from a label or source. Returns the new Food's id.",
       inputSchema: newFoodSchema,
       annotations: ADDS_ONLY,
     },
@@ -105,7 +105,7 @@ export function createHouseholdServer(db: Firestore): McpServer {
     "set_food_nutrition",
     {
       description:
-        "Change the Nutrition of one live Food, by an id from list_foods. `perServing` replaces its per-serving Nutrition (kcal, proteinG, carbsG, fatG) and is validated as add_food validates it. `estimated` replaces the Food's flag: pass `estimated: true` for a guess, and leave it out for numbers taken from a label or source (which clears the flag). `mlPerServing` is the volume of one serving in ml, for a drink; leave it out to keep the Food's own, or pass `mlPerServing: null` to clear it when the Food is not a drink. Its other fields are kept, and Log Entries already logged from it keep the Nutrition they were logged with. Returns the Food's id.",
+        "Change the Nutrition of one live Food, by an id from list_foods. `perServing` replaces its per-serving Nutrition (kcal, proteinG, carbsG, fatG) and is validated as add_food validates it. `estimated` replaces the Food's flag: pass `estimated: true` for a guess, and leave it out for numbers taken from a label or source (which clears the flag). `mlPerServing` is the volume of one serving in ml, for a drink; leave it out to keep the Food's own, or pass `mlPerServing: null` to clear it when the Food is not a drink. `gramsPerServing` is the mass of one serving in grams (a positive number); leave it out to keep the Food's own. Its other fields are kept, and Log Entries already logged from it keep the Nutrition they were logged with. Returns the Food's id.",
       inputSchema: setFoodNutritionSchema,
       annotations: UPDATES,
     },

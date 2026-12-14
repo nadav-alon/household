@@ -184,6 +184,48 @@ test("add_food takes an optional mlPerServing for a drink, which list_foods then
   assert.equal(saved?.mlPerServing, 350);
 });
 
+test("add_food takes an optional gramsPerServing, which list_foods then returns; a non-positive one is refused", async () => {
+  await seedLocalHousehold("owner-with-foods");
+  const perServing = { kcal: 160, proteinG: 25, carbsG: 8, fatG: 2 };
+
+  for (const gramsPerServing of [0, -1]) {
+    const refused = await callTool("owner@example.com", "add_food", { name: "Refused grams", perServing, gramsPerServing });
+    assert.equal(refused.isError, true, String(gramsPerServing));
+  }
+  const added = await callTool("owner@example.com", "add_food", { name: "Weighed dish", perServing, gramsPerServing: 250 });
+  const plain = await callTool("owner@example.com", "add_food", { name: "Unweighed dish", perServing });
+  const foods = await callTool("owner@example.com", "list_foods");
+
+  const listed = foods.json as { id: string; name: string; gramsPerServing?: number }[];
+  assert.equal(listed.some((food) => food.name === "Refused grams"), false, "the refused calls wrote nothing");
+  assert.equal(listed.find((food) => food.id === (added.json as { id: string }).id)?.gramsPerServing, 250);
+  assert.equal(listed.find((food) => food.id === (plain.json as { id: string }).id)?.gramsPerServing, undefined);
+});
+
+test("set_food_nutrition sets a Food's gramsPerServing and keeps it when left out; a non-positive one is refused", async () => {
+  await seedLocalHousehold("owner-with-foods");
+  await withMcp("owner@example.com", async (client, db) => {
+    const food = await addDrink(client);
+    const stored = async () => (await getDoc(doc(db, "foods", food))).data();
+    const perServing = NEW_PER_SERVING;
+
+    const refused = await client.callTool({
+      name: "set_food_nutrition",
+      arguments: { foodId: food, perServing, gramsPerServing: 0 },
+    });
+    const afterRefused = (await stored())?.gramsPerServing;
+    await client.callTool({ name: "set_food_nutrition", arguments: { foodId: food, perServing, gramsPerServing: 250 } });
+    const set = (await stored())?.gramsPerServing;
+    await client.callTool({ name: "set_food_nutrition", arguments: { foodId: food, perServing } });
+
+    assert.equal(refused.isError, true);
+    assert.equal(afterRefused, undefined, "the refused call changed nothing");
+    assert.equal(set, 250);
+    assert.equal((await stored())?.gramsPerServing, 250, "left out keeps the mass");
+    assert.equal((await stored())?.mlPerServing, 330, "and the volume");
+  });
+});
+
 test("set_food_nutrition changes a Food's Nutrition and estimated flag, which list_foods then shows, and leaves its Log Entries alone", async () => {
   await seedLocalHousehold("owner-with-foods");
   const { db, close } = await signedInClient("owner@example.com");
