@@ -266,6 +266,13 @@ test("collection validation: mlPerServing, where present, must be a positive num
   }
 });
 
+test("collection validation: gramsPerServing, where present, must be a positive number", async () => {
+  await assertMemberWrite("Food with grams", { ...validFood, gramsPerServing: 120 }, "accept");
+  for (const [name, value] of [["zero", 0], ["negative", -1], ["string", "120"], ["infinity", Infinity]] as const) {
+    await assertMemberWrite(`gramsPerServing ${name}`, { ...validFood, gramsPerServing: value }, "reject");
+  }
+});
+
 test("itemFoods: an unclaimed linked Food can still be soft-deleted, and relinking needs the new Item's claim", async () => {
   await seedHousehold(rulesTestEnv.env, alice);
   await seedFood(rulesTestEnv.env, foodId("schnitzel"));

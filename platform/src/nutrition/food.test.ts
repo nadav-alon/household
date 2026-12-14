@@ -85,3 +85,11 @@ test("mlPerServing is optional and, when present, a positive finite number", () 
     assert.ok(!foodSchema.safeParse({ ...valid, mlPerServing: value }).success, String(value));
   }
 });
+
+test("gramsPerServing is optional and, when present, a positive finite number", () => {
+  assert.ok(foodSchema.safeParse(valid).success);
+  assert.ok(foodSchema.safeParse({ ...valid, gramsPerServing: 120 }).success);
+  for (const value of [0, -1, Infinity, "120", null]) {
+    assert.ok(!foodSchema.safeParse({ ...valid, gramsPerServing: value }).success, String(value));
+  }
+});
