@@ -9,6 +9,7 @@ import { fakeItems } from '../items/fake-items.ts'
 import type { ItemState } from '../items/items.ts'
 import { listed } from '../items/items.contract.ts'
 import type { FoodFields, Foods, SavedFood } from '../foods/foods.ts'
+import { fakeRecipes } from '../recipes/fake-recipes.ts'
 import { fakeLogStore } from '../log/fake-log-store.ts'
 import type { LogEntry, LogStore } from '../log/log-store.ts'
 import { quickToast, schnitzel } from '../log/log-store.contract.ts'
@@ -68,7 +69,7 @@ async function setup({
   const onDone = vi.fn()
   const view = renderInAppBar(
     <>
-      <LogScreen log={log} foods={foods} items={items} day={viewed} now={now} onDone={onDone} lookUpProduct={lookUpProduct} newItem={newItem} onNewItemStarted={onNewItemStarted} onAddToCatalogue={onAddToCatalogue} />
+      <LogScreen recipes={fakeRecipes()} log={log} foods={foods} items={items} day={viewed} now={now} onDone={onDone} lookUpProduct={lookUpProduct} newItem={newItem} onNewItemStarted={onNewItemStarted} onAddToCatalogue={onAddToCatalogue} />
       <SnackbarHost />
     </>,
   )
@@ -176,7 +177,7 @@ describe('LogScreen Recents, beyond the list', () => {
   })
 
   it('shows no Recents heading when there are no Foods and nothing logged', async () => {
-    renderInAppBar(<LogScreen log={fakeLogStore()} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={vi.fn()} />)
+    renderInAppBar(<LogScreen recipes={fakeRecipes()} log={fakeLogStore()} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={vi.fn()} />)
     await screen.findByLabelText('Search foods')
     expect(screen.queryByText('Recents')).toBeNull()
   })
@@ -209,14 +210,14 @@ describe('LogScreen Recents, beyond the list', () => {
       onError?.(new Error('foods offline'))
       return () => {}
     })
-    renderInAppBar(<LogScreen log={fakeLogStore()} foods={foods} items={fakeItems()} day={TODAY} now={NOW} onDone={vi.fn()} />)
+    renderInAppBar(<LogScreen recipes={fakeRecipes()} log={fakeLogStore()} foods={foods} items={fakeItems()} day={TODAY} now={NOW} onDone={vi.fn()} />)
     expect(await screen.findByRole('alert')).toHaveTextContent('foods offline')
   })
 
   it('shows a failure to load Recents', async () => {
     const log = fakeLogStore()
     vi.spyOn(log, 'recent').mockRejectedValue(new Error('recents offline'))
-    renderInAppBar(<LogScreen log={log} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={vi.fn()} />)
+    renderInAppBar(<LogScreen recipes={fakeRecipes()} log={log} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={vi.fn()} />)
     expect(await screen.findByRole('alert')).toHaveTextContent('recents offline')
   })
 })
@@ -952,7 +953,7 @@ describe('LogScreen opened from an estimate link', () => {
     const foods: Foods = fakeFoods()
     const log: LogStore = fakeLogStore()
     const onDone = vi.fn()
-    renderInAppBar(<LogScreen log={log} foods={foods} items={fakeItems()} day={TODAY} now={NOW} onDone={onDone} estimate={estimate} />)
+    renderInAppBar(<LogScreen recipes={fakeRecipes()} log={log} foods={foods} items={fakeItems()} day={TODAY} now={NOW} onDone={onDone} estimate={estimate} />)
     return { foods, log, onDone }
   }
 
@@ -1099,7 +1100,7 @@ describe('LogScreen opened from an estimate link', () => {
 
 describe('LogScreen back arrow', () => {
   it('has one Back on each step', async () => {
-    renderInAppBar(<LogScreen log={fakeLogStore()} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={vi.fn()} />)
+    renderInAppBar(<LogScreen recipes={fakeRecipes()} log={fakeLogStore()} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={vi.fn()} />)
     expectOneBackInAppBar()
     fireEvent.click(screen.getByRole('button', { name: 'Quick entry' }))
     expectOneBackInAppBar()
@@ -1149,7 +1150,7 @@ describe('LogScreen system back, beyond one visit', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^(?!Log ).*Toast/ }))
     expect(history.state).toMatchObject({ logStep: true })
     unmount()
-    const remounted = renderInAppBar(<LogScreen log={fakeLogStore()} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={onDone} />)
+    const remounted = renderInAppBar(<LogScreen recipes={fakeRecipes()} log={fakeLogStore()} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={onDone} />)
     expect(await screen.findByLabelText('Search foods')).toBeInTheDocument()
     await waitFor(() => expect(history.state).not.toMatchObject({ logStep: true }))
     remounted.unmount()
@@ -1158,7 +1159,7 @@ describe('LogScreen system back, beyond one visit', () => {
   it('gives an estimate link’s Quick Entry its own entry, so system back and Back both return to the list', async () => {
     const onDone = vi.fn()
     renderInAppBar(
-      <LogScreen log={fakeLogStore()} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={onDone} estimate={{ name: 'Shawarma plate', place: '', kcal: '', proteinG: '', carbsG: '', fatG: '', servings: '1', estimated: false }} />,
+      <LogScreen recipes={fakeRecipes()} log={fakeLogStore()} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={onDone} estimate={{ name: 'Shawarma plate', place: '', kcal: '', proteinG: '', carbsG: '', fatG: '', servings: '1', estimated: false }} />,
     )
     await waitFor(() => expect(history.state).toMatchObject({ logStep: true }))
     history.back()
@@ -1322,7 +1323,7 @@ describe('LogScreen stock actions after logging a Food linked to an Item', () =>
     await log.create({ ...schnitzel, name: 'Protein drink', source: { kind: 'food', foodId } })
     renderInAppBar(
       <>
-        <LogScreen log={log} foods={foods} items={items} day={TODAY} now={NOW} onDone={vi.fn()} />
+        <LogScreen recipes={fakeRecipes()} log={log} foods={foods} items={items} day={TODAY} now={NOW} onDone={vi.fn()} />
         <SnackbarHost />
       </>,
     )
@@ -1421,7 +1422,7 @@ describe('LogScreen stock actions on every path that logs a linked Food', () => 
     await log.create({ ...schnitzel, name: 'Protein drink', source: { kind: 'food', foodId } })
     renderInAppBar(
       <>
-        <LogScreen log={log} foods={foods} items={items} day={TODAY} now={NOW} onDone={vi.fn()} />
+        <LogScreen recipes={fakeRecipes()} log={log} foods={foods} items={items} day={TODAY} now={NOW} onDone={vi.fn()} />
         <SnackbarHost />
       </>,
     )
@@ -1533,7 +1534,7 @@ describe('LogScreen stock actions on every path that logs a linked Food', () => 
       await foods.add({ ...schnitzelFields, name: 'Protein drink', ...(existing.itemId !== undefined && { itemId }) })
       renderInAppBar(
         <>
-          <LogScreen log={fakeLogStore()} foods={foods} items={items} day={TODAY} now={NOW} onDone={vi.fn()} estimate={link} />
+          <LogScreen recipes={fakeRecipes()} log={fakeLogStore()} foods={foods} items={items} day={TODAY} now={NOW} onDone={vi.fn()} estimate={link} />
           <SnackbarHost />
         </>,
       )
@@ -1801,7 +1802,7 @@ describe('LogScreen opened from a recipe link', () => {
   it('opens on the confirm step for the Recipe, and 0.5 Servings logs half its per-Serving Nutrition as a Quick Entry', async () => {
     const log: LogStore = fakeLogStore()
     const onDone = vi.fn()
-    renderInAppBar(<LogScreen log={log} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={onDone} recipe={recipe} />)
+    renderInAppBar(<LogScreen recipes={fakeRecipes()} log={log} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={onDone} recipe={recipe} />)
     expect(screen.getByRole('heading', { name: 'Pancakes' })).toBeInTheDocument()
     fireEvent.input(screen.getByLabelText('Servings'), { target: { value: '0.5' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -1814,9 +1815,160 @@ describe('LogScreen opened from a recipe link', () => {
   it('keeps an estimated Recipe\'s Nutrition estimated on the entry', async () => {
     const log: LogStore = fakeLogStore()
     const onDone = vi.fn()
-    renderInAppBar(<LogScreen log={log} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={onDone} recipe={{ ...recipe, estimated: true }} />)
+    renderInAppBar(<LogScreen recipes={fakeRecipes()} log={log} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={onDone} recipe={{ ...recipe, estimated: true }} />)
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(onDone).toHaveBeenCalled())
     expect(entriesOn(log, TODAY)[0]).toMatchObject({ estimated: true })
+  })
+})
+
+describe('LogScreen search finds Recipes', () => {
+  const pancakeNutrition = { perServing: { kcal: kcal(300), proteinG: grams(10), carbsG: grams(40), fatG: grams(8) }, kind: 'source' as const }
+
+  function setupWithRecipes() {
+    const recipes = fakeRecipes()
+    const log: LogStore = fakeLogStore()
+    const onDone = vi.fn()
+    renderInAppBar(<><LogScreen log={log} foods={fakeFoods()} items={fakeItems()} recipes={recipes} day={TODAY} now={NOW} onDone={onDone} /><SnackbarHost /></>)
+    return { recipes, log, onDone }
+  }
+
+  it('lists a Recipe that has Nutrition beside the Foods, and not one without', async () => {
+    const { recipes } = setupWithRecipes()
+    recipes.seed({ title: 'Pancakes', servings: 4, nutrition: pancakeNutrition })
+    recipes.seed({ title: 'Pancake syrup' })
+    fireEvent.input(await screen.findByLabelText('Search foods'), { target: { value: 'pancake' } })
+    const section = await screen.findByRole('region', { name: 'Recipes' })
+    expect(within(section).getByText('Pancakes')).toBeInTheDocument()
+    expect(within(section).queryByText('Pancake syrup')).not.toBeInTheDocument()
+  })
+
+  it('lists a Recipe whose Nutrition is added up from its Ingredients\' Foods', async () => {
+    const recipes = fakeRecipes()
+    const foods = fakeFoods()
+    const items = fakeItems()
+    const flour = items.seed('Flour')
+    await foods.add({ name: 'Flour', perServing: { kcal: kcal(100), proteinG: grams(3), carbsG: grams(20), fatG: grams(1) }, estimated: false, itemId: flour })
+    recipes.seed({ title: 'Dough', servings: 1, ingredients: [{ name: 'Flour', itemId: flour, quantity: 2, unit: 'piece' }] })
+    renderInAppBar(<LogScreen log={fakeLogStore()} foods={foods} items={items} recipes={recipes} day={TODAY} now={NOW} onDone={vi.fn()} />)
+    fireEvent.input(await screen.findByLabelText('Search foods'), { target: { value: 'dough' } })
+    expect(within(await screen.findByRole('region', { name: 'Recipes' })).getByText('Dough')).toBeInTheDocument()
+  })
+
+  it('lists no Recipes section when none match', async () => {
+    const { recipes } = setupWithRecipes()
+    recipes.seed({ title: 'Pancakes', servings: 4, nutrition: pancakeNutrition })
+    fireEvent.input(await screen.findByLabelText('Search foods'), { target: { value: 'soup' } })
+    expect(screen.queryByRole('region', { name: 'Recipes' })).not.toBeInTheDocument()
+  })
+
+  it('logs a picked Recipe with Servings as the Log link does: a Quick Entry in fractional Servings', async () => {
+    const { recipes, log, onDone } = setupWithRecipes()
+    recipes.seed({ title: 'Pancakes', servings: 4, nutrition: pancakeNutrition })
+    fireEvent.input(await screen.findByLabelText('Search foods'), { target: { value: 'pancake' } })
+    fireEvent.click(within(await screen.findByRole('region', { name: 'Recipes' })).getByText('Pancakes'))
+    fireEvent.input(screen.getByLabelText('Servings'), { target: { value: '0.5' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(entriesOn(log, TODAY)).toEqual([
+      expect.objectContaining({ name: 'Pancakes', source: { kind: 'quick' }, servings: 0.5, nutrition: { kcal: 150, proteinG: 5, carbsG: 20, fatG: 4 } }),
+    ])
+  })
+
+  it('keeps an estimated Recipe\'s Nutrition estimated on the entry', async () => {
+    const { recipes, log, onDone } = setupWithRecipes()
+    recipes.seed({ title: 'Pancakes', servings: 4, nutrition: { ...pancakeNutrition, kind: 'estimate' } })
+    fireEvent.input(await screen.findByLabelText('Search foods'), { target: { value: 'pancake' } })
+    fireEvent.click(within(await screen.findByRole('region', { name: 'Recipes' })).getByText('Pancakes'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(entriesOn(log, TODAY)[0]).toMatchObject({ estimated: true })
+  })
+})
+
+describe('LogScreen logging a Recipe with no Servings', () => {
+  const nutritionOf = { perServing: { kcal: kcal(300), proteinG: grams(10), carbsG: grams(40), fatG: grams(8) }, kind: 'source' as const }
+
+  async function pickPancakes() {
+    const recipes = fakeRecipes()
+    const id = recipes.seed({ title: 'Pancakes', nutrition: nutritionOf })
+    const log: LogStore = fakeLogStore()
+    const onDone = vi.fn()
+    renderInAppBar(<><LogScreen log={log} foods={fakeFoods()} items={fakeItems()} recipes={recipes} day={TODAY} now={NOW} onDone={onDone} /><SnackbarHost /></>)
+    fireEvent.input(await screen.findByLabelText('Search foods'), { target: { value: 'pancake' } })
+    fireEvent.click(within(await screen.findByRole('region', { name: 'Recipes' })).getByText('Pancakes'))
+    return { recipes, id, log, onDone }
+  }
+
+  it('asks for the Servings first, saves them on the Recipe, then goes on to confirm', async () => {
+    const { recipes, id } = await pickPancakes()
+    expect(screen.queryByLabelText('Servings')).not.toBeInTheDocument()
+    fireEvent.input(screen.getByLabelText('Recipe servings'), { target: { value: '4' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save and log' }))
+    expect(await screen.findByLabelText('Servings')).toBeInTheDocument()
+    const saved = await new Promise<readonly { id: string; recipe: { servings?: number } }[]>((resolve) => recipes.watch(resolve))
+    expect(saved.find((entry) => entry.id === id)?.recipe.servings).toBe(4)
+  })
+
+  it('does not go on until the Servings are a whole number above zero', async () => {
+    await pickPancakes()
+    const save = screen.getByRole('button', { name: 'Save and log' })
+    expect(save).toBeDisabled()
+    fireEvent.input(screen.getByLabelText('Recipe servings'), { target: { value: '2.5' } })
+    expect(save).toBeDisabled()
+    fireEvent.input(screen.getByLabelText('Recipe servings'), { target: { value: '0' } })
+    expect(save).toBeDisabled()
+  })
+
+  it('logs the Recipe once confirmed, as it does one that had Servings', async () => {
+    const { log, onDone } = await pickPancakes()
+    fireEvent.input(screen.getByLabelText('Recipe servings'), { target: { value: '4' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save and log' }))
+    fireEvent.input(await screen.findByLabelText('Servings'), { target: { value: '0.5' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(entriesOn(log, TODAY)).toEqual([
+      expect.objectContaining({ name: 'Pancakes', source: { kind: 'quick' }, servings: 0.5, nutrition: { kcal: 150, proteinG: 5, carbsG: 20, fatG: 4 } }),
+    ])
+  })
+
+  it('confirms with the Nutrition the Servings make computable, not the estimate shown before them, as the Log link does', async () => {
+    const recipes = fakeRecipes()
+    const foods = fakeFoods()
+    const items = fakeItems()
+    const flour = items.seed('Flour')
+    await foods.add({ name: 'Flour', perServing: { kcal: kcal(100), proteinG: grams(3), carbsG: grams(20), fatG: grams(1) }, estimated: false, itemId: flour })
+    recipes.seed({ title: 'Dough', nutrition: { ...nutritionOf, kind: 'estimate' }, ingredients: [{ name: 'Flour', itemId: flour, quantity: 4, unit: 'piece' }] })
+    const log: LogStore = fakeLogStore()
+    const onDone = vi.fn()
+    renderInAppBar(<LogScreen log={log} foods={foods} items={items} recipes={recipes} day={TODAY} now={NOW} onDone={onDone} />)
+    fireEvent.input(await screen.findByLabelText('Search foods'), { target: { value: 'dough' } })
+    fireEvent.click(within(await screen.findByRole('region', { name: 'Recipes' })).getByText('Dough'))
+    fireEvent.input(screen.getByLabelText('Recipe servings'), { target: { value: '4' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save and log' }))
+    await screen.findByLabelText('Servings')
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    const [entry] = entriesOn(log, TODAY)
+    expect(entry).toEqual(expect.objectContaining({ name: 'Dough', nutrition: { kcal: 100, proteinG: 3, carbsG: 20, fatG: 1 } }))
+    expect(entry).not.toHaveProperty('estimated', true)
+  })
+
+  it('goes on to confirm without waiting for the server to answer the Servings write', async () => {
+    const { recipes } = await pickPancakes()
+    vi.spyOn(recipes, 'setServings').mockReturnValue(new Promise(() => {}))
+    fireEvent.input(screen.getByLabelText('Recipe servings'), { target: { value: '4' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save and log' }))
+    expect(await screen.findByLabelText('Servings')).toBeInTheDocument()
+  })
+
+  it('says so, and still goes on, when the server refuses the Servings', async () => {
+    const { recipes } = await pickPancakes()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(recipes, 'setServings').mockRejectedValue(new Error('refused'))
+    fireEvent.input(screen.getByLabelText('Recipe servings'), { target: { value: '4' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save and log' }))
+    expect(await screen.findByLabelText('Servings')).toBeInTheDocument()
+    expect(await screen.findByText('Could not save the Recipe\'s Servings.')).toBeInTheDocument()
   })
 })

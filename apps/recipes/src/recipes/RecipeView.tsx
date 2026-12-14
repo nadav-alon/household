@@ -1,6 +1,6 @@
 import type { RefObject } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import type { core, recipes } from 'data-platform'
+import { recipes, type core } from 'data-platform'
 import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
 import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
@@ -18,7 +18,6 @@ import { FlagPill } from './FlagPill.tsx'
 import { flag, ingredientDetail } from './ingredient-text.ts'
 import { hasTicks, readTicks } from '../cook/cook-ticks.ts'
 import type { RecipeId } from './recipe-store.ts'
-import { shownNutrition, NO_FOODS, type FoodsByItemId, type ShownNutrition } from './recipe-nutrition.ts'
 import { classifyIngredient, ingredientLabel, isBought, isWanted, type ItemsById } from './makeability.ts'
 
 export interface RecipeViewProps {
@@ -27,7 +26,7 @@ export interface RecipeViewProps {
   recipe: recipes.Recipe
   items: ItemsById
   /** The live Foods by Item, which a Recipe's Nutrition is added up from; `null` while they have not arrived or could not be read, when the Nutrition is left out. */
-  foods?: FoodsByItemId | null
+  foods?: recipes.FoodsByItemId | null
   /** Where "Mark out" writes an Item's State. */
   itemsPort: ItemsPort
   /** Where the link to the Recipe's editor points. */
@@ -97,7 +96,7 @@ const BLOCKER_TEXT = {
 } as const
 
 /** The Recipe's Nutrition per Serving and where it comes from, or the Ingredients that keep it from being computed. */
-function NutritionSection({ shown }: { shown: ShownNutrition }) {
+function NutritionSection({ shown }: { shown: recipes.ShownNutrition }) {
   if (shown.from === 'none') {
     if (shown.blockers.length === 0 && !shown.servingsMissing) return null
     return (
@@ -294,7 +293,7 @@ function useBarTitleClamped(articleRef: RefObject<HTMLElement>, title: string): 
   return clamped
 }
 
-export function RecipeView({ recipeId, recipe, items, foods = NO_FOODS, itemsPort, editHref, cookHref, onSetWanted, onSetServings, goToNutrition = (href) => location.assign(href) }: RecipeViewProps) {
+export function RecipeView({ recipeId, recipe, items, foods = recipes.NO_FOODS, itemsPort, editHref, cookHref, onSetWanted, onSetServings, goToNutrition = (href) => location.assign(href) }: RecipeViewProps) {
   const [inFlight, setInFlight] = useState<ReadonlySet<core.ItemId>>(new Set())
   const [failure, setFailure] = useState<string | null>(null)
 
@@ -369,7 +368,7 @@ export function RecipeView({ recipeId, recipe, items, foods = NO_FOODS, itemsPor
   const articleRef = useRef<HTMLElement | null>(null)
   const titleClamped = useBarTitleClamped(articleRef, recipe.title)
 
-  const shown = foods === null ? null : shownNutrition(recipe, items, foods)
+  const shown = foods === null ? null : recipes.shownNutrition(recipe, items, foods)
   const resuming = hasTicks(readTicks(recipeId, recipe))
   const host = recipe.sourceUrl === undefined ? undefined : sourceHost(recipe.sourceUrl)
 

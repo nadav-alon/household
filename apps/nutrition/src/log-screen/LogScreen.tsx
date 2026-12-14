@@ -11,12 +11,16 @@ import { type Day } from '../day.ts'
 import type { EstimateLink } from '../estimate-link.ts'
 import type { RecipeLink } from '../recipe-link.ts'
 import type { Foods, SavedFood } from '../foods/foods.ts'
+import type { Recipes, SavedRecipe } from '../recipes/recipes.ts'
+import { recipeRow, recipeRows, type RecipeRow } from './recipe-rows.ts'
 import { type Items, type SavedItem } from '../items/items.ts'
 import { BackArrow } from '../BackArrow.tsx'
 import { estimatedMark } from '../foods/EstimatedMark.tsx'
 import { byName, matches } from '../foods/matches.ts'
 import { supportingLine } from '../foods/supporting-line.ts'
 import { errorMessage } from '../error-message.ts'
+import { settleInBackground } from '../settle-in-background.ts'
+import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import type { LogEntry, LogStore } from '../log/log-store.ts'
 import { guessMealType } from '../meal-type.ts'
 import { recents, type Recent } from '../log/recents.ts'
@@ -24,6 +28,7 @@ import { ConfirmStep, type Picked } from './ConfirmStep.tsx'
 import { defaultConfirmValues } from './confirm-fields.tsx'
 import { logPicked, showLogged, type Stock } from './log-picked.ts'
 import type { ProductLookup } from '../open-food-facts/open-food-facts.ts'
+import { RecipeServingsStep } from './RecipeServingsStep.tsx'
 import { QuickEntryForm } from './QuickEntryForm.tsx'
 import { useStepHistory } from './use-step-history.ts'
 
@@ -34,6 +39,8 @@ export interface LogScreenProps {
   log: LogStore
   foods: Foods
   items: Items
+  /** The Household's Recipes, which search offers beside the Foods and whose Servings are saved when one without is logged. */
+  recipes: Recipes
   /** The Day being logged on. */
   day: Day
   /** The current instant; the eaten time is defaulted from it. */
@@ -84,6 +91,11 @@ function pickedFood(food: SavedFood): Picked {
   }
 }
 
+/** The confirm step's subject for a Recipe: a Quick Entry counted in Servings of the Recipe. */
+function pickedRecipe(link: RecipeLink): Picked {
+  return { name: link.name, source: { kind: 'quick' }, perServing: link.perServing, ...(link.estimated && { estimated: true as const }) }
+}
+
 /** A saved Food as a row; `recent` is whether it was logged before. */
 function foodRow(food: SavedFood, recent: boolean): PickRow {
   return { key: food.id, name: food.name, place: food.place, perServing: food.perServing, estimated: food.estimated, picked: pickedFood(food), recent }
@@ -109,18 +121,20 @@ function recentRow(recent: Recent, foodsById: ReadonlyMap<nutrition.FoodId, Save
 
 /** Which step of logging the screen is on: choosing what to log, confirming a pick, or typing a Quick Entry. */
 type Mode = { kind: 'choose' } | { kind: 'confirm'; picked: Picked } | { kind: 'quick'; name?: string; itemId?: core.ItemId; barcode?: core.Barcode }
+  | { kind: 'recipe-servings'; row: RecipeRow }
   | { kind: 'unknown-barcode'; barcode: core.Barcode }
 
 /** Logging one thing on a Day: a Recent, a saved Food, or a Quick Entry. */
-export function LogScreen({ log, foods, items, day, now, onDone, onSaved, estimate, recipe, lookUpProduct, newItem, onNewItemStarted, onAddToCatalogue }: LogScreenProps) {
+export function LogScreen({ log, foods, items, recipes, day, now, onDone, onSaved, estimate, recipe, lookUpProduct, newItem, onNewItemStarted, onAddToCatalogue }: LogScreenProps) {
   const [mode, setMode] = useState<Mode>(
     recipe !== undefined
-      ? { kind: 'confirm', picked: { name: recipe.name, source: { kind: 'quick' }, perServing: recipe.perServing, ...(recipe.estimated && { estimated: true as const }) } }
+      ? { kind: 'confirm', picked: pickedRecipe(recipe) }
       : estimate === undefined ? { kind: 'choose' } : { kind: 'quick' },
   )
   const [savedFoods, setSavedFoods] = useState<readonly SavedFood[]>([])
   // Items are offered only once Foods have loaded, so an Item with a Food is never shown as its own row first.
   const [foodsLoaded, setFoodsLoaded] = useState(false)
+  const [savedRecipes, setSavedRecipes] = useState<readonly SavedRecipe[]>([])
   const [savedItems, setSavedItems] = useState<readonly SavedItem[]>([])
   const [itemsLoaded, setItemsLoaded] = useState(false)
   // The latest Items, for the snackbar action, which outlives the render that offered it.
@@ -137,6 +151,7 @@ export function LogScreen({ log, foods, items, day, now, onDone, onSaved, estima
     setSavedFoods(loaded)
     setFoodsLoaded(true)
   }, (err) => setLoadError(errorMessage(err, 'Could not load Foods.'))), [foods])
+  useEffect(() => recipes.watch(setSavedRecipes, (err) => setLoadError(errorMessage(err, 'Could not load Recipes.'))), [recipes])
   useEffect(() => items.watch((loaded) => {
     setSavedItems(loaded)
     setItemsLoaded(true)
@@ -187,6 +202,8 @@ export function LogScreen({ log, foods, items, day, now, onDone, onSaved, estima
   // An Item with a Food is offered as that Food, so only Items no live Food links to are offered themselves.
   const linkedItemIds = new Set(savedFoods.flatMap((food) => food.itemId ?? []))
   const foundItems = typed === '' || !foodsLoaded ? [] : savedItems.filter((item) => !linkedItemIds.has(item.id) && matches(item, query))
+  // Recipes wait for Foods and Items too, so one is never shown with an estimate that its computed Nutrition then replaces.
+  const foundRecipes = typed === '' || !foodsLoaded || !itemsLoaded ? [] : recipeRows(savedRecipes, savedItems, savedFoods).filter((row) => matches(row.link, query))
   const foodsById = new Map(savedFoods.map((food) => [food.id, food]))
   const offered = recents(recentEntries, foodsById, guessMealType(now)).flatMap((recent) => recentRow(recent, foodsById) ?? [])
   const offeredFoodIds = new Set(offered.map((row) => row.key))
@@ -236,10 +253,24 @@ export function LogScreen({ log, foods, items, day, now, onDone, onSaved, estima
     else enter({ kind: 'quick', name: item.name, itemId: item.id, barcode })
   }
   const pickFood = (food: SavedFood) => enter({ kind: 'confirm', picked: pickedFood(food) })
+  /** A Recipe with Servings goes to its confirm step; one without is asked for them first. */
+  const pickRecipe = (row: RecipeRow) => enter(row.servingsMissing ? { kind: 'recipe-servings', row } : { kind: 'confirm', picked: pickedRecipe(row.link) })
+  /** Saves the Servings on the Recipe without waiting for the server, which offline answers only when the network returns, and goes on to log it. */
+  const saveServings = ({ id, link }: RecipeRow, servings: number) => {
+    // With the Servings the Recipe's shown Nutrition can change (computed rather than the estimate), so confirm with it as the Log link would.
+    const saved = savedRecipes.find((candidate) => candidate.id === id)
+    const withServings = saved === undefined ? undefined : recipeRow({ id, recipe: { ...saved.recipe, servings } }, savedItems, savedFoods)
+    settleInBackground('Recipe', recipes.setServings(id, servings), () => showSnackbar({ text: 'Could not save the Recipe\'s Servings.' }))
+    enter({ kind: 'confirm', picked: pickedRecipe(withServings?.link ?? link) })
+  }
   const backToChoosing = stepHistory.back
   const saved = stepHistory.finish
   if (mode.kind === 'confirm') {
     return <ConfirmStep log={log} stock={stock} picked={mode.picked} day={day} now={now} onSaved={saved} onBack={backToChoosing} />
+  }
+  if (mode.kind === 'recipe-servings') {
+    const { row } = mode
+    return <RecipeServingsStep name={row.link.name} onSave={(servings) => saveServings(row, servings)} onBack={backToChoosing} />
   }
   if (mode.kind === 'quick') {
     return <QuickEntryForm log={log} stock={stock} foods={foods} day={day} now={now} estimate={estimate} onSaved={saved} onBack={backToChoosing} initialName={mode.name} itemId={mode.itemId} barcode={mode.barcode} lookUpProduct={lookUpProduct} />
@@ -293,6 +324,16 @@ export function LogScreen({ log, foods, items, day, now, onDone, onSaved, estima
               Quick entry for “{typed}”
             </Button>
           </section>
+          {foundRecipes.length > 0 && (
+            <section aria-label="Recipes">
+              <SectionHeading level={3}>Recipes</SectionHeading>
+              <ul class="entry-list">
+                {foundRecipes.map((row) => (
+                  <ListRow key={row.id} headline={row.link.name} supporting={supportingLine(row.link)} onActivate={() => pickRecipe(row)} trailing={estimatedMark(row.link.estimated)} />
+                ))}
+              </ul>
+            </section>
+          )}
           {foundItems.length > 0 && (
             <section aria-label="Catalogue items">
               <SectionHeading level={3}>Catalogue items</SectionHeading>
