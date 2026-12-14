@@ -38,7 +38,7 @@ export async function deleteRecipe(db: Firestore, id: RecipeId): Promise<RecipeI
 
 /**
  * Which Recipe's entered Nutrition changes: `nutrition` is validated as the Recipe schema validates it,
- * and left out clears it. No other key is accepted.
+ * and left out clears it. No other top-level key is accepted; `nutrition` is loose, as in a stored Recipe.
  */
 export const setRecipeNutritionSchema = z.strictObject({
   recipeId: recipeIdSchema,
