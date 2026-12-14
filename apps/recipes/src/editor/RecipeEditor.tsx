@@ -45,12 +45,14 @@ import {
   moved,
   type Problem,
   recipeOf,
+  NUTRITION_PARTS,
   UNITS,
   updated,
   without,
   type IngredientDraft,
   type IngredientLink,
   type IngredientUnit,
+  type NutritionPart,
   type RecipeDraft,
   type StepDraft,
 } from './recipe-form.ts'
@@ -236,6 +238,28 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
             value={draft.sourceUrl}
             onInput={(e) => change({ sourceUrl: e.currentTarget.value })}
           />
+          <EditorSection heading="Nutrition per Serving">
+            {NUTRITION_PARTS.map((part) => (
+              <TextField
+                key={part}
+                label={NUTRITION_LABELS[part]}
+                {...fieldProps(fieldId.nutrition(part))}
+                inputMode="decimal"
+                value={draft.nutrition[part]}
+                onInput={(e) => change({ nutrition: { ...draft.nutrition, [part]: e.currentTarget.value } })}
+              />
+            ))}
+            <Select
+              label="Nutrition kind"
+              {...fieldProps(fieldId.nutrition('kind'))}
+              value={draft.nutrition.kind}
+              onChange={(e) => change({ nutrition: { ...draft.nutrition, kind: e.currentTarget.value as RecipeDraft['nutrition']['kind'] } })}
+            >
+              <option value="">Not entered</option>
+              <option value="source">From the source</option>
+              <option value="estimate">An estimate</option>
+            </Select>
+          </EditorSection>
           <EditorSection heading="Ingredients">
             <FieldError id="items-load-error" error={itemsFailed ? 'The Items could not be loaded, so Ingredients cannot be linked.' : undefined} />
             {draft.ingredients.map((ingredient, i) => (
@@ -622,6 +646,13 @@ function StepList({ label, heading, steps, idOf, fieldProps, onChange, onAddedKe
 }
 
 /** A named group of the editor's form: a heading, which names the group, over its rows and Add button. */
+const NUTRITION_LABELS: Record<NutritionPart, string> = {
+  kcal: 'Calories (kcal)',
+  proteinG: 'Protein (g)',
+  carbsG: 'Carbs (g)',
+  fatG: 'Fat (g)',
+}
+
 function EditorSection({ heading, children }: { heading: string; children: ComponentChildren }) {
   const headingId = useUniqueId()
   return (
