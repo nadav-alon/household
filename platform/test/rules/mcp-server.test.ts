@@ -54,7 +54,7 @@ async function addDrink(client: Client): Promise<string> {
   return (JSON.parse((result.content as { text: string }[])[0]?.text ?? "{}") as { id: string }).id;
 }
 
-test("the server lists the four read tools, read only, and the nine write tools, which are not", async () => {
+test("the server lists the four read tools, read only, and the ten write tools, which are not", async () => {
   const { db, close } = await signedInClient("owner@example.com");
   const { client, close: closeMcp } = await connectedMcpClient(db);
   try {
@@ -73,6 +73,7 @@ test("the server lists the four read tools, read only, and the nine write tools,
       "set_food_nutrition",
       "set_ingredient_link",
       "set_item_state",
+      "set_recipe_nutrition",
     ]);
     for (const tool of tools) {
       assert.equal(tool.annotations?.readOnlyHint, tool.name.startsWith("list_"), tool.name);
