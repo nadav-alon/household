@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Rules**, **Schema**: a Food and a Log Entry take an optional positive `gramsPerServing`, the mass of one serving in grams; a Log Entry's is fixed after logging, as `mlPerServing` is. `add_food` and `set_food_nutrition` take it (`set_food_nutrition` keeps it when left out), `list_foods` returns it, and `log_food` from a Food copies it. Redeploy `firestore.rules`.
 - **Guard**: `MIN_REQUIRED_PLATFORM` is now 0.32.1: an app built against an earlier release reads `appOutdated`, because the `itemFoods` rules refuse a Food written with an `itemId` unless the same batch writes its claim (#557, #568, #586). Rebuild the app against 0.32.1 or later.
 - **Rules**: every live linked Food must hold its `itemFoods` claim; the exemption for Foods linked before claims existed is gone (#573). Deploy runs the new `002-item-foods-backfill` migration first, which writes the missing claims (replacing stale ones) and fails on Items with several live Foods (it leaves those unclaimed and fails, so deploy stops before the rules ship; soft-delete or unlink all but one Food per Item, then rerun the deploy). `set_food_item` drops its non-atomic pre-check.
 

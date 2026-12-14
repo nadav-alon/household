@@ -644,6 +644,11 @@ service cloud.firestore {
       return !('mlPerServing' in data) || isFinitePositive(data.mlPerServing);
     }
 
+    /** An optional `gramsPerServing`: absent, or a finite number above zero. */
+    function isValidGramsPerServing(data) {
+      return !('gramsPerServing' in data) || isFinitePositive(data.gramsPerServing);
+    }
+
     /** Matches `foodSchema`: extra fields tolerate additive evolution. */
     function isValidFood(data) {
       return isNonEmptyString(data.name)
@@ -652,6 +657,7 @@ service cloud.firestore {
         && isValidNutrition(data.perServing)
         && (!('servingLabel' in data) || data.servingLabel is string)
         && isValidMlPerServing(data)
+        && isValidGramsPerServing(data)
         && isValidEstimated(data)
         && (!('itemId' in data) || isNonEmptyString(data.itemId))
         && isValidDeletedAt(data);
@@ -676,6 +682,7 @@ service cloud.firestore {
         && 'nutrition' in data
         && isValidNutrition(data.nutrition)
         && isValidMlPerServing(data)
+        && isValidGramsPerServing(data)
         && (!('googleHealthId' in data) || isNonEmptyString(data.googleHealthId))
         && (!('googleHealthStale' in data) || (data.googleHealthStale == true && 'googleHealthId' in data))
         && (!('hydrationGoogleHealthId' in data) || isNonEmptyString(data.hydrationGoogleHealthId))
@@ -1093,13 +1100,14 @@ service cloud.firestore {
     }
 
     /**
-     * A Log Entry's `name`, `mlPerServing` and per-serving Nutrition (each `nutrition` total divided by `servings`)
+     * A Log Entry's `name`, `mlPerServing`, `gramsPerServing` and per-serving Nutrition (each `nutrition` total divided by `servings`)
      * are a snapshot of what was eaten and never change after logging. A `servings` edit rescales the
      * stored totals, so the per-serving values may differ by at most 0.01 (rounding), never more.
      */
     function logEntrySnapshotUnchanged(oldData, newData) {
       return oldData.name == newData.name
         && oldData.get('mlPerServing', null) == newData.get('mlPerServing', null)
+        && oldData.get('gramsPerServing', null) == newData.get('gramsPerServing', null)
         && perServingWithin(oldData, newData, 'kcal')
         && perServingWithin(oldData, newData, 'proteinG')
         && perServingWithin(oldData, newData, 'carbsG')

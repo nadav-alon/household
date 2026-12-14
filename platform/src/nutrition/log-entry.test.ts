@@ -119,3 +119,10 @@ test("mlPerServing is optional and, when present, a positive finite number", () 
     assert.ok(!logEntrySchema.safeParse({ ...quick, mlPerServing: value }).success, String(value));
   }
 });
+
+test("gramsPerServing is optional and, when present, a positive finite number", () => {
+  assert.ok(logEntrySchema.safeParse({ ...quick, gramsPerServing: 120 }).success);
+  for (const value of [0, -1, Infinity, "120", null]) {
+    assert.ok(!logEntrySchema.safeParse({ ...quick, gramsPerServing: value }).success, String(value));
+  }
+});

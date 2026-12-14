@@ -3,6 +3,7 @@ import { deletedAtSchema, firestoreTimestampSchema } from "../core/index.ts";
 import { foodIdSchema } from "./food.ts";
 import { optionalMillilitersSchema } from "./hydration.ts";
 import { nutritionSchema } from "./nutrition.ts";
+import { optionalPositiveGramsSchema } from "./positive-grams.ts";
 
 /** `nutritionLogs/{uid}`: a Member's log, whose `entries` subcollection holds their Log Entries. */
 export const NUTRITION_LOGS_COLLECTION = "nutritionLogs";
@@ -72,6 +73,8 @@ export type LogEntrySource = z.infer<typeof logEntrySourceSchema>;
  * `googleHealthId` is a pending removal from Google Health.
  * `mlPerServing` snapshots the drink's volume per serving, as `nutrition` snapshots its macros: the
  * entry's volume is that times `servings`; absent means it is not a drink.
+ * `gramsPerServing` snapshots the mass of one serving in grams the same way; absent means it was
+ * not known.
  * `hydrationGoogleHealthId` and `hydrationGoogleHealthStale` carry the same sync state for the
  * drink's hydration data point, which a drink entry (one with `mlPerServing`) is pushed as in
  * addition to its nutrition one.
@@ -87,6 +90,7 @@ export const logEntrySchema = z
     servings: z.number().positive(),
     nutrition: nutritionSchema,
     mlPerServing: optionalMillilitersSchema,
+    gramsPerServing: optionalPositiveGramsSchema,
     googleHealthId: googleHealthIdSchema.optional(),
     googleHealthStale: z.literal(true).optional(),
     hydrationGoogleHealthId: googleHealthIdSchema.optional(),
