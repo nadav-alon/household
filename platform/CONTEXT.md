@@ -207,6 +207,7 @@ It can be marked `estimated: true` when its numbers are a guess rather than a la
 `false` is spelled as absence, as on a Food.
 A quick entry's `nutrition` is given per serving and multiplied by `servings`, as a Food's is.
 A drink carries `mlPerServing` (positive), snapshotted like the Nutrition: its volume is that times `servings`.
+A Log Entry may also snapshot a Food's `gramsPerServing` (positive) the same way, frozen after logging.
 A drink also records its Google Health hydration data point, as `hydrationGoogleHealthId` and
 `hydrationGoogleHealthStale`, which work as `googleHealthId` and `googleHealthStale` do.
 Soft-deletable and never hard-deleted. Only the owning Member reads or writes it, not even another

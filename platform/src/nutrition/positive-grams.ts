@@ -1,9 +1,6 @@
 import { z } from "zod";
 
-// Exported, unlike the module-private standard in docs/project-standards.md, because
-// `optionalPositiveGramsSchema` composes it; the guard and constructor below stay the way in for values
-// written in source.
-export const positiveGramsSchema = z.number().positive().brand<"PositiveGrams">();
+const positiveGramsSchema = z.number().positive().brand<"PositiveGrams">();
 
 /** A mass in grams, above zero and finite: a mass of 0 means nothing. */
 export type PositiveGrams = z.infer<typeof positiveGramsSchema>;
