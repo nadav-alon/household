@@ -9,6 +9,7 @@ import { DayScreen } from './day-screen/DayScreen.tsx'
 import { FoodsScreen } from './foods-screen/FoodsScreen.tsx'
 import type { Foods } from './foods/foods.ts'
 import type { Items } from './items/items.ts'
+import type { Recipes } from './recipes/recipes.ts'
 import type { ProductLookup } from './open-food-facts/open-food-facts.ts'
 import type { GoogleHealth } from './google-health/google-health.ts'
 import { useGoogleHealthPush } from './google-health/use-google-health-push.ts'
@@ -37,6 +38,8 @@ export interface AppPorts {
   log: LogStore
   foods: Foods
   items: Items
+  /** The Household's Recipes, which the Log screen's search offers; without it none are. */
+  recipes?: Recipes
   targets: TargetsPort
   settings: SettingsPort
   water: WaterLog
@@ -46,7 +49,7 @@ export interface AppPorts {
 }
 
 /** The signed-in app: the Member's Day as home, with the screens reached from it. */
-export function App({ log: store, foods, items, targets, settings, water: waterLog, googleHealth, lookUpProduct }: AppPorts) {
+export function App({ log: store, foods, items, recipes, targets, settings, water: waterLog, googleHealth, lookUpProduct }: AppPorts) {
   const { log, water, chip } = useGoogleHealthPush(store, waterLog, settings, googleHealth)
   // Whichever screen the Member is on, a write the server rolled back is told to them.
   useRefusalSnackbar(log, 'A Log Entry could not be saved and was rolled back.')
@@ -83,6 +86,7 @@ export function App({ log: store, foods, items, targets, settings, water: waterL
           log={log}
           foods={foods}
           items={items}
+          recipes={recipes}
           day={route.day}
           now={now}
           estimate={route.estimate}

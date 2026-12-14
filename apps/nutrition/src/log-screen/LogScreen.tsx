@@ -11,6 +11,8 @@ import { type Day } from '../day.ts'
 import type { EstimateLink } from '../estimate-link.ts'
 import type { RecipeLink } from '../recipe-link.ts'
 import type { Foods, SavedFood } from '../foods/foods.ts'
+import type { Recipes, SavedRecipe } from '../recipes/recipes.ts'
+import { recipeRows } from './recipe-rows.ts'
 import { type Items, type SavedItem } from '../items/items.ts'
 import { BackArrow } from '../BackArrow.tsx'
 import { estimatedMark } from '../foods/EstimatedMark.tsx'
@@ -34,6 +36,8 @@ export interface LogScreenProps {
   log: LogStore
   foods: Foods
   items: Items
+  /** The Household's Recipes, which search offers beside the Foods; without it none are offered. */
+  recipes?: Recipes
   /** The Day being logged on. */
   day: Day
   /** The current instant; the eaten time is defaulted from it. */
@@ -84,6 +88,11 @@ function pickedFood(food: SavedFood): Picked {
   }
 }
 
+/** The confirm step's subject for a Recipe: a Quick Entry counted in Servings of the Recipe. */
+function pickedRecipe(link: RecipeLink): Picked {
+  return { name: link.name, source: { kind: 'quick' }, perServing: link.perServing, ...(link.estimated && { estimated: true as const }) }
+}
+
 /** A saved Food as a row; `recent` is whether it was logged before. */
 function foodRow(food: SavedFood, recent: boolean): PickRow {
   return { key: food.id, name: food.name, place: food.place, perServing: food.perServing, estimated: food.estimated, picked: pickedFood(food), recent }
@@ -112,15 +121,16 @@ type Mode = { kind: 'choose' } | { kind: 'confirm'; picked: Picked } | { kind: '
   | { kind: 'unknown-barcode'; barcode: core.Barcode }
 
 /** Logging one thing on a Day: a Recent, a saved Food, or a Quick Entry. */
-export function LogScreen({ log, foods, items, day, now, onDone, onSaved, estimate, recipe, lookUpProduct, newItem, onNewItemStarted, onAddToCatalogue }: LogScreenProps) {
+export function LogScreen({ log, foods, items, recipes, day, now, onDone, onSaved, estimate, recipe, lookUpProduct, newItem, onNewItemStarted, onAddToCatalogue }: LogScreenProps) {
   const [mode, setMode] = useState<Mode>(
     recipe !== undefined
-      ? { kind: 'confirm', picked: { name: recipe.name, source: { kind: 'quick' }, perServing: recipe.perServing, ...(recipe.estimated && { estimated: true as const }) } }
+      ? { kind: 'confirm', picked: pickedRecipe(recipe) }
       : estimate === undefined ? { kind: 'choose' } : { kind: 'quick' },
   )
   const [savedFoods, setSavedFoods] = useState<readonly SavedFood[]>([])
   // Items are offered only once Foods have loaded, so an Item with a Food is never shown as its own row first.
   const [foodsLoaded, setFoodsLoaded] = useState(false)
+  const [savedRecipes, setSavedRecipes] = useState<readonly SavedRecipe[]>([])
   const [savedItems, setSavedItems] = useState<readonly SavedItem[]>([])
   const [itemsLoaded, setItemsLoaded] = useState(false)
   // The latest Items, for the snackbar action, which outlives the render that offered it.
@@ -137,6 +147,7 @@ export function LogScreen({ log, foods, items, day, now, onDone, onSaved, estima
     setSavedFoods(loaded)
     setFoodsLoaded(true)
   }, (err) => setLoadError(errorMessage(err, 'Could not load Foods.'))), [foods])
+  useEffect(() => recipes?.watch(setSavedRecipes, (err) => setLoadError(errorMessage(err, 'Could not load Recipes.'))), [recipes])
   useEffect(() => items.watch((loaded) => {
     setSavedItems(loaded)
     setItemsLoaded(true)
@@ -187,6 +198,7 @@ export function LogScreen({ log, foods, items, day, now, onDone, onSaved, estima
   // An Item with a Food is offered as that Food, so only Items no live Food links to are offered themselves.
   const linkedItemIds = new Set(savedFoods.flatMap((food) => food.itemId ?? []))
   const foundItems = typed === '' || !foodsLoaded ? [] : savedItems.filter((item) => !linkedItemIds.has(item.id) && matches(item, query))
+  const foundRecipes = typed === '' ? [] : recipeRows(savedRecipes, savedItems, savedFoods).filter((row) => matches({ name: row.link.name }, query))
   const foodsById = new Map(savedFoods.map((food) => [food.id, food]))
   const offered = recents(recentEntries, foodsById, guessMealType(now)).flatMap((recent) => recentRow(recent, foodsById) ?? [])
   const offeredFoodIds = new Set(offered.map((row) => row.key))
@@ -293,6 +305,16 @@ export function LogScreen({ log, foods, items, day, now, onDone, onSaved, estima
               Quick entry for “{typed}”
             </Button>
           </section>
+          {foundRecipes.length > 0 && (
+            <section aria-label="Recipes">
+              <SectionHeading level={3}>Recipes</SectionHeading>
+              <ul class="entry-list">
+                {foundRecipes.map((row) => (
+                  <ListRow key={row.id} headline={row.link.name} supporting={supportingLine(row.link)} onActivate={() => enter({ kind: 'confirm', picked: pickedRecipe(row.link) })} trailing={estimatedMark(row.link.estimated)} />
+                ))}
+              </ul>
+            </section>
+          )}
           {foundItems.length > 0 && (
             <section aria-label="Catalogue items">
               <SectionHeading level={3}>Catalogue items</SectionHeading>
