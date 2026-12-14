@@ -1790,3 +1790,33 @@ describe('LogScreen scanning a barcode', () => {
     })
   })
 })
+
+describe('LogScreen opened from a recipe link', () => {
+  const recipe = {
+    name: 'Pancakes',
+    perServing: { kcal: kcal(300), proteinG: grams(10), carbsG: grams(40), fatG: grams(8) },
+    estimated: false,
+  }
+
+  it('opens on the confirm step for the Recipe, and 0.5 Servings logs half its per-Serving Nutrition as a Quick Entry', async () => {
+    const log: LogStore = fakeLogStore()
+    const onDone = vi.fn()
+    renderInAppBar(<LogScreen log={log} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={onDone} recipe={recipe} />)
+    expect(screen.getByRole('heading', { name: 'Pancakes' })).toBeInTheDocument()
+    fireEvent.input(screen.getByLabelText('Servings'), { target: { value: '0.5' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(entriesOn(log, TODAY)).toEqual([
+      expect.objectContaining({ name: 'Pancakes', source: { kind: 'quick' }, servings: 0.5, nutrition: { kcal: 150, proteinG: 5, carbsG: 20, fatG: 4 } }),
+    ])
+  })
+
+  it('keeps an estimated Recipe\'s Nutrition estimated on the entry', async () => {
+    const log: LogStore = fakeLogStore()
+    const onDone = vi.fn()
+    renderInAppBar(<LogScreen log={log} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={onDone} recipe={{ ...recipe, estimated: true }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(entriesOn(log, TODAY)[0]).toMatchObject({ estimated: true })
+  })
+})

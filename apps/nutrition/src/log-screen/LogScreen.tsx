@@ -9,6 +9,7 @@ import { SearchBar } from 'household-ui/ui/SearchBar.tsx'
 import { ScanEntry } from 'household-ui/scan/ScanEntry.tsx'
 import { type Day } from '../day.ts'
 import type { EstimateLink } from '../estimate-link.ts'
+import type { RecipeLink } from '../recipe-link.ts'
 import type { Foods, SavedFood } from '../foods/foods.ts'
 import { type Items, type SavedItem } from '../items/items.ts'
 import { BackArrow } from '../BackArrow.tsx'
@@ -43,6 +44,8 @@ export interface LogScreenProps {
   onSaved?: () => void
   /** An estimate link's contents: the screen opens on a Quick Entry filled with them. */
   estimate?: EstimateLink
+  /** A Recipe handed over by the recipes app: the screen opens on the confirm step for it, logged as a Quick Entry counted in Servings of the Recipe. */
+  recipe?: RecipeLink
   /** How a new Food started from an Item with a barcode is prefilled; without one the form starts empty. */
   lookUpProduct?: ProductLookup
   /** A Catalogue Item just added for a scanned barcode: once it has loaded, the screen starts a Food linked to it. */
@@ -109,8 +112,12 @@ type Mode = { kind: 'choose' } | { kind: 'confirm'; picked: Picked } | { kind: '
   | { kind: 'unknown-barcode'; barcode: core.Barcode }
 
 /** Logging one thing on a Day: a Recent, a saved Food, or a Quick Entry. */
-export function LogScreen({ log, foods, items, day, now, onDone, onSaved, estimate, lookUpProduct, newItem, onNewItemStarted, onAddToCatalogue }: LogScreenProps) {
-  const [mode, setMode] = useState<Mode>(estimate === undefined ? { kind: 'choose' } : { kind: 'quick' })
+export function LogScreen({ log, foods, items, day, now, onDone, onSaved, estimate, recipe, lookUpProduct, newItem, onNewItemStarted, onAddToCatalogue }: LogScreenProps) {
+  const [mode, setMode] = useState<Mode>(
+    recipe !== undefined
+      ? { kind: 'confirm', picked: { name: recipe.name, source: { kind: 'quick' }, perServing: recipe.perServing, ...(recipe.estimated && { estimated: true as const }) } }
+      : estimate === undefined ? { kind: 'choose' } : { kind: 'quick' },
+  )
   const [savedFoods, setSavedFoods] = useState<readonly SavedFood[]>([])
   // Items are offered only once Foods have loaded, so an Item with a Food is never shown as its own row first.
   const [foodsLoaded, setFoodsLoaded] = useState(false)
