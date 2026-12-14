@@ -598,6 +598,15 @@ service cloud.firestore {
             && data.boughtIngredients.keys().hasAny([data.ingredients[0].name])));
     }
 
+    /** Matches `recipeNutritionSchema`: Nutrition per serving and a kind of `source` or `estimate`. */
+    function isValidRecipeNutrition(data) {
+      return data is map
+        && 'perServing' in data
+        && isValidNutrition(data.perServing)
+        && 'kind' in data
+        && data.kind in ['source', 'estimate'];
+    }
+
     /** Matches `recipeSchema`: extra fields tolerate additive evolution. */
     function isValidRecipe(data) {
       return isNonEmptyString(data.title)
@@ -607,6 +616,7 @@ service cloud.firestore {
         && (!('servings' in data) || (data.servings is int && data.servings > 0))
         && (!('sourceUrl' in data) || data.sourceUrl is string)
         && (!('notes' in data) || data.notes is string)
+        && (!('nutrition' in data) || isValidRecipeNutrition(data.nutrition))
         && (!('wanted' in data) || data.wanted == true)
         && isValidBought(data)
         && isValidDeletedAt(data);

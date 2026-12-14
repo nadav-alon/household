@@ -7,7 +7,7 @@ import { setIngredientLink, setIngredientLinkSchema } from "./ingredient-writer.
 import { readCategories, readFoods, readItems, readRecipes } from "./household-reader.ts";
 import { addFood, newFoodSchema, setFoodItem, setFoodItemSchema, setFoodNutrition, setFoodNutritionSchema } from "./food-writer.ts";
 import { logFood, logFoodInputSchema } from "./log-writer.ts";
-import { addRecipe, deleteRecipe, newRecipeSchema } from "./recipe-writer.ts";
+import { addRecipe, deleteRecipe, newRecipeSchema, setRecipeNutrition, setRecipeNutritionSchema } from "./recipe-writer.ts";
 import { recipeId, recipeIdSchema } from "../recipes/recipe.ts";
 import { stateSchema } from "../core/state.ts";
 import { setLiveItemState } from "./household-writer.ts";
@@ -31,7 +31,7 @@ function asError(error: unknown): { isError: true; content: [{ type: "text"; tex
 /**
  * The MCP server over one Household's Firestore. Its read tools return raw records: what is
  * makeable, and what to shop for, is left to the model to work out from them. Its writes,
- * `add_catalogue_item`, `add_food`, `set_food_nutrition`, `set_food_item`, `log_food`, `add_recipe`, `delete_recipe`, `set_item_state` and `set_ingredient_link`, ask for no
+ * `add_catalogue_item`, `add_food`, `set_food_nutrition`, `set_food_item`, `log_food`, `add_recipe`, `delete_recipe`, `set_recipe_nutrition`, `set_item_state` and `set_ingredient_link`, ask for no
  * confirmation of their own: the client's tool permission prompt is the only one. Connect it to a
  * transport with `server.connect`.
  */
@@ -152,6 +152,22 @@ export function createHouseholdServer(db: Firestore): McpServer {
     async ({ recipeId: id }) => {
       try {
         return asJson({ id: await deleteRecipe(db, recipeId(id)) });
+      } catch (error) {
+        return asError(error);
+      }
+    },
+  );
+  server.registerTool(
+    "set_recipe_nutrition",
+    {
+      description:
+        "Set or clear the entered Nutrition per Serving of one live Recipe, by an id from list_recipes. `nutrition` is `perServing` (kcal, proteinG, carbsG, fatG of one serving) and a required `kind`: `source` for numbers taken from the Recipe's source, `estimate` for numbers worked out by hand or by an assistant. Leave `nutrition` out to clear it. It replaces any Nutrition the Recipe has, and its other fields are kept. An unknown or soft-deleted Recipe is refused. Returns the Recipe's id.",
+      inputSchema: setRecipeNutritionSchema,
+      annotations: UPDATES,
+    },
+    async (input) => {
+      try {
+        return asJson({ id: await setRecipeNutrition(db, input) });
       } catch (error) {
         return asError(error);
       }

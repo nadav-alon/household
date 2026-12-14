@@ -104,7 +104,7 @@ Category's default.
 
 **Recipe**:
 A dish the Household cooks, one document with everything embedded: a title, its Ingredients, prep
-steps (done before cooking starts) and steps, and optionally servings, a source URL and notes. It is a
+steps (done before cooking starts) and steps, and optionally servings, a source URL, notes and entered **Recipe Nutrition**. It is a
 **Wanted Recipe** when the Household wants to make it. Never versioned, soft-deletable and never
 hard-deleted, so its id stays stable and anything that points at it keeps pointing at the same Recipe.
 _Avoid_: dish, meal
@@ -159,8 +159,15 @@ _Avoid_: priority
 
 **Nutrition**:
 The macros of some amount of food: `kcal`, `proteinG`, `carbsG` and `fatG`, each a number of at least 0.
-A value shape that other records embed, not a collection of its own; a Food's `perServing` is one.
+A value shape that other records embed, not a collection of its own; a Food's `perServing` is one, and so is a Recipe's.
 _Avoid_: macros (as a noun for the record), nutrients
+
+**Recipe Nutrition**:
+The Nutrition of one serving of a Recipe, as entered (`nutrition` on the Recipe: its `perServing` and a
+required `kind`), absent when none was entered. `kind` is `source` when the numbers come from the
+Recipe's source, or `estimate` when they are a guess, by hand or by an assistant. `estimate` is the same
+idea as `estimated` on a Food or Log Entry (a guess rather than a label or source), spelled as a kind
+because here the two origins are told apart by one required field rather than a flag; there is no third kind.
 
 **Food**:
 A dish or product the Household has saved for the nutrition app that is not a Recipe, one document in
