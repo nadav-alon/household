@@ -11,11 +11,15 @@ export function nutritionUrl(): string {
   return import.meta.env.VITE_NUTRITION_URL || DEFAULT_NUTRITION_URL
 }
 
-/**
- * Where the Nutrition app's Log screen opens on its confirm step for the Recipe called `name`, carrying
- * its `perServing` Nutrition for the Log Entry to snapshot; `estimated` when that Nutrition is an estimate.
- */
-export function logRecipeHref(name: string, perServing: nutrition.Nutrition, estimated: boolean): string {
+/** A Recipe handed to the Nutrition app to be logged: its name and its Nutrition per Serving, `estimated` when that is an estimate. */
+export interface RecipeLink {
+  readonly name: string
+  readonly perServing: nutrition.Nutrition
+  readonly estimated: boolean
+}
+
+/** Where the Nutrition app's Log screen opens on its confirm step for `link`'s Recipe, for the Log Entry to snapshot its Nutrition. */
+export function logRecipeHref({ name, perServing, estimated }: RecipeLink): string {
   const { kcal, proteinG, carbsG, fatG } = perServing
   const params = new URLSearchParams({ recipe: name, kcal: String(kcal), protein: String(proteinG), carbs: String(carbsG), fat: String(fatG) })
   if (estimated) params.set('est', '1')

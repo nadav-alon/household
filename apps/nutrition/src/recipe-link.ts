@@ -10,20 +10,6 @@ export interface RecipeLink {
 /** The query key each part of a recipe link is read from. */
 const QUERY_KEYS = { name: 'recipe', kcal: 'kcal', proteinG: 'protein', carbsG: 'carbs', fatG: 'fat', estimated: 'est' } as const
 
-/** The recipe link for `link`, as the query string `parseRecipeLink` reads back. */
-export function recipeLinkQuery(link: RecipeLink): string {
-  const { kcal, proteinG, carbsG, fatG } = link.perServing
-  const params = new URLSearchParams({
-    [QUERY_KEYS.name]: link.name,
-    [QUERY_KEYS.kcal]: String(kcal),
-    [QUERY_KEYS.proteinG]: String(proteinG),
-    [QUERY_KEYS.carbsG]: String(carbsG),
-    [QUERY_KEYS.fatG]: String(fatG),
-  })
-  if (link.estimated) params.set(QUERY_KEYS.estimated, '1')
-  return params.toString()
-}
-
 function amount(params: URLSearchParams, key: string): number | undefined {
   const text = params.get(key)
   if (text === null || text.trim() === '') return undefined

@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { nutrition } from 'data-platform'
-import { parseRecipeLink, recipeLinkQuery } from './recipe-link.ts'
+import { parseRecipeLink } from './recipe-link.ts'
 
 const { grams, kcal } = nutrition
 
 describe('recipe link', () => {
-  it('reads back what it wrote', () => {
-    const link = { name: 'Pancakes & syrup', perServing: { kcal: kcal(310.5), proteinG: grams(8), carbsG: grams(40), fatG: grams(12) }, estimated: true }
-    expect(parseRecipeLink(recipeLinkQuery(link))).toEqual(link)
+  it('reads a name, the four amounts and the estimated flag', () => {
+    expect(parseRecipeLink('recipe=Pancakes+%26+syrup&kcal=310.5&protein=8&carbs=40&fat=12&est=1')).toEqual({
+      name: 'Pancakes & syrup',
+      perServing: { kcal: kcal(310.5), proteinG: grams(8), carbsG: grams(40), fatG: grams(12) },
+      estimated: true,
+    })
   })
 
   it('is not estimated unless it says so', () => {

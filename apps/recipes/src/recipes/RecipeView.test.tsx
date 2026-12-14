@@ -923,26 +923,66 @@ describe('RecipeView Log link', () => {
     expect(screen.queryByRole('button', { name: 'Log' })).toBeNull()
   })
 
-  it('asks a Recipe without Servings for them, saves them, then continues to nutrition', async () => {
+  const rerenderable = (onSetServings: (servings: number) => Promise<void>, goToNutrition: (href: string) => void, foods: Map<unknown, unknown> = new Map()) => {
+    const ui = (r: recipes.Recipe) => (
+      <RecipeView recipeId={rid} recipe={r} items={items} foods={foods as never} itemsPort={fakeItemsPort([])} onSetServings={onSetServings} goToNutrition={goToNutrition} {...defaults} />
+    )
+    return ui
+  }
+  const submitServings = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Log' }))
+    fireEvent.input(screen.getByLabelText('Servings'), { target: { value: '4' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save and log' }))
+  }
+
+  it('asks a Recipe without Servings for them, saves them, then continues to nutrition once the Recipe has them', async () => {
     const assign = vi.fn()
     const onSetServings = vi.fn(async () => {})
-    render_({ nutrition: { kind: 'source', perServing: per } }, onSetServings, assign)
+    const ui = rerenderable(onSetServings, assign)
+    const entered = { kind: 'source' as const, perServing: per }
+    const { rerender } = render(ui(recipe({ nutrition: entered })))
     fireEvent.click(screen.getByRole('button', { name: 'Log' }))
     expect(onSetServings).not.toHaveBeenCalled()
     fireEvent.input(screen.getByLabelText('Servings'), { target: { value: '4' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save and log' }))
-    await waitFor(() => expect(assign).toHaveBeenCalledWith(expect.stringContaining('#/log?recipe=Pancakes')))
     expect(onSetServings).toHaveBeenCalledWith(4)
+    expect(assign).not.toHaveBeenCalled()
+    rerender(ui(recipe({ servings: 4, nutrition: entered })))
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(expect.stringContaining('#/log?recipe=Pancakes')))
   })
 
-  it('does not continue when the Servings fail to save, and says so', async () => {
+  it('continues once the Recipe has its Servings while an offline write is still pending', async () => {
+    const assign = vi.fn()
+    const ui = rerenderable(() => new Promise<void>(() => {}), assign)
+    const entered = { kind: 'source' as const, perServing: per }
+    const { rerender } = render(ui(recipe({ nutrition: entered })))
+    submitServings()
+    expect(assign).not.toHaveBeenCalled()
+    rerender(ui(recipe({ servings: 4, nutrition: entered })))
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1))
+  })
+
+  it('links the Nutrition the Recipe shows once the Servings are saved, not the one it showed before', async () => {
+    const assign = vi.fn()
+    const flour = new Map([[id('flour'), { name: 'Flour', perServing: { ...per, kcal: nutrition.kcal(100) }, gramsPerServing: 50 }]])
+    const ui = rerenderable(async () => {}, assign, flour)
+    const ingredients = [{ name: 'Flour', itemId: id('flour'), quantity: 100, unit: 'g' as const }]
+    const estimate = { kind: 'estimate' as const, perServing: per }
+    const { rerender } = render(ui(recipe({ ingredients, nutrition: estimate })))
+    submitServings()
+    rerender(ui(recipe({ ingredients, nutrition: estimate, servings: 4 })))
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1))
+    const href: string = assign.mock.calls[0][0]
+    expect(href).toContain('kcal=50&')
+    expect(href).not.toContain('est=1')
+  })
+
+  it('does not continue when the Servings are refused, and says so', async () => {
     const assign = vi.fn()
     render_({ nutrition: { kind: 'source', perServing: per } }, async () => {
       throw new Error('offline')
     }, assign)
-    fireEvent.click(screen.getByRole('button', { name: 'Log' }))
-    fireEvent.input(screen.getByLabelText('Servings'), { target: { value: '4' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save and log' }))
+    submitServings()
     await waitFor(() => expect(screen.getByText('offline')).toBeInTheDocument())
     expect(assign).not.toHaveBeenCalled()
   })

@@ -1,6 +1,6 @@
 import type { RefObject } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import type { core, nutrition, recipes } from 'data-platform'
+import type { core, recipes } from 'data-platform'
 import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
 import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
@@ -129,27 +129,30 @@ function NutritionSection({ shown }: { shown: ShownNutrition }) {
 
 /**
  * The Log link into the Nutrition app, which logs the Recipe in fractional Servings. A Recipe with no Servings
- * asks for them first and saves them on the Recipe before going on.
+ * asks for them first and saves them on the Recipe before going on. `href` is built from the Nutrition the Recipe
+ * shows now, so it follows the Recipe as the saved Servings change what it shows: the form goes on once the Recipe
+ * has its Servings, without waiting for the server, which offline answers only when the network returns.
  */
 function LogRecipe({
   recipe,
-  perServing,
-  estimated,
+  href,
   onSetServings,
   goToNutrition,
 }: {
   recipe: recipes.Recipe
-  perServing: nutrition.Nutrition
-  estimated: boolean
+  href: string
   onSetServings?: (servings: number) => Promise<void>
   goToNutrition: (href: string) => void
 }) {
-  const href = logRecipeHref(recipe.title, perServing, estimated)
   const [asking, setAsking] = useState(false)
   const [text, setText] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  if (recipe.servings !== undefined) {
+  const hasServings = recipe.servings !== undefined
+  useEffect(() => {
+    if (saving && hasServings) goToNutrition(href)
+  }, [saving, hasServings, href])
+  if (hasServings && !saving) {
     return (
       <p>
         <a href={href} class="ui-button ui-button--tonal log-link">
@@ -173,16 +176,10 @@ function LogRecipe({
     if (!valid || saving) return
     setSaving(true)
     setError(null)
-    onSetServings(servings).then(
-      () => {
-        setSaving(false)
-        goToNutrition(href)
-      },
-      (failure: unknown) => {
-        setSaving(false)
-        setError(messageOf(failure))
-      },
-    )
+    onSetServings(servings).catch((failure: unknown) => {
+      setSaving(false)
+      setError(messageOf(failure))
+    })
   }
   return (
     <form onSubmit={save}>
@@ -414,9 +411,9 @@ export function RecipeView({ recipeId, recipe, items, foods = NO_FOODS, itemsPor
             </a>
           </p>
         )}
-        {foods !== null && <NutritionSection shown={shownNutrition(recipe, items, foods)} />}
+        {shown !== null && <NutritionSection shown={shown} />}
         {shown !== null && shown.from !== 'none' && (
-          <LogRecipe recipe={recipe} perServing={shown.perServing} estimated={shown.from === 'estimate'} onSetServings={onSetServings} goToNutrition={goToNutrition} />
+          <LogRecipe recipe={recipe} href={logRecipeHref({ name: recipe.title, perServing: shown.perServing, estimated: shown.from === 'estimate' })} onSetServings={onSetServings} goToNutrition={goToNutrition} />
         )}
         {recipe.ingredients.length > 0 && (
           <section>
