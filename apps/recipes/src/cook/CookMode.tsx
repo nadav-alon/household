@@ -12,6 +12,7 @@ import { FlagPill } from '../recipes/FlagPill.tsx'
 import { classifyIngredient, ingredientLabel, isBought, isWanted, type ItemsById } from '../recipes/makeability.ts'
 import type { RecipeId } from '../recipes/recipe-store.ts'
 import { flag, ingredientDetail } from '../recipes/ingredient-text.ts'
+import { useOnline } from '../connectivity/connectivity.tsx'
 import { useWakeLock } from './use-wake-lock.ts'
 import { NO_TICKS, readTicks, resumeStage, writeTicks, type Stage, type Ticks } from './cook-ticks.ts'
 
@@ -24,7 +25,7 @@ export interface CookModeProps {
   items: ItemsById
   /** The Recipe's view: where Back goes when there is no earlier screen of the app, and where Done returns to. */
   backHref: string
-  /** Writes the Recipe Wanted or not Wanted, as the Recipe view does; resolves once the server has it. */
+  /** Writes the Recipe Wanted or not Wanted, as the Recipe view does; resolves once the server has it, which offline is only when the connection returns. */
   onSetWanted: (wanted: boolean) => Promise<void>
 }
 
@@ -121,6 +122,20 @@ export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: Coo
     clear()
     returnTo(backHref)
   }
+  // Done was pressed on a Wanted Recipe and its un-Want write has not settled. Offline, a write reaches the local copy
+  // at once but is answered only once the connection returns, so while offline Done finishes when the Recipe shows
+  // it is no longer Wanted, as the Recipe view does. Online it still waits for the write, so a refusal is shown.
+  const online = useOnline()
+  const [donePending, setDonePending] = useState(false)
+  const finished = useRef(false)
+  const finishOnce = () => {
+    if (finished.current) return
+    finished.current = true
+    finish()
+  }
+  useEffect(() => {
+    if (donePending && !online && !isWanted(recipe)) finishOnce()
+  }, [donePending, online, recipe])
   const next = stages[stages.indexOf(stage) + 1]
   return (
     <TopAppBar title={recipe.title}>
@@ -153,10 +168,17 @@ export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: Coo
           <Button
             variant="filled"
             onClick={() => {
-              // Making the Recipe un-Wants it. Offline the write is refused: say so and stay, ticks kept, so Done can be tried again.
-              if (!isWanted(recipe)) return finish()
+              // Making the Recipe un-Wants it. Online, Done finishes when the write settles; if the write fails, say so
+              // and stay, ticks kept, so Done can be tried again. Offline, Done finishes once the Recipe reads not
+              // Wanted; a write refused after that, once the connection returns, is no longer shown.
+              if (!isWanted(recipe)) return finishOnce()
               setFailure(null)
-              onSetWanted(false).then(finish, (error: unknown) => setFailure(error instanceof Error ? error.message : String(error)))
+              setDonePending(true)
+              onSetWanted(false).then(finishOnce, (error: unknown) => {
+                if (finished.current) return
+                setDonePending(false)
+                setFailure(error instanceof Error ? error.message : String(error))
+              })
             }}
           >
             Done
