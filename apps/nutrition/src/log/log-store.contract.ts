@@ -101,6 +101,15 @@ export function logStoreContract(name: string, makeStore: () => Promise<LogStore
         day.unsubscribe()
       })
 
+      it('keeps the grams per serving snapshotted from a Food, and leaves it off an entry without', async () => {
+        await store.create({ ...schnitzel, gramsPerServing: nutrition.positiveGrams(200) })
+        await store.create(quickToast)
+        const day = watchDay(store)
+        await day.names(['Toast', 'Schnitzel plate'])
+        expect(day.latest()?.map((entry) => entry.gramsPerServing)).toEqual([undefined, 200])
+        day.unsubscribe()
+      })
+
       it('keeps the volume per serving of a drink, and leaves it off an entry that is not one', async () => {
         await store.create({ ...quickToast, mlPerServing: nutrition.milliliters(330) })
         await store.create(schnitzel)

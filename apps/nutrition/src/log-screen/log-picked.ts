@@ -53,6 +53,7 @@ export function logPicked(log: LogStore, picked: Picked, values: ConfirmValues):
     nutrition: rescaleNutrition(picked.perServing, servings(1), values.servings),
     ...(picked.estimated && { estimated: true as const }),
     ...(picked.mlPerServing !== undefined && { mlPerServing: picked.mlPerServing }),
+    ...(picked.gramsPerServing !== undefined && { gramsPerServing: picked.gramsPerServing }),
     ...values,
   })
 }

@@ -477,7 +477,7 @@ describe('LogScreen confirm step', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(onDone).toHaveBeenCalled())
     const logged = entriesOn(log, TODAY).find((entry) => entry.name === 'Rice')
-    expect(logged).toMatchObject({ servings: 0.75, nutrition: { kcal: 375 } })
+    expect(logged).toMatchObject({ servings: 0.75, nutrition: { kcal: 375 }, gramsPerServing: 200 })
   })
 
   it('keeps the Grams typed as typed, through an intermediate 0, and logs the exact quotient', async () => {
