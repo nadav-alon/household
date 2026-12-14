@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import type { core } from 'data-platform'
+import { recipes, type core } from 'data-platform'
 import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
@@ -253,11 +253,14 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
               label="Nutrition kind"
               {...fieldProps(fieldId.nutrition('kind'))}
               value={draft.nutrition.kind}
-              onChange={(e) => change({ nutrition: { ...draft.nutrition, kind: e.currentTarget.value as RecipeDraft['nutrition']['kind'] } })}
+              onChange={(e) => change({ nutrition: { ...draft.nutrition, kind: recipes.RECIPE_NUTRITION_KINDS.find((k) => k === e.currentTarget.value) ?? '' } })}
             >
               <option value="">Not entered</option>
-              <option value="source">From the source</option>
-              <option value="estimate">An estimate</option>
+              {recipes.RECIPE_NUTRITION_KINDS.map((kind) => (
+                <option key={kind} value={kind}>
+                  {NUTRITION_KIND_LABELS[kind]}
+                </option>
+              ))}
             </Select>
           </EditorSection>
           <EditorSection heading="Ingredients">
@@ -645,7 +648,7 @@ function StepList({ label, heading, steps, idOf, fieldProps, onChange, onAddedKe
   )
 }
 
-/** A named group of the editor's form: a heading, which names the group, over its rows and Add button. */
+/** The label of each Nutrition field. */
 const NUTRITION_LABELS: Record<NutritionPart, string> = {
   kcal: 'Calories (kcal)',
   proteinG: 'Protein (g)',
@@ -653,6 +656,13 @@ const NUTRITION_LABELS: Record<NutritionPart, string> = {
   fatG: 'Fat (g)',
 }
 
+/** The label of each kind of Nutrition. */
+const NUTRITION_KIND_LABELS: Record<recipes.RecipeNutritionKind, string> = {
+  source: 'From the source',
+  estimate: 'An estimate',
+}
+
+/** A named group of the editor's form: a heading, which names the group, over its rows and Add button. */
 function EditorSection({ heading, children }: { heading: string; children: ComponentChildren }) {
   const headingId = useUniqueId()
   return (

@@ -1,4 +1,4 @@
-import { recipes, type core } from 'data-platform'
+import { nutrition as nutritionKit, recipes, type core } from 'data-platform'
 import type { Recipe } from '../recipes/recipe-store.ts'
 
 export type Ingredient = recipes.Ingredient
@@ -202,10 +202,19 @@ function isNutritionBlank(nutrition: NutritionDraft): boolean {
   return nutrition.kind === '' && NUTRITION_PARTS.every((part) => nutrition[part].trim() === '')
 }
 
-/** The number a macro's text stands for: plain decimal text, zero or above; otherwise undefined. */
-function parseMacro(text: string): number | undefined {
+/**
+ * The amount a macro's text stands for, as the platform's `Kcal` or `Grams`: decimal text (`.5`, `5.` and a comma for
+ * the point included), with the platform's guards deciding the range; otherwise undefined.
+ */
+function parseMacro(part: 'kcal', text: string): nutritionKit.Kcal | undefined
+function parseMacro(part: Exclude<NutritionPart, 'kcal'>, text: string): nutritionKit.Grams | undefined
+function parseMacro(part: NutritionPart, text: string): nutritionKit.Kcal | nutritionKit.Grams | undefined
+function parseMacro(part: NutritionPart, text: string): nutritionKit.Kcal | nutritionKit.Grams | undefined {
   const trimmed = text.trim()
-  return /^\d+(\.\d+)?$/.test(trimmed) && Number.isFinite(Number(trimmed)) ? Number(trimmed) : undefined
+  if (!/^-?(\d+[.,]?\d*|[.,]\d+)$/.test(trimmed)) return undefined
+  const value = Number(trimmed.replace(',', '.'))
+  if (part === 'kcal') return nutritionKit.isKcal(value) ? value : undefined
+  return nutritionKit.isGrams(value) ? value : undefined
 }
 
 /** What stops a draft being saved, in the order the fields appear on the form; empty when it can be. */
@@ -222,7 +231,7 @@ export function fieldProblems(draft: RecipeDraft): Problem[] {
   }
   if (!isNutritionBlank(draft.nutrition)) {
     for (const part of NUTRITION_PARTS) {
-      if (parseMacro(draft.nutrition[part]) === undefined) {
+      if (parseMacro(part, draft.nutrition[part]) === undefined) {
         found.push({ message: 'Enter a number, zero or above.', field: fieldId.nutrition(part) })
       }
     }
@@ -293,8 +302,12 @@ function ingredientOf(draft: IngredientDraft): Ingredient {
 /** The Nutrition a valid draft stands for, keeping fields the form does not edit from `base`; undefined when none was entered. */
 function nutritionOf(draft: NutritionDraft, base: Recipe['nutrition']): Recipe['nutrition'] {
   if (isNutritionBlank(draft) || draft.kind === '') return undefined
-  const [kcal, proteinG, carbsG, fatG] = NUTRITION_PARTS.map((part) => parseMacro(draft[part]))
-  return { ...base, perServing: { ...base?.perServing, kcal, proteinG, carbsG, fatG }, kind: draft.kind } as Recipe['nutrition']
+  const kcal = parseMacro('kcal', draft.kcal)
+  const proteinG = parseMacro('proteinG', draft.proteinG)
+  const carbsG = parseMacro('carbsG', draft.carbsG)
+  const fatG = parseMacro('fatG', draft.fatG)
+  if (kcal === undefined || proteinG === undefined || carbsG === undefined || fatG === undefined) return undefined
+  return { ...base, perServing: { ...base?.perServing, kcal, proteinG, carbsG, fatG }, kind: draft.kind }
 }
 
 /** The trimmed text of each step, in order, leaving out the blank ones. */

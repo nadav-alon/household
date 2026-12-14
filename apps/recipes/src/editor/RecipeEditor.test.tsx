@@ -891,10 +891,36 @@ describe('RecipeEditor Nutrition per Serving', () => {
     fireEvent.change(field('Nutrition kind'), { target: { value: 'source' } })
     expect((await savedRecipe(store, onSaved)).nutrition).toEqual({ perServing: { ...per, proteinG: 12 }, kind: 'source' })
 
+    cleanup()
+    render(<RecipeEditor store={store} itemsPort={itemsPort()} entry={stored(store)[0]} onSaved={onSaved} />)
+    expect(field('Protein (g)')).toHaveValue('12')
+    expect(field('Nutrition kind')).toHaveValue('source')
+
     onSaved.mockClear()
     for (const name of ['Calories (kcal)', 'Protein (g)', 'Carbs (g)', 'Fat (g)']) fireEvent.input(field(name), { target: { value: '' } })
     fireEvent.change(field('Nutrition kind'), { target: { value: '' } })
     expect('nutrition' in (await savedRecipe(store, onSaved))).toBe(false)
+
+    cleanup()
+    render(<RecipeEditor store={store} itemsPort={itemsPort()} entry={stored(store)[0]} />)
+    for (const name of ['Calories (kcal)', 'Protein (g)', 'Carbs (g)', 'Fat (g)']) expect(field(name)).toHaveValue('')
+    expect(field('Nutrition kind')).toHaveValue('')
+  })
+
+  it('accepts a leading or trailing point and a comma as the point', async () => {
+    const store = fakeRecipeStore()
+    const onSaved = vi.fn()
+    render(<RecipeEditor store={store} itemsPort={itemsPort()} onSaved={onSaved} />)
+    fireEvent.input(field('Title'), { target: { value: 'Soup' } })
+    fireEvent.input(field('Calories (kcal)'), { target: { value: '.5' } })
+    fireEvent.input(field('Protein (g)'), { target: { value: '5.' } })
+    fireEvent.input(field('Carbs (g)'), { target: { value: '1,5' } })
+    fireEvent.input(field('Fat (g)'), { target: { value: '0' } })
+    fireEvent.change(field('Nutrition kind'), { target: { value: 'estimate' } })
+    expect((await savedRecipe(store, onSaved)).nutrition).toEqual({
+      perServing: { kcal: 0.5, proteinG: 5, carbsG: 1.5, fatG: 0 },
+      kind: 'estimate',
+    })
   })
 
   it('refuses a half-entered set, naming the fields', async () => {
