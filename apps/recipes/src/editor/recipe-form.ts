@@ -1,4 +1,4 @@
-import { recipes, type core } from 'data-platform'
+import { nutrition as nutritionKit, recipes, type core } from 'data-platform'
 import type { Recipe } from '../recipes/recipe-store.ts'
 
 export type Ingredient = recipes.Ingredient
@@ -33,12 +33,20 @@ export interface StepDraft {
   text: string
 }
 
+/** The macros a Recipe's Nutrition per Serving holds, each with its own field. */
+export const NUTRITION_PARTS = ['kcal', 'proteinG', 'carbsG', 'fatG'] as const
+export type NutritionPart = (typeof NUTRITION_PARTS)[number]
+
+/** A Recipe's Nutrition per Serving as typed into the form: all blank and no kind means none entered. */
+export type NutritionDraft = { [P in NutritionPart]: string } & { kind: recipes.RecipeNutritionKind | '' }
+
 /** A Recipe as typed into the form. Numbers stay text until saved so a half-typed value is not lost. */
 export interface RecipeDraft {
   title: string
   servings: string
   sourceUrl: string
   notes: string
+  nutrition: NutritionDraft
   ingredients: IngredientDraft[]
   prepSteps: StepDraft[]
   steps: StepDraft[]
@@ -55,9 +63,19 @@ export function emptyStep(text = ''): StepDraft {
   return { key: newKey(), text }
 }
 
+function emptyNutrition(): NutritionDraft {
+  return { kcal: '', proteinG: '', carbsG: '', fatG: '', kind: '' }
+}
+
+function nutritionDraftOf(nutrition: Recipe['nutrition']): NutritionDraft {
+  if (nutrition === undefined) return emptyNutrition()
+  const { kcal, proteinG, carbsG, fatG } = nutrition.perServing
+  return { kcal: String(kcal), proteinG: String(proteinG), carbsG: String(carbsG), fatG: String(fatG), kind: nutrition.kind }
+}
+
 /** The draft of a Recipe being created. */
 export function emptyDraft(): RecipeDraft {
-  return { title: '', servings: '', sourceUrl: '', notes: '', ingredients: [], prepSteps: [], steps: [] }
+  return { title: '', servings: '', sourceUrl: '', notes: '', nutrition: emptyNutrition(), ingredients: [], prepSteps: [], steps: [] }
 }
 
 /** The draft of an existing Recipe. */
@@ -67,6 +85,7 @@ export function draftOf(recipe: Recipe): RecipeDraft {
     servings: recipe.servings === undefined ? '' : String(recipe.servings),
     sourceUrl: recipe.sourceUrl ?? '',
     notes: recipe.notes ?? '',
+    nutrition: nutritionDraftOf(recipe.nutrition),
     ingredients: recipe.ingredients.map((base) => ({
       key: newKey(),
       base,
@@ -143,6 +162,7 @@ export const fieldId = {
   title: 'recipe-field-title',
   servings: 'recipe-field-servings',
   sourceUrl: 'recipe-field-source-url',
+  nutrition: (part: NutritionPart | 'kind') => `recipe-field-nutrition-${part}`,
   ingredient: (ingredient: IngredientDraft, part: IngredientPart) => `recipe-field-ingredient-${ingredient.key}-${part}`,
   prepStep: (step: StepDraft) => `recipe-field-prep-step-${step.key}`,
   step: (step: StepDraft) => `recipe-field-step-${step.key}`,
@@ -178,6 +198,25 @@ function isWebAddress(value: string): boolean {
   return protocol === 'http:' || protocol === 'https:'
 }
 
+function isNutritionBlank(nutrition: NutritionDraft): boolean {
+  return nutrition.kind === '' && NUTRITION_PARTS.every((part) => nutrition[part].trim() === '')
+}
+
+/**
+ * The amount a macro's text stands for, as the platform's `Kcal` or `Grams`: decimal text (`.5`, `5.` and a comma for
+ * the point included), with the platform's guards deciding the range; otherwise undefined.
+ */
+function parseMacro(part: 'kcal', text: string): nutritionKit.Kcal | undefined
+function parseMacro(part: Exclude<NutritionPart, 'kcal'>, text: string): nutritionKit.Grams | undefined
+function parseMacro(part: NutritionPart, text: string): nutritionKit.Kcal | nutritionKit.Grams | undefined
+function parseMacro(part: NutritionPart, text: string): nutritionKit.Kcal | nutritionKit.Grams | undefined {
+  const trimmed = text.trim()
+  if (!/^-?(\d+[.,]?\d*|[.,]\d+)$/.test(trimmed)) return undefined
+  const value = Number(trimmed.replace(',', '.'))
+  if (part === 'kcal') return nutritionKit.isKcal(value) ? value : undefined
+  return nutritionKit.isGrams(value) ? value : undefined
+}
+
 /** What stops a draft being saved, in the order the fields appear on the form; empty when it can be. */
 export function fieldProblems(draft: RecipeDraft): Problem[] {
   const found: Problem[] = []
@@ -189,6 +228,14 @@ export function fieldProblems(draft: RecipeDraft): Problem[] {
   const sourceUrl = draft.sourceUrl.trim()
   if (sourceUrl !== '' && !isWebAddress(sourceUrl)) {
     found.push({ message: 'Enter a full web address, such as https://example.com/soup.', field: fieldId.sourceUrl })
+  }
+  if (!isNutritionBlank(draft.nutrition)) {
+    for (const part of NUTRITION_PARTS) {
+      if (parseMacro(part, draft.nutrition[part]) === undefined) {
+        found.push({ message: 'Enter a number, zero or above.', field: fieldId.nutrition(part) })
+      }
+    }
+    if (draft.nutrition.kind === '') found.push({ message: 'Say whether this is from the source or an estimate.', field: fieldId.nutrition('kind') })
   }
   filledIngredients(draft.ingredients).forEach((ingredient) => {
     const quantity = ingredient.quantity.trim()
@@ -252,6 +299,17 @@ function ingredientOf(draft: IngredientDraft): Ingredient {
   }
 }
 
+/** The Nutrition a valid draft stands for, keeping fields the form does not edit from `base`; undefined when none was entered. */
+function nutritionOf(draft: NutritionDraft, base: Recipe['nutrition']): Recipe['nutrition'] {
+  if (isNutritionBlank(draft) || draft.kind === '') return undefined
+  const kcal = parseMacro('kcal', draft.kcal)
+  const proteinG = parseMacro('proteinG', draft.proteinG)
+  const carbsG = parseMacro('carbsG', draft.carbsG)
+  const fatG = parseMacro('fatG', draft.fatG)
+  if (kcal === undefined || proteinG === undefined || carbsG === undefined || fatG === undefined) return undefined
+  return { ...base, perServing: { ...base?.perServing, kcal, proteinG, carbsG, fatG }, kind: draft.kind }
+}
+
 /** The trimmed text of each step, in order, leaving out the blank ones. */
 function writtenSteps(steps: readonly StepDraft[]): string[] {
   return steps.map((s) => s.text.trim()).filter((text) => text !== '')
@@ -262,13 +320,14 @@ function writtenSteps(steps: readonly StepDraft[]): string[] {
  * the form does not edit are kept.
  */
 export function recipeOf(draft: RecipeDraft, base?: Recipe): Recipe {
-  const { servings: _s, sourceUrl: _u, notes: _n, ...kept } = base ?? {}
+  const { servings: _s, sourceUrl: _u, notes: _n, nutrition: _nu, ...kept } = base ?? {}
   const servings = draft.servings.trim()
   const sourceUrl = draft.sourceUrl.trim()
   const notes = draft.notes.trim()
   return {
     ...kept,
     title: draft.title.trim(),
+    ...optional('nutrition', nutritionOf(draft.nutrition, base?.nutrition)),
     ingredients: filledIngredients(draft.ingredients).map(ingredientOf),
     prepSteps: writtenSteps(draft.prepSteps),
     steps: writtenSteps(draft.steps),
@@ -303,6 +362,9 @@ export function editedFields(before: RecipeDraft, after: RecipeDraft): string[] 
   if (before.title !== after.title) edited.push(fieldId.title)
   if (before.servings !== after.servings) edited.push(fieldId.servings)
   if (before.sourceUrl !== after.sourceUrl) edited.push(fieldId.sourceUrl)
+  for (const part of [...NUTRITION_PARTS, 'kind'] as const) {
+    if (before.nutrition[part] !== after.nutrition[part]) edited.push(fieldId.nutrition(part))
+  }
   for (const ingredient of after.ingredients) {
     const was = before.ingredients.find((candidate) => candidate.key === ingredient.key)
     if (was === undefined) continue

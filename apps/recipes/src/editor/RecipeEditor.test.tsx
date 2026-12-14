@@ -4,7 +4,7 @@ import type { ComponentChild } from 'preact'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
-import { core, recipes } from 'data-platform'
+import { core, nutrition, recipes } from 'data-platform'
 import { fakeItemsPort } from '../items/fake-items-port.ts'
 import type { WatchedItem } from '../items/items-port.ts'
 import { fakeRecipeStore } from '../recipes/fake-recipe-store.ts'
@@ -852,6 +852,86 @@ describe('RecipeEditor creating', () => {
         notes: 'Rest the batter',
       },
     ])
+  })
+})
+
+describe('RecipeEditor Nutrition per Serving', () => {
+  const per = { kcal: nutrition.kcal(320), proteinG: nutrition.grams(9), carbsG: nutrition.grams(41), fatG: nutrition.grams(13) }
+  const entry: RecipeEntry = { id: recipes.recipeId('soup'), recipe: { title: 'Soup', ingredients: [], prepSteps: [], steps: [], nutrition: { perServing: per, kind: 'estimate' } } }
+  const savedRecipe = async (store: ReturnType<typeof fakeRecipeStore>, onSaved: ReturnType<typeof vi.fn>) => {
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(onSaved).toHaveBeenCalled())
+    return stored(store)[0].recipe
+  }
+
+  it('enters, saves and reloads values and their kind', async () => {
+    const store = fakeRecipeStore()
+    const onSaved = vi.fn()
+    render(<RecipeEditor store={store} itemsPort={itemsPort()} onSaved={onSaved} />)
+    fireEvent.input(field('Title'), { target: { value: 'Soup' } })
+    fireEvent.input(field('Calories (kcal)'), { target: { value: '320' } })
+    fireEvent.input(field('Protein (g)'), { target: { value: '9' } })
+    fireEvent.input(field('Carbs (g)'), { target: { value: '41' } })
+    fireEvent.input(field('Fat (g)'), { target: { value: '13' } })
+    fireEvent.change(field('Nutrition kind'), { target: { value: 'source' } })
+    expect((await savedRecipe(store, onSaved)).nutrition).toEqual({ perServing: per, kind: 'source' })
+
+    cleanup()
+    render(<RecipeEditor store={store} itemsPort={itemsPort()} entry={stored(store)[0]} />)
+    expect(field('Calories (kcal)')).toHaveValue('320')
+    expect(field('Nutrition kind')).toHaveValue('source')
+  })
+
+  it('changes and clears saved values', async () => {
+    const store = fakeRecipeStore([entry])
+    const onSaved = vi.fn()
+    render(<RecipeEditor store={store} itemsPort={itemsPort()} entry={entry} onSaved={onSaved} />)
+    expect(field('Protein (g)')).toHaveValue('9')
+    fireEvent.input(field('Protein (g)'), { target: { value: '12' } })
+    fireEvent.change(field('Nutrition kind'), { target: { value: 'source' } })
+    expect((await savedRecipe(store, onSaved)).nutrition).toEqual({ perServing: { ...per, proteinG: 12 }, kind: 'source' })
+
+    cleanup()
+    render(<RecipeEditor store={store} itemsPort={itemsPort()} entry={stored(store)[0]} onSaved={onSaved} />)
+    expect(field('Protein (g)')).toHaveValue('12')
+    expect(field('Nutrition kind')).toHaveValue('source')
+
+    onSaved.mockClear()
+    for (const name of ['Calories (kcal)', 'Protein (g)', 'Carbs (g)', 'Fat (g)']) fireEvent.input(field(name), { target: { value: '' } })
+    fireEvent.change(field('Nutrition kind'), { target: { value: '' } })
+    expect('nutrition' in (await savedRecipe(store, onSaved))).toBe(false)
+
+    cleanup()
+    render(<RecipeEditor store={store} itemsPort={itemsPort()} entry={stored(store)[0]} />)
+    for (const name of ['Calories (kcal)', 'Protein (g)', 'Carbs (g)', 'Fat (g)']) expect(field(name)).toHaveValue('')
+    expect(field('Nutrition kind')).toHaveValue('')
+  })
+
+  it('accepts a leading or trailing point and a comma as the point', async () => {
+    const store = fakeRecipeStore()
+    const onSaved = vi.fn()
+    render(<RecipeEditor store={store} itemsPort={itemsPort()} onSaved={onSaved} />)
+    fireEvent.input(field('Title'), { target: { value: 'Soup' } })
+    fireEvent.input(field('Calories (kcal)'), { target: { value: '.5' } })
+    fireEvent.input(field('Protein (g)'), { target: { value: '5.' } })
+    fireEvent.input(field('Carbs (g)'), { target: { value: '1,5' } })
+    fireEvent.input(field('Fat (g)'), { target: { value: '0' } })
+    fireEvent.change(field('Nutrition kind'), { target: { value: 'estimate' } })
+    expect((await savedRecipe(store, onSaved)).nutrition).toEqual({
+      perServing: { kcal: 0.5, proteinG: 5, carbsG: 1.5, fatG: 0 },
+      kind: 'estimate',
+    })
+  })
+
+  it('refuses a half-entered set, naming the fields', async () => {
+    const store = fakeRecipeStore()
+    render(<RecipeEditor store={store} itemsPort={itemsPort()} />)
+    fireEvent.input(field('Title'), { target: { value: 'Soup' } })
+    fireEvent.input(field('Calories (kcal)'), { target: { value: '320' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(fieldError(fieldId.nutrition('proteinG'))).toHaveTextContent('Enter a number, zero or above.'))
+    expect(fieldError(fieldId.nutrition('kind'))).toHaveTextContent('source or an estimate')
+    expect(stored(store)).toEqual([])
   })
 })
 

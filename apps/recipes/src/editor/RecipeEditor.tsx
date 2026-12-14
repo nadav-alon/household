@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import type { core } from 'data-platform'
+import { recipes, type core } from 'data-platform'
 import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
@@ -45,12 +45,14 @@ import {
   moved,
   type Problem,
   recipeOf,
+  NUTRITION_PARTS,
   UNITS,
   updated,
   without,
   type IngredientDraft,
   type IngredientLink,
   type IngredientUnit,
+  type NutritionPart,
   type RecipeDraft,
   type StepDraft,
 } from './recipe-form.ts'
@@ -236,6 +238,31 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
             value={draft.sourceUrl}
             onInput={(e) => change({ sourceUrl: e.currentTarget.value })}
           />
+          <EditorSection heading="Nutrition per Serving">
+            {NUTRITION_PARTS.map((part) => (
+              <TextField
+                key={part}
+                label={NUTRITION_LABELS[part]}
+                {...fieldProps(fieldId.nutrition(part))}
+                inputMode="decimal"
+                value={draft.nutrition[part]}
+                onInput={(e) => change({ nutrition: { ...draft.nutrition, [part]: e.currentTarget.value } })}
+              />
+            ))}
+            <Select
+              label="Nutrition kind"
+              {...fieldProps(fieldId.nutrition('kind'))}
+              value={draft.nutrition.kind}
+              onChange={(e) => change({ nutrition: { ...draft.nutrition, kind: recipes.RECIPE_NUTRITION_KINDS.find((k) => k === e.currentTarget.value) ?? '' } })}
+            >
+              <option value="">Not entered</option>
+              {recipes.RECIPE_NUTRITION_KINDS.map((kind) => (
+                <option key={kind} value={kind}>
+                  {NUTRITION_KIND_LABELS[kind]}
+                </option>
+              ))}
+            </Select>
+          </EditorSection>
           <EditorSection heading="Ingredients">
             <FieldError id="items-load-error" error={itemsFailed ? 'The Items could not be loaded, so Ingredients cannot be linked.' : undefined} />
             {draft.ingredients.map((ingredient, i) => (
@@ -619,6 +646,20 @@ function StepList({ label, heading, steps, idOf, fieldProps, onChange, onAddedKe
       </Button>
     </EditorSection>
   )
+}
+
+/** The label of each Nutrition field. */
+const NUTRITION_LABELS: Record<NutritionPart, string> = {
+  kcal: 'Calories (kcal)',
+  proteinG: 'Protein (g)',
+  carbsG: 'Carbs (g)',
+  fatG: 'Fat (g)',
+}
+
+/** The label of each kind of Nutrition. */
+const NUTRITION_KIND_LABELS: Record<recipes.RecipeNutritionKind, string> = {
+  source: 'From the source',
+  estimate: 'An estimate',
 }
 
 /** A named group of the editor's form: a heading, which names the group, over its rows and Add button. */
