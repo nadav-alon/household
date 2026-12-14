@@ -19,11 +19,15 @@ export interface RecipeRow {
  * none of these is left out.
  */
 export function recipeRows(saved: readonly SavedRecipe[], items: readonly SavedItem[], foods: readonly SavedFood[]): readonly RecipeRow[] {
+  return saved.flatMap((one) => recipeRow(one, items, foods) ?? [])
+}
+
+/** The row for one Recipe, or undefined when it has no Nutrition to log. */
+export function recipeRow({ id, recipe }: SavedRecipe, items: readonly SavedItem[], foods: readonly SavedFood[]): RecipeRow | undefined {
+  // `items.watch` lists live Items only, and the empty value carries no `deletedAt`, so every listed Item counts as live.
   const itemsById = new Map(items.map((item) => [item.id, {}]))
   const foodsByItemId = new Map(foods.flatMap((food) => (food.itemId === undefined ? [] : [[food.itemId, food] as const])))
-  return saved.flatMap(({ id, recipe }) => {
-    const shown = recipes.shownNutrition(recipe, itemsById, foodsByItemId)
-    if (shown.from === 'none') return []
-    return [{ id, link: { name: recipe.title, perServing: shown.perServing, estimated: shown.from === 'estimate' }, servingsMissing: recipe.servings === undefined }]
-  })
+  const shown = recipes.shownNutrition(recipe, itemsById, foodsByItemId)
+  if (shown.from === 'none') return undefined
+  return { id, link: { name: recipe.title, perServing: shown.perServing, estimated: shown.from === 'estimate' }, servingsMissing: recipe.servings === undefined }
 }

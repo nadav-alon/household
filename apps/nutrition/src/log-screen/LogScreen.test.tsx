@@ -1932,6 +1932,28 @@ describe('LogScreen logging a Recipe with no Servings', () => {
     ])
   })
 
+  it('confirms with the Nutrition the Servings make computable, not the estimate shown before them, as the Log link does', async () => {
+    const recipes = fakeRecipes()
+    const foods = fakeFoods()
+    const items = fakeItems()
+    const flour = items.seed('Flour')
+    await foods.add({ name: 'Flour', perServing: { kcal: kcal(100), proteinG: grams(3), carbsG: grams(20), fatG: grams(1) }, estimated: false, itemId: flour })
+    recipes.seed({ title: 'Dough', nutrition: { ...nutritionOf, kind: 'estimate' }, ingredients: [{ name: 'Flour', itemId: flour, quantity: 4, unit: 'piece' }] })
+    const log: LogStore = fakeLogStore()
+    const onDone = vi.fn()
+    renderInAppBar(<LogScreen log={log} foods={foods} items={items} recipes={recipes} day={TODAY} now={NOW} onDone={onDone} />)
+    fireEvent.input(await screen.findByLabelText('Search foods'), { target: { value: 'dough' } })
+    fireEvent.click(within(await screen.findByRole('region', { name: 'Recipes' })).getByText('Dough'))
+    fireEvent.input(screen.getByLabelText('Recipe servings'), { target: { value: '4' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save and log' }))
+    await screen.findByLabelText('Servings')
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    const [entry] = entriesOn(log, TODAY)
+    expect(entry).toEqual(expect.objectContaining({ name: 'Dough', nutrition: { kcal: 100, proteinG: 3, carbsG: 20, fatG: 1 } }))
+    expect(entry).not.toHaveProperty('estimated', true)
+  })
+
   it('goes on to confirm without waiting for the server to answer the Servings write', async () => {
     const { recipes } = await pickPancakes()
     vi.spyOn(recipes, 'setServings').mockReturnValue(new Promise(() => {}))

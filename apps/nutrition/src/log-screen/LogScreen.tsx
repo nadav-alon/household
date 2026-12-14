@@ -12,7 +12,7 @@ import type { EstimateLink } from '../estimate-link.ts'
 import type { RecipeLink } from '../recipe-link.ts'
 import type { Foods, SavedFood } from '../foods/foods.ts'
 import type { Recipes, SavedRecipe } from '../recipes/recipes.ts'
-import { recipeRows, type RecipeRow } from './recipe-rows.ts'
+import { recipeRow, recipeRows, type RecipeRow } from './recipe-rows.ts'
 import { type Items, type SavedItem } from '../items/items.ts'
 import { BackArrow } from '../BackArrow.tsx'
 import { estimatedMark } from '../foods/EstimatedMark.tsx'
@@ -202,7 +202,8 @@ export function LogScreen({ log, foods, items, recipes, day, now, onDone, onSave
   // An Item with a Food is offered as that Food, so only Items no live Food links to are offered themselves.
   const linkedItemIds = new Set(savedFoods.flatMap((food) => food.itemId ?? []))
   const foundItems = typed === '' || !foodsLoaded ? [] : savedItems.filter((item) => !linkedItemIds.has(item.id) && matches(item, query))
-  const foundRecipes = typed === '' ? [] : recipeRows(savedRecipes, savedItems, savedFoods).filter((row) => matches({ name: row.link.name }, query))
+  // Recipes wait for Foods and Items too, so one is never shown with an estimate that its computed Nutrition then replaces.
+  const foundRecipes = typed === '' || !foodsLoaded || !itemsLoaded ? [] : recipeRows(savedRecipes, savedItems, savedFoods).filter((row) => matches(row.link, query))
   const foodsById = new Map(savedFoods.map((food) => [food.id, food]))
   const offered = recents(recentEntries, foodsById, guessMealType(now)).flatMap((recent) => recentRow(recent, foodsById) ?? [])
   const offeredFoodIds = new Set(offered.map((row) => row.key))
@@ -256,8 +257,11 @@ export function LogScreen({ log, foods, items, recipes, day, now, onDone, onSave
   const pickRecipe = (row: RecipeRow) => enter(row.servingsMissing ? { kind: 'recipe-servings', row } : { kind: 'confirm', picked: pickedRecipe(row.link) })
   /** Saves the Servings on the Recipe without waiting for the server, which offline answers only when the network returns, and goes on to log it. */
   const saveServings = ({ id, link }: RecipeRow, servings: number) => {
+    // With the Servings the Recipe's shown Nutrition can change (computed rather than the estimate), so confirm with it as the Log link would.
+    const saved = savedRecipes.find((candidate) => candidate.id === id)
+    const withServings = saved === undefined ? undefined : recipeRow({ id, recipe: { ...saved.recipe, servings } }, savedItems, savedFoods)
     settleInBackground('Recipe', recipes.setServings(id, servings), () => showSnackbar({ text: 'Could not save the Recipe\'s Servings.' }))
-    enter({ kind: 'confirm', picked: pickedRecipe(link) })
+    enter({ kind: 'confirm', picked: pickedRecipe(withServings?.link ?? link) })
   }
   const backToChoosing = stepHistory.back
   const saved = stepHistory.finish
