@@ -164,6 +164,22 @@ test("update: the owner cannot add, change or remove an entry's mlPerServing, bu
   await assertSucceeds(doc.update({ mlPerServing: 330, mealType: "dinner" }));
 });
 
+test("update: the owner cannot add, change or remove an entry's gramsPerServing, but can resend it unchanged", async () => {
+  await seedHousehold(rulesTestEnv.env, alice);
+  await seedEntry(alice, { gramsPerServing: 120 });
+  const doc = entryDoc(rulesTestEnv.env.authenticatedContext(alice));
+  await assertFails(doc.update({ gramsPerServing: 500 }));
+  await assertFails(doc.update({ gramsPerServing: deleteField() }));
+  await assertSucceeds(doc.update({ gramsPerServing: 120, mealType: "dinner" }));
+});
+
+test("update: the owner cannot add gramsPerServing to an entry that has none", async () => {
+  await seedHousehold(rulesTestEnv.env, alice);
+  await seedEntry(alice);
+  const doc = entryDoc(rulesTestEnv.env.authenticatedContext(alice));
+  await assertFails(doc.update({ gramsPerServing: 120 }));
+});
+
 test("update: the owner cannot add mlPerServing to an entry that has none", async () => {
   await seedHousehold(rulesTestEnv.env, alice);
   await seedEntry(alice);
@@ -269,6 +285,13 @@ test("collection validation: an infinite nutrition macro is rejected", async () 
 
 test("collection validation: the largest finite servings are accepted", async () => {
   await assertOwnEntry("max servings", { ...foodEntry, servings: Number.MAX_VALUE }, "accept");
+});
+
+test("collection validation: gramsPerServing, where present, must be a positive number", async () => {
+  await assertOwnEntry("weighed entry", { ...foodEntry, gramsPerServing: 120 }, "accept");
+  for (const [name, value] of [["zero", 0], ["negative", -1], ["string", "120"], ["infinity", Infinity]] as const) {
+    await assertOwnEntry(`gramsPerServing ${name}`, { ...foodEntry, gramsPerServing: value }, "reject");
+  }
 });
 
 test("collection validation: mlPerServing, where present, must be a positive number", async () => {
