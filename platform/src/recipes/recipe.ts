@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { deletedAtSchema, itemIdSchema } from "../core/index.ts";
+import { nutritionSchema } from "../nutrition/nutrition.ts";
 
 export const RECIPES_COLLECTION = "recipes";
 
@@ -19,6 +20,19 @@ export function recipeId(value: string): RecipeId {
 }
 
 export const recipeIdSchema = z.string().refine(isRecipeId, "RecipeId must not be empty");
+
+/** Where a Recipe's entered Nutrition comes from: its `source`, or an `estimate` by hand or by an assistant. */
+export const RECIPE_NUTRITION_KINDS = ["source", "estimate"] as const;
+
+export type RecipeNutritionKind = (typeof RECIPE_NUTRITION_KINDS)[number];
+
+/** The Nutrition of one serving of a Recipe, as entered, with the kind that says how far to trust it. */
+export const recipeNutritionSchema = z.looseObject({
+  perServing: nutritionSchema,
+  kind: z.enum(RECIPE_NUTRITION_KINDS),
+});
+
+export type RecipeNutrition = z.infer<typeof recipeNutritionSchema>;
 
 /** The units an Ingredient's `quantity` can be measured in. */
 export const INGREDIENT_UNITS = ["g", "kg", "ml", "l", "tsp", "tbsp", "cup", "piece"] as const;
@@ -73,7 +87,8 @@ export function isBought(recipe: Pick<Recipe, "wanted" | "boughtIngredients">, n
 }
 
 /**
- * One document with everything embedded. `wanted` says the Household wants to make it; absent
+ * One document with everything embedded. `nutrition`, when present, is the entered Nutrition per
+ * Serving with its kind; absent means none was entered. `wanted` says the Household wants to make it; absent
  * means not wanted. `boughtIngredients` holds the name of each Ingredient marked bought, keyed by
  * name so a reorder of `ingredients` cannot move the mark to another Ingredient and one field can
  * be written without reading the Recipe; absent or empty means none is bought. Only a Wanted Recipe
@@ -90,6 +105,7 @@ export const recipeObjectSchema = z.looseObject({
   servings: z.number().int().positive().optional(),
   sourceUrl: z.string().optional(),
   notes: z.string().optional(),
+  nutrition: recipeNutritionSchema.optional(),
   wanted: z.literal(true).optional(),
   [BOUGHT_FIELD]: z.record(z.string().min(1), z.literal(true)).optional(),
   deletedAt: deletedAtSchema,

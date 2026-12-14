@@ -203,3 +203,22 @@ test("isBought goes by name alone: a name shared with a linked or assumed Ingred
   const recipe = { wanted: true as const, boughtIngredients: { Flour: true as const } };
   assert.equal(isBought(recipe, "Flour"), true);
 });
+
+const perServing = { kcal: 320, proteinG: 9, carbsG: 41, fatG: 13 };
+
+test("accepts a Recipe with no entered Nutrition", () => {
+  assert.equal(recipeSchema.parse(valid).nutrition, undefined);
+});
+
+for (const kind of ["source", "estimate"]) {
+  test(`accepts entered Nutrition of kind ${kind}`, () => {
+    assert.deepEqual(recipeSchema.parse({ ...valid, nutrition: { perServing, kind } }).nutrition, { perServing, kind });
+  });
+}
+
+test("rejects entered Nutrition without a kind, with an unknown kind, or without per-serving numbers", () => {
+  assert.ok(!recipeSchema.safeParse({ ...valid, nutrition: { perServing } }).success);
+  assert.ok(!recipeSchema.safeParse({ ...valid, nutrition: { perServing, kind: "guess" } }).success);
+  assert.ok(!recipeSchema.safeParse({ ...valid, nutrition: { kind: "source" } }).success);
+  assert.ok(!recipeSchema.safeParse({ ...valid, nutrition: { perServing: { ...perServing, kcal: -1 }, kind: "source" } }).success);
+});

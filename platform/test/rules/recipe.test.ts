@@ -337,3 +337,23 @@ test("update: a link write on a Bought first Ingredient is accepted when it drop
   await assertFails(recipe.update({ ingredients: linked }));
   await assertSucceeds(recipe.update({ ingredients: linked, boughtIngredients: deleteField() }));
 });
+
+const nutritionPerServing = { kcal: 320, proteinG: 9, carbsG: 41, fatG: 13 };
+
+for (const kind of ["source", "estimate"]) {
+  test(`collection validation: a Recipe with entered Nutrition of kind ${kind} is accepted`, async () => {
+    await assertMemberWrite(`nutrition ${kind}`, { ...validRecipe, nutrition: { perServing: nutritionPerServing, kind } }, "accept");
+  });
+}
+
+for (const [label, nutrition] of [
+  ["without a kind", { perServing: nutritionPerServing }],
+  ["of an unknown kind", { perServing: nutritionPerServing, kind: "guess" }],
+  ["without per-serving numbers", { kind: "source" }],
+  ["with a negative number", { perServing: { ...nutritionPerServing, kcal: -1 }, kind: "source" }],
+  ["that is not a map", "320 kcal"],
+] as const) {
+  test(`collection validation: a Recipe with entered Nutrition ${label} is rejected`, async () => {
+    await assertMemberWrite(`nutrition ${label}`, { ...validRecipe, nutrition }, "reject");
+  });
+}
