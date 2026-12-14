@@ -16,6 +16,7 @@ import { FlagPill } from './FlagPill.tsx'
 import { flag, ingredientDetail } from './ingredient-text.ts'
 import { hasTicks, readTicks } from '../cook/cook-ticks.ts'
 import type { RecipeId } from './recipe-store.ts'
+import { shownNutrition, type FoodsByItemId, type ShownNutrition } from './recipe-nutrition.ts'
 import { classifyIngredient, ingredientLabel, isBought, isWanted, type ItemsById } from './makeability.ts'
 
 export interface RecipeViewProps {
@@ -23,6 +24,8 @@ export interface RecipeViewProps {
   recipeId: RecipeId
   recipe: recipes.Recipe
   items: ItemsById
+  /** The live Foods by Item, which a Recipe's Nutrition is added up from. */
+  foods?: FoodsByItemId
   /** Where "Mark out" writes an Item's State. */
   itemsPort: ItemsPort
   /** Where the link to the Recipe's editor points. */
@@ -32,6 +35,8 @@ export interface RecipeViewProps {
   /** Writes the Recipe Wanted or not Wanted; resolves once the server has it; rejects offline. */
   onSetWanted: (wanted: boolean) => Promise<void>
 }
+
+const NO_FOODS: FoodsByItemId = new Map()
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -75,6 +80,46 @@ function undoMarkedOut(itemsPort: ItemsPort, marking: MarkedOut): void {
     },
   )
   if (settled) stop()
+}
+
+const BLOCKER_TEXT = {
+  'no item': 'no Item linked',
+  'no food': 'its Item has no Food',
+  'no quantity': 'no quantity',
+  'no grams': 'its Food has no grams per serving',
+  'no ml': 'its Food has no ml per serving',
+  'unit does not convert': 'its unit does not convert',
+} as const
+
+/** The Recipe's Nutrition per Serving and where it comes from, or the Ingredients that keep it from being computed. */
+function NutritionSection({ shown }: { shown: ShownNutrition }) {
+  if (shown.from === 'none') {
+    if (shown.blockers.length === 0) return null
+    return (
+      <section class="recipe-nutrition">
+        <SectionHeading level={2}>Nutrition</SectionHeading>
+        <p>Not enough to work out the Nutrition per serving:</p>
+        <ul>
+          {shown.servingsMissing && <li>The Recipe has no Servings</li>}
+          {shown.blockers.map((blocker, index) => (
+            <li key={index}>
+              {blocker.ingredient.name}: {BLOCKER_TEXT[blocker.reason]}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+  const { kcal, proteinG, carbsG, fatG } = shown.perServing
+  const note = { source: 'from the source', computed: 'from its Ingredients', estimate: 'an estimate' }[shown.from]
+  return (
+    <section class="recipe-nutrition">
+      <SectionHeading level={2}>Nutrition</SectionHeading>
+      <p>
+        Per serving ({note}): {Math.round(kcal)} kcal, {Math.round(proteinG)} g protein, {Math.round(carbsG)} g carbs, {Math.round(fatG)} g fat
+      </p>
+    </section>
+  )
 }
 
 /** Steps in order; the numbers come from a CSS counter (screens.css), so a step's `<li>` holds the step alone. */
@@ -173,7 +218,7 @@ function useBarTitleClamped(articleRef: RefObject<HTMLElement>, title: string): 
   return clamped
 }
 
-export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, cookHref, onSetWanted }: RecipeViewProps) {
+export function RecipeView({ recipeId, recipe, items, foods = NO_FOODS, itemsPort, editHref, cookHref, onSetWanted }: RecipeViewProps) {
   const [inFlight, setInFlight] = useState<ReadonlySet<core.ItemId>>(new Set())
   const [failure, setFailure] = useState<string | null>(null)
 
@@ -289,6 +334,7 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, cookH
             </a>
           </p>
         )}
+        <NutritionSection shown={shownNutrition(recipe, items, foods)} />
         {recipe.ingredients.length > 0 && (
           <section>
             <SectionHeading level={2}>Ingredients</SectionHeading>

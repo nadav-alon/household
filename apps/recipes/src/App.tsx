@@ -5,6 +5,8 @@ import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
 import { showSnackbar, SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import { OFFLINE_MESSAGE, useOnline } from './connectivity/connectivity.tsx'
 import type { ItemsPort } from './items/items-port.ts'
+import type { FoodsPort } from './foods/foods-port.ts'
+import { useFoodsByItemId } from './foods/use-foods-by-item-id.ts'
 import { useItemNames } from './items/use-item-names.ts'
 import { useItemsById } from './items/use-items-by-id.ts'
 import { LoadingScreen } from './shell/LoadingScreen.tsx'
@@ -21,13 +23,15 @@ import { cookRecipeHref, editRecipeHref, HOME_HREF, NEW_RECIPE_HREF, navigate, n
 export interface AppProps {
   recipeStore: RecipeStore
   itemsPort: ItemsPort
+  /** Where a Recipe's Nutrition reads its Foods; without one no Recipe has a computed Nutrition. */
+  foodsPort?: FoodsPort
 }
 
 /**
  * The screen the current URL names. Screens showing a Recipe are keyed by its id, so a URL that
  * moves from one Recipe to another remounts them rather than carrying the first Recipe's state over.
  */
-export function App({ recipeStore, itemsPort }: AppProps) {
+export function App({ recipeStore, itemsPort, foodsPort }: AppProps) {
   const route = useRoute()
   const online = useOnline()
   const [held, setHeld] = useState<readonly HeldSave[]>([])
@@ -61,7 +65,7 @@ export function App({ recipeStore, itemsPort }: AppProps) {
       case 'home':
         return <HomeScreen recipeStore={recipeStore} itemsPort={itemsPort} />
       case 'recipe':
-        return <RecipeScreen key={route.id} id={route.id} recipeStore={recipeStore} itemsPort={itemsPort} />
+        return <RecipeScreen key={route.id} id={route.id} recipeStore={recipeStore} itemsPort={itemsPort} foodsPort={foodsPort} />
       case 'cook':
         return <RecipeScreen key={route.id} id={route.id} recipeStore={recipeStore} itemsPort={itemsPort} cooking />
       case 'edit-recipe': {
@@ -355,12 +359,13 @@ function CatalogueReturnScreen({
 }
 
 /** A Recipe's view, or its cook mode when `cooking`. */
-function RecipeScreen({ id, recipeStore, itemsPort, cooking = false }: AppProps & { id: RecipeId; cooking?: boolean }) {
+function RecipeScreen({ id, recipeStore, itemsPort, foodsPort, cooking = false }: AppProps & { id: RecipeId; cooking?: boolean }) {
   const { entries, failed, fail, retry, attempt } = useRecipeEntries(recipeStore)
   const items = useItemsById(itemsPort, fail, attempt)
+  const foods = useFoodsByItemId(foodsPort, fail, attempt)
 
   if (failed) return <LoadFailed onRetry={retry} />
-  if (entries === null || items === null) return <RecipeLoading label="Loading the Recipe" />
+  if (entries === null || items === null || foods === null) return <RecipeLoading label="Loading the Recipe" />
   const entry = entries.find((e) => e.id === id)
   if (entry === undefined) return <RecipeNotFound />
   if (cooking) return <CookMode recipeId={id} recipe={entry.recipe} items={items} backHref={recipeHref(id)} onSetWanted={(wanted) => recipeStore.setWanted(id, wanted)} />
@@ -369,6 +374,7 @@ function RecipeScreen({ id, recipeStore, itemsPort, cooking = false }: AppProps 
       recipeId={id}
       recipe={entry.recipe}
       items={items}
+      foods={foods}
       itemsPort={itemsPort}
       editHref={editRecipeHref(id)}
       cookHref={cookRecipeHref(id)}

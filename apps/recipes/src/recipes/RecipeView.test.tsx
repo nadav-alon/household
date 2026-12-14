@@ -4,7 +4,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { afterEach, describe, expect, it } from 'vitest'
 import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
-import { recipes, type core } from 'data-platform'
+import { nutrition, recipes, type core } from 'data-platform'
 import { ConnectivityProvider } from '../connectivity/connectivity.tsx'
 import { fakeConnectivity } from '../connectivity/fake-connectivity.ts'
 import { fakeItemsPort,type FakeItemsPort } from '../items/fake-items-port.ts'
@@ -857,5 +857,34 @@ describe('RecipeView Want to make', () => {
     expect(toggle).toBeDisabled()
     settle()
     await waitFor(() => expect(toggle).not.toBeDisabled())
+  })
+})
+
+describe('RecipeView nutrition', () => {
+  const per = (kcal: number) => ({ kcal: nutrition.kcal(kcal), proteinG: nutrition.grams(10), carbsG: nutrition.grams(20), fatG: nutrition.grams(5) })
+  const foods = new Map([[id('flour'), { name: 'Flour', perServing: per(100), gramsPerServing: 50 } as nutrition.Food]])
+  const view = (r: recipes.Recipe) =>
+    render(<RecipeView recipeId={rid} recipe={r} items={items} foods={foods} itemsPort={fakeItemsPort([])} {...defaults} />)
+
+  it('shows the computed Nutrition per Serving when every Ingredient converts', () => {
+    view(recipe({ servings: 2, ingredients: [{ name: 'Flour', itemId: id('flour'), quantity: 100, unit: 'g' }] }))
+    expect(screen.getByText(/Per serving \(from its Ingredients\): 100 kcal/)).toBeInTheDocument()
+  })
+
+  it('names each blocking Ingredient when none can be computed', () => {
+    view(recipe({ servings: 2, ingredients: [{ name: 'Flour', itemId: id('flour'), quantity: 1, unit: 'cup' }, { name: 'Salt' }] }))
+    expect(screen.getByText('Flour: its unit does not convert')).toBeInTheDocument()
+    expect(screen.getByText('Salt: no Item linked')).toBeInTheDocument()
+  })
+
+  it('shows a source over a computed value, and a computed one over an estimate', () => {
+    const ingredients = [{ name: 'Flour', itemId: id('flour'), quantity: 100, unit: 'g' as const }]
+    const { unmount } = render(
+      <RecipeView recipeId={rid} recipe={recipe({ servings: 2, ingredients, nutrition: { perServing: per(7), kind: 'source' } })} items={items} foods={foods} itemsPort={fakeItemsPort([])} {...defaults} />,
+    )
+    expect(screen.getByText(/from the source\): 7 kcal/)).toBeInTheDocument()
+    unmount()
+    view(recipe({ servings: 2, ingredients, nutrition: { perServing: per(7), kind: 'estimate' } }))
+    expect(screen.getByText(/from its Ingredients\): 100 kcal/)).toBeInTheDocument()
   })
 })

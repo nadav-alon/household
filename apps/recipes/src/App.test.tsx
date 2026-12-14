@@ -4,6 +4,7 @@ import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
 import { core, recipes } from 'data-platform'
 import { App } from './App.tsx'
 import { fakeItemsPort } from './items/fake-items-port.ts'
+import { fakeFoodsPort } from './foods/fake-foods-port.ts'
 import { fakeRecipeStore } from './recipes/fake-recipe-store.ts'
 import { IngredientNotLinkableError, type Recipe, type RecipeEntry, type RecipeStore } from './recipes/recipe-store.ts'
 import { catalogueReturnHref, cookRecipeHref, editRecipeHref, HOME_HREF, NEW_RECIPE_HREF, recipeHref } from './routes.ts'
@@ -959,5 +960,24 @@ describe('App opened by a share', () => {
     render(<App recipeStore={failing} itemsPort={fakeItemsPort([])} />)
     expect(await screen.findByText('The share was not saved: denied')).toBeInTheDocument()
     expect(location.search).toBe(SHARE)
+  })
+})
+
+describe('App Recipe Nutrition', () => {
+  it('reads Foods from the foods port to show a Recipe its computed Nutrition', async () => {
+    const flour = core.itemId('flour')
+    const per = { kcal: 100, proteinG: 1, carbsG: 2, fatG: 3 } as never
+    const withFlour = fakeRecipeStore([
+      { id: r1, recipe: { title: 'Bread', servings: 1, ingredients: [{ name: 'Flour', itemId: flour, quantity: 50, unit: 'g' }], prepSteps: [], steps: [] } },
+    ])
+    location.hash = recipeHref(r1)
+    render(
+      <App
+        recipeStore={withFlour}
+        itemsPort={fakeItemsPort([{ id: flour, name: 'Flour', state: 'enough', deleted: false }])}
+        foodsPort={fakeFoodsPort([{ itemId: flour, food: { name: 'Flour', perServing: per, gramsPerServing: 50 } as never }])}
+      />,
+    )
+    expect(await screen.findByText(/Per serving \(from its Ingredients\): 100 kcal/)).toBeInTheDocument()
   })
 })
