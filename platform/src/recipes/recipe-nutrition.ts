@@ -6,7 +6,7 @@ import type { Ingredient, Recipe } from "./recipe.ts";
 /** The Items of the Catalogue by id; a soft-deleted one carries `deletedAt`. */
 export type ItemsById = ReadonlyMap<ItemId, { readonly deletedAt?: unknown }>;
 
-/** What of a Food adds up into a Recipe"s Nutrition: one Serving"s Nutrition and how much a Serving weighs or holds. */
+/** What of a Food adds up into a Recipe's Nutrition: one Serving's Nutrition and how much a Serving weighs or holds. */
 export type FoodAmounts = Pick<Food, "perServing" | "gramsPerServing" | "mlPerServing">;
 
 /** The live Foods by the Item each is made from. */
@@ -62,8 +62,8 @@ function amountOf(ingredient: Ingredient, items: ItemsById, foods: FoodsByItemId
 }
 
 /**
- * The Recipe"s Nutrition per Serving added up from its Ingredients" Items" Foods: g and kg through the
- * Food"s grams per Serving, ml and l through its ml per Serving, a piece as one Serving; tsp, tbsp, cup
+ * The Recipe's Nutrition per Serving added up from its Ingredients' Items' Foods: g and kg through the
+ * Food's grams per Serving, ml and l through its ml per Serving, a piece as one Serving; tsp, tbsp, cup
  * and a quantity with no unit do not convert. Assumed Ingredients are staples taken as at home and add
  * nothing. Complete only when something was added up, every Ingredient converts, and the Recipe has
  * Servings to divide by.
