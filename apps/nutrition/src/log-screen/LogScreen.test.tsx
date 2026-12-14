@@ -69,7 +69,7 @@ async function setup({
   const onDone = vi.fn()
   const view = renderInAppBar(
     <>
-      <LogScreen log={log} foods={foods} items={items} day={viewed} now={now} onDone={onDone} lookUpProduct={lookUpProduct} newItem={newItem} onNewItemStarted={onNewItemStarted} onAddToCatalogue={onAddToCatalogue} />
+      <LogScreen recipes={fakeRecipes()} log={log} foods={foods} items={items} day={viewed} now={now} onDone={onDone} lookUpProduct={lookUpProduct} newItem={newItem} onNewItemStarted={onNewItemStarted} onAddToCatalogue={onAddToCatalogue} />
       <SnackbarHost />
     </>,
   )
@@ -177,7 +177,7 @@ describe('LogScreen Recents, beyond the list', () => {
   })
 
   it('shows no Recents heading when there are no Foods and nothing logged', async () => {
-    renderInAppBar(<LogScreen log={fakeLogStore()} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={vi.fn()} />)
+    renderInAppBar(<LogScreen recipes={fakeRecipes()} log={fakeLogStore()} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={vi.fn()} />)
     await screen.findByLabelText('Search foods')
     expect(screen.queryByText('Recents')).toBeNull()
   })
@@ -210,14 +210,14 @@ describe('LogScreen Recents, beyond the list', () => {
       onError?.(new Error('foods offline'))
       return () => {}
     })
-    renderInAppBar(<LogScreen log={fakeLogStore()} foods={foods} items={fakeItems()} day={TODAY} now={NOW} onDone={vi.fn()} />)
+    renderInAppBar(<LogScreen recipes={fakeRecipes()} log={fakeLogStore()} foods={foods} items={fakeItems()} day={TODAY} now={NOW} onDone={vi.fn()} />)
     expect(await screen.findByRole('alert')).toHaveTextContent('foods offline')
   })
 
   it('shows a failure to load Recents', async () => {
     const log = fakeLogStore()
     vi.spyOn(log, 'recent').mockRejectedValue(new Error('recents offline'))
-    renderInAppBar(<LogScreen log={log} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={vi.fn()} />)
+    renderInAppBar(<LogScreen recipes={fakeRecipes()} log={log} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={vi.fn()} />)
     expect(await screen.findByRole('alert')).toHaveTextContent('recents offline')
   })
 })
@@ -953,7 +953,7 @@ describe('LogScreen opened from an estimate link', () => {
     const foods: Foods = fakeFoods()
     const log: LogStore = fakeLogStore()
     const onDone = vi.fn()
-    renderInAppBar(<LogScreen log={log} foods={foods} items={fakeItems()} day={TODAY} now={NOW} onDone={onDone} estimate={estimate} />)
+    renderInAppBar(<LogScreen recipes={fakeRecipes()} log={log} foods={foods} items={fakeItems()} day={TODAY} now={NOW} onDone={onDone} estimate={estimate} />)
     return { foods, log, onDone }
   }
 
@@ -1100,7 +1100,7 @@ describe('LogScreen opened from an estimate link', () => {
 
 describe('LogScreen back arrow', () => {
   it('has one Back on each step', async () => {
-    renderInAppBar(<LogScreen log={fakeLogStore()} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={vi.fn()} />)
+    renderInAppBar(<LogScreen recipes={fakeRecipes()} log={fakeLogStore()} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={vi.fn()} />)
     expectOneBackInAppBar()
     fireEvent.click(screen.getByRole('button', { name: 'Quick entry' }))
     expectOneBackInAppBar()
@@ -1150,7 +1150,7 @@ describe('LogScreen system back, beyond one visit', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^(?!Log ).*Toast/ }))
     expect(history.state).toMatchObject({ logStep: true })
     unmount()
-    const remounted = renderInAppBar(<LogScreen log={fakeLogStore()} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={onDone} />)
+    const remounted = renderInAppBar(<LogScreen recipes={fakeRecipes()} log={fakeLogStore()} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={onDone} />)
     expect(await screen.findByLabelText('Search foods')).toBeInTheDocument()
     await waitFor(() => expect(history.state).not.toMatchObject({ logStep: true }))
     remounted.unmount()
@@ -1159,7 +1159,7 @@ describe('LogScreen system back, beyond one visit', () => {
   it('gives an estimate link’s Quick Entry its own entry, so system back and Back both return to the list', async () => {
     const onDone = vi.fn()
     renderInAppBar(
-      <LogScreen log={fakeLogStore()} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={onDone} estimate={{ name: 'Shawarma plate', place: '', kcal: '', proteinG: '', carbsG: '', fatG: '', servings: '1', estimated: false }} />,
+      <LogScreen recipes={fakeRecipes()} log={fakeLogStore()} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={onDone} estimate={{ name: 'Shawarma plate', place: '', kcal: '', proteinG: '', carbsG: '', fatG: '', servings: '1', estimated: false }} />,
     )
     await waitFor(() => expect(history.state).toMatchObject({ logStep: true }))
     history.back()
@@ -1323,7 +1323,7 @@ describe('LogScreen stock actions after logging a Food linked to an Item', () =>
     await log.create({ ...schnitzel, name: 'Protein drink', source: { kind: 'food', foodId } })
     renderInAppBar(
       <>
-        <LogScreen log={log} foods={foods} items={items} day={TODAY} now={NOW} onDone={vi.fn()} />
+        <LogScreen recipes={fakeRecipes()} log={log} foods={foods} items={items} day={TODAY} now={NOW} onDone={vi.fn()} />
         <SnackbarHost />
       </>,
     )
@@ -1422,7 +1422,7 @@ describe('LogScreen stock actions on every path that logs a linked Food', () => 
     await log.create({ ...schnitzel, name: 'Protein drink', source: { kind: 'food', foodId } })
     renderInAppBar(
       <>
-        <LogScreen log={log} foods={foods} items={items} day={TODAY} now={NOW} onDone={vi.fn()} />
+        <LogScreen recipes={fakeRecipes()} log={log} foods={foods} items={items} day={TODAY} now={NOW} onDone={vi.fn()} />
         <SnackbarHost />
       </>,
     )
@@ -1534,7 +1534,7 @@ describe('LogScreen stock actions on every path that logs a linked Food', () => 
       await foods.add({ ...schnitzelFields, name: 'Protein drink', ...(existing.itemId !== undefined && { itemId }) })
       renderInAppBar(
         <>
-          <LogScreen log={fakeLogStore()} foods={foods} items={items} day={TODAY} now={NOW} onDone={vi.fn()} estimate={link} />
+          <LogScreen recipes={fakeRecipes()} log={fakeLogStore()} foods={foods} items={items} day={TODAY} now={NOW} onDone={vi.fn()} estimate={link} />
           <SnackbarHost />
         </>,
       )
@@ -1802,7 +1802,7 @@ describe('LogScreen opened from a recipe link', () => {
   it('opens on the confirm step for the Recipe, and 0.5 Servings logs half its per-Serving Nutrition as a Quick Entry', async () => {
     const log: LogStore = fakeLogStore()
     const onDone = vi.fn()
-    renderInAppBar(<LogScreen log={log} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={onDone} recipe={recipe} />)
+    renderInAppBar(<LogScreen recipes={fakeRecipes()} log={log} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={onDone} recipe={recipe} />)
     expect(screen.getByRole('heading', { name: 'Pancakes' })).toBeInTheDocument()
     fireEvent.input(screen.getByLabelText('Servings'), { target: { value: '0.5' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -1815,7 +1815,7 @@ describe('LogScreen opened from a recipe link', () => {
   it('keeps an estimated Recipe\'s Nutrition estimated on the entry', async () => {
     const log: LogStore = fakeLogStore()
     const onDone = vi.fn()
-    renderInAppBar(<LogScreen log={log} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={onDone} recipe={{ ...recipe, estimated: true }} />)
+    renderInAppBar(<LogScreen recipes={fakeRecipes()} log={log} foods={fakeFoods()} items={fakeItems()} day={TODAY} now={NOW} onDone={onDone} recipe={{ ...recipe, estimated: true }} />)
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(onDone).toHaveBeenCalled())
     expect(entriesOn(log, TODAY)[0]).toMatchObject({ estimated: true })

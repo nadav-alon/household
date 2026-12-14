@@ -8,6 +8,7 @@ import { App, type AppPorts } from './App.tsx'
 import { dayOf, previousDay } from './day.ts'
 import { fakeFoods, type FakeFoods } from './foods/fake-foods.ts'
 import { fakeItems } from './items/fake-items.ts'
+import { fakeRecipes } from './recipes/fake-recipes.ts'
 import { fakeGoogleHealth, type FakeGoogleHealth } from './google-health/fake-google-health.ts'
 import { fakeLogStore, type FakeLogStore } from './log/fake-log-store.ts'
 import { servings } from './log/servings.ts'
@@ -20,7 +21,7 @@ import { chooseInDiscardDialog, discardDialog, noDialogOpen } from './test/disca
 const today = dayOf(new Date())
 
 function ports(): AppPorts {
-  return { log: fakeLogStore(), foods: fakeFoods(), items: fakeItems(), targets: fakeTargetsPort(), settings: fakeSettingsPort(), water: fakeWaterLog(), googleHealth: fakeGoogleHealth(), lookUpProduct: async () => undefined }
+  return { log: fakeLogStore(), foods: fakeFoods(), items: fakeItems(), recipes: fakeRecipes(), targets: fakeTargetsPort(), settings: fakeSettingsPort(), water: fakeWaterLog(), googleHealth: fakeGoogleHealth(), lookUpProduct: async () => undefined }
 }
 
 afterEach(() => {

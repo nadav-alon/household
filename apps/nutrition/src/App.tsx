@@ -38,8 +38,8 @@ export interface AppPorts {
   log: LogStore
   foods: Foods
   items: Items
-  /** The Household's Recipes, which the Log screen's search offers; without it none are. */
-  recipes?: Recipes
+  /** The Household's Recipes, which the Log screen's search offers. */
+  recipes: Recipes
   targets: TargetsPort
   settings: SettingsPort
   water: WaterLog

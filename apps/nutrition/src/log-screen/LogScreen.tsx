@@ -39,8 +39,8 @@ export interface LogScreenProps {
   log: LogStore
   foods: Foods
   items: Items
-  /** The Household's Recipes, which search offers beside the Foods; without it none are offered. */
-  recipes?: Recipes
+  /** The Household's Recipes, which search offers beside the Foods and whose Servings are saved when one without is logged. */
+  recipes: Recipes
   /** The Day being logged on. */
   day: Day
   /** The current instant; the eaten time is defaulted from it. */
@@ -151,7 +151,7 @@ export function LogScreen({ log, foods, items, recipes, day, now, onDone, onSave
     setSavedFoods(loaded)
     setFoodsLoaded(true)
   }, (err) => setLoadError(errorMessage(err, 'Could not load Foods.'))), [foods])
-  useEffect(() => recipes?.watch(setSavedRecipes, (err) => setLoadError(errorMessage(err, 'Could not load Recipes.'))), [recipes])
+  useEffect(() => recipes.watch(setSavedRecipes, (err) => setLoadError(errorMessage(err, 'Could not load Recipes.'))), [recipes])
   useEffect(() => items.watch((loaded) => {
     setSavedItems(loaded)
     setItemsLoaded(true)
@@ -256,7 +256,7 @@ export function LogScreen({ log, foods, items, recipes, day, now, onDone, onSave
   const pickRecipe = (row: RecipeRow) => enter(row.servingsMissing ? { kind: 'recipe-servings', row } : { kind: 'confirm', picked: pickedRecipe(row.link) })
   /** Saves the Servings on the Recipe without waiting for the server, which offline answers only when the network returns, and goes on to log it. */
   const saveServings = ({ id, link }: RecipeRow, servings: number) => {
-    if (recipes !== undefined) settleInBackground('Recipe', recipes.setServings(id, servings), () => showSnackbar({ text: 'Could not save the Recipe\'s Servings.' }))
+    settleInBackground('Recipe', recipes.setServings(id, servings), () => showSnackbar({ text: 'Could not save the Recipe\'s Servings.' }))
     enter({ kind: 'confirm', picked: pickedRecipe(link) })
   }
   const backToChoosing = stepHistory.back
