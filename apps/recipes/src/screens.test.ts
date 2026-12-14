@@ -65,12 +65,31 @@ describe('screen column on desktop', () => {
     expect(wide, 'no 600px media block with a `.screen, .recipe-messages` rule found').not.toBe('')
   })
 
-  it('starts at the bar title from 600px, for the screen and the messages above the editor alike', () => {
-    expect(wide).toMatch(/margin-inline:\s*var\(--shell-column-start\)\s+auto/)
+  it('starts at the same place on every screen, for the screen and the messages above the editor alike', () => {
+    expect(wide).toMatch(/margin-inline:\s*var\(--screen-column-start\)\s+auto/)
+  })
+
+  it('starts where the title sits after a Back button, not where a bar without one puts its title', () => {
+    expect(wide).toMatch(/--screen-column-start:[^;]*--shell-top-bar-navigation-width/)
+    expect(wide).not.toMatch(/--shell-column-start/)
+  })
+
+  it('follows the kit\'s with-Back-button title offset: the same four tokens, less the column\'s own padding', () => {
+    const tokens = (text: string) => [...text.matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1])
+    const kit = readFileSync('../../ui/src/shell/TopAppBar.css', 'utf8')
+    const kitOffset = /--shell-title-start:\s*calc\(([^;]*)\);/.exec(kit)?.[1] ?? ''
+    expect(kitOffset, 'no --shell-title-start rule found in TopAppBar.css').not.toBe('')
+    const own = /--screen-column-start:\s*calc\(([^;]*)\);/.exec(wide)?.[1] ?? ''
+    expect(tokens(own)).toEqual([...tokens(kitOffset), '--shell-column-padding'])
+  })
+
+  it("subtracts the padding the column really has, so the content lands on the title", () => {
+    expect(rule("\\.screen")).toMatch(/padding-inline:\s*var\(--shell-column-padding\)/)
+    expect(rule("\\.recipe-messages")).toMatch(/padding:\s*0 var\(--shell-column-padding\)/)
   })
 
   it('never outgrows the room right of its start', () => {
-    expect(wide).toMatch(/width:\s*calc\(100%\s*-\s*var\(--shell-column-start\)\)/)
+    expect(wide).toMatch(/width:\s*calc\(100%\s*-\s*var\(--screen-column-start\)\)/)
   })
 })
 

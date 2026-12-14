@@ -23,13 +23,21 @@
   overflow-wrap: anywhere;
 }
 
-/* From 600px the column starts where the top app bar's title does (household-ui's --shell-column-start, one column padding before the title so the
-   column's own padding puts the content on it) instead of centring under a full-width bar. It may not outgrow the room right of its start. */
+/* From 600px the column starts where the top app bar's title sits once the bar has a Back button (one --shell-column-padding before it, the padding
+   the column really has, so the content lands on the title at every width), instead of centring under a full-width bar. Home's bar has no Back
+   button, so household-ui's --shell-column-start would put Home 44px left of the Recipe view; every screen shares this one start so the content
+   does not shift sideways between them. The column may not outgrow the room right of its start.
+   The sum below is a deliberate copy of --shell-title-start's with-Back-button rule in ui/src/shell/TopAppBar.css and must follow it; screens.test.ts
+   fails when the two stop using the same tokens. */
 @media (min-width: 600px) {
   .screen,
   .recipe-messages {
-    width: calc(100% - var(--shell-column-start));
-    margin-inline: var(--shell-column-start) auto;
+    --screen-column-start: calc(
+      var(--shell-rail-width) + var(--shell-top-bar-padding-start-with-navigation) + var(--shell-top-bar-navigation-width) +
+        var(--md-sys-spacing-2) - var(--shell-column-padding)
+    );
+    width: calc(100% - var(--screen-column-start));
+    margin-inline: var(--screen-column-start) auto;
   }
 }
 
