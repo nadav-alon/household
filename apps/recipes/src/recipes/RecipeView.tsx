@@ -1,6 +1,6 @@
 import type { RefObject } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import type { core, recipes } from 'data-platform'
+import type { core, nutrition, recipes } from 'data-platform'
 import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
 import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
@@ -8,6 +8,8 @@ import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { Switch } from 'household-ui/ui/Switch.tsx'
+import { TextField } from 'household-ui/ui/TextField.tsx'
+import { logRecipeHref } from '../nutrition-url.ts'
 import type { ItemsPort } from '../items/items-port.ts'
 import { BackButton } from '../shell/BackButton.tsx'
 import { CatalogueHandOff } from '../shell/CatalogueHandOff.tsx'
@@ -34,6 +36,10 @@ export interface RecipeViewProps {
   cookHref: string
   /** Writes the Recipe Wanted or not Wanted; resolves once the server has it; rejects offline. */
   onSetWanted: (wanted: boolean) => Promise<void>
+  /** Saves the Recipe's Servings; resolves once the Recipe has them. Without it a Recipe with no Servings cannot be logged. */
+  onSetServings?: (servings: number) => Promise<void>
+  /** Leaves for the Nutrition app at `href`, once a Recipe's Servings are saved; leaves the page by default. */
+  goToNutrition?: (href: string) => void
 }
 
 function messageOf(error: unknown): string {
@@ -118,6 +124,80 @@ function NutritionSection({ shown }: { shown: ShownNutrition }) {
         Per serving ({note}): {Math.round(kcal)} kcal, {Math.round(proteinG)} g protein, {Math.round(carbsG)} g carbs, {Math.round(fatG)} g fat
       </p>
     </section>
+  )
+}
+
+/**
+ * The Log link into the Nutrition app, which logs the Recipe in fractional Servings. A Recipe with no Servings
+ * asks for them first and saves them on the Recipe before going on.
+ */
+function LogRecipe({
+  recipe,
+  perServing,
+  estimated,
+  onSetServings,
+  goToNutrition,
+}: {
+  recipe: recipes.Recipe
+  perServing: nutrition.Nutrition
+  estimated: boolean
+  onSetServings?: (servings: number) => Promise<void>
+  goToNutrition: (href: string) => void
+}) {
+  const href = logRecipeHref(recipe.title, perServing, estimated)
+  const [asking, setAsking] = useState(false)
+  const [text, setText] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  if (recipe.servings !== undefined) {
+    return (
+      <p>
+        <a href={href} class="ui-button ui-button--tonal log-link">
+          Log
+        </a>
+      </p>
+    )
+  }
+  if (onSetServings === undefined) return null
+  if (!asking) {
+    return (
+      <Button variant="tonal" onClick={() => setAsking(true)}>
+        Log
+      </Button>
+    )
+  }
+  const servings = Number(text.trim())
+  const valid = text.trim() !== '' && Number.isInteger(servings) && servings > 0
+  const save = (event: Event) => {
+    event.preventDefault()
+    if (!valid || saving) return
+    setSaving(true)
+    setError(null)
+    onSetServings(servings).then(
+      () => {
+        setSaving(false)
+        goToNutrition(href)
+      },
+      (failure: unknown) => {
+        setSaving(false)
+        setError(messageOf(failure))
+      },
+    )
+  }
+  return (
+    <form onSubmit={save}>
+      <TextField
+        label="Servings"
+        inputMode="numeric"
+        value={text}
+        onInput={(event) => setText(event.currentTarget.value)}
+        error={text.trim() !== '' && !valid ? 'Enter a whole number above zero.' : undefined}
+      />
+      {error !== null && <AlertBanner message={error} />}
+      <Button type="submit" variant="filled" disabled={!valid || saving}>
+        Save and log
+      </Button>
+    </form>
   )
 }
 
@@ -217,7 +297,7 @@ function useBarTitleClamped(articleRef: RefObject<HTMLElement>, title: string): 
   return clamped
 }
 
-export function RecipeView({ recipeId, recipe, items, foods = NO_FOODS, itemsPort, editHref, cookHref, onSetWanted }: RecipeViewProps) {
+export function RecipeView({ recipeId, recipe, items, foods = NO_FOODS, itemsPort, editHref, cookHref, onSetWanted, onSetServings, goToNutrition = (href) => location.assign(href) }: RecipeViewProps) {
   const [inFlight, setInFlight] = useState<ReadonlySet<core.ItemId>>(new Set())
   const [failure, setFailure] = useState<string | null>(null)
 
@@ -292,6 +372,7 @@ export function RecipeView({ recipeId, recipe, items, foods = NO_FOODS, itemsPor
   const articleRef = useRef<HTMLElement | null>(null)
   const titleClamped = useBarTitleClamped(articleRef, recipe.title)
 
+  const shown = foods === null ? null : shownNutrition(recipe, items, foods)
   const resuming = hasTicks(readTicks(recipeId, recipe))
   const host = recipe.sourceUrl === undefined ? undefined : sourceHost(recipe.sourceUrl)
 
@@ -334,6 +415,9 @@ export function RecipeView({ recipeId, recipe, items, foods = NO_FOODS, itemsPor
           </p>
         )}
         {foods !== null && <NutritionSection shown={shownNutrition(recipe, items, foods)} />}
+        {shown !== null && shown.from !== 'none' && (
+          <LogRecipe recipe={recipe} perServing={shown.perServing} estimated={shown.from === 'estimate'} onSetServings={onSetServings} goToNutrition={goToNutrition} />
+        )}
         {recipe.ingredients.length > 0 && (
           <section>
             <SectionHeading level={2}>Ingredients</SectionHeading>

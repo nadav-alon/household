@@ -382,6 +382,7 @@ function RecipeScreen({ id, recipeStore, itemsPort, foodsPort, cooking = false }
       editHref={editRecipeHref(id)}
       cookHref={cookRecipeHref(id)}
       onSetWanted={(wanted) => recipeStore.setWanted(id, wanted)}
+      onSetServings={(servings) => recipeStore.update(id, { ...entry.recipe, servings })}
     />
   )
 }

@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/preact'
 import { fireEvent } from '@testing-library/preact'
 import { useEffect, useState } from 'preact/hooks'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
 import { nutrition, recipes, type core } from 'data-platform'
@@ -896,5 +896,61 @@ describe('RecipeView nutrition', () => {
     unmount()
     view(recipe({ servings: 2, ingredients, nutrition: { perServing: per(7), kind: 'estimate' } }))
     expect(screen.getByText(/from its Ingredients\): 100 kcal/)).toBeInTheDocument()
+  })
+})
+
+describe('RecipeView Log link', () => {
+  const per = { kcal: nutrition.kcal(300), proteinG: nutrition.grams(10), carbsG: nutrition.grams(40), fatG: nutrition.grams(8) }
+  const render_ = (fields: Partial<recipes.Recipe>, onSetServings?: (servings: number) => Promise<void>, goToNutrition?: (href: string) => void) =>
+    render(<RecipeView recipeId={rid} recipe={recipe(fields)} items={items} foods={new Map()} itemsPort={fakeItemsPort([])} onSetServings={onSetServings} goToNutrition={goToNutrition} {...defaults} />)
+
+  it('links a Recipe with Servings and Nutrition into nutrition, carrying its name and per-Serving Nutrition', () => {
+    render_({ servings: 4, nutrition: { kind: 'source', perServing: per } })
+    const href = screen.getByRole('link', { name: 'Log' }).getAttribute('href')!
+    const [path, hash] = href.split('#')
+    expect(path).toBe('/household/nutrition/')
+    expect(hash).toBe('/log?recipe=Pancakes&kcal=300&protein=10&carbs=40&fat=8')
+  })
+
+  it('marks an estimate as one', () => {
+    render_({ servings: 4, nutrition: { kind: 'estimate', perServing: per } })
+    expect(screen.getByRole('link', { name: 'Log' }).getAttribute('href')).toMatch(/&est=1$/)
+  })
+
+  it('has no Log link for a Recipe without Nutrition', () => {
+    render_({ servings: 4 })
+    expect(screen.queryByRole('link', { name: 'Log' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Log' })).toBeNull()
+  })
+
+  it('asks a Recipe without Servings for them, saves them, then continues to nutrition', async () => {
+    const assign = vi.fn()
+    const onSetServings = vi.fn(async () => {})
+    render_({ nutrition: { kind: 'source', perServing: per } }, onSetServings, assign)
+    fireEvent.click(screen.getByRole('button', { name: 'Log' }))
+    expect(onSetServings).not.toHaveBeenCalled()
+    fireEvent.input(screen.getByLabelText('Servings'), { target: { value: '4' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save and log' }))
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(expect.stringContaining('#/log?recipe=Pancakes')))
+    expect(onSetServings).toHaveBeenCalledWith(4)
+  })
+
+  it('does not continue when the Servings fail to save, and says so', async () => {
+    const assign = vi.fn()
+    render_({ nutrition: { kind: 'source', perServing: per } }, async () => {
+      throw new Error('offline')
+    }, assign)
+    fireEvent.click(screen.getByRole('button', { name: 'Log' }))
+    fireEvent.input(screen.getByLabelText('Servings'), { target: { value: '4' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save and log' }))
+    await waitFor(() => expect(screen.getByText('offline')).toBeInTheDocument())
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it('will not save Servings that are not a whole number above zero', () => {
+    render_({ nutrition: { kind: 'source', perServing: per } }, async () => {})
+    fireEvent.click(screen.getByRole('button', { name: 'Log' }))
+    fireEvent.input(screen.getByLabelText('Servings'), { target: { value: '1.5' } })
+    expect(screen.getByRole('button', { name: 'Save and log' })).toBeDisabled()
   })
 })
