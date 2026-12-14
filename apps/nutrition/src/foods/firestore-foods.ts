@@ -40,7 +40,7 @@ export function firestoreFoods(db: Firestore): Foods {
         { onError },
       )
     },
-    async add({ name, place, servingLabel, perServing, mlPerServing, estimated, itemId }) {
+    async add({ name, place, servingLabel, perServing, mlPerServing, gramsPerServing, estimated, itemId }) {
       const ref = doc(foods)
       const data = {
         name,
@@ -48,6 +48,7 @@ export function firestoreFoods(db: Firestore): Foods {
         ...(servingLabel === undefined ? {} : { servingLabel }),
         perServing,
         ...(mlPerServing === undefined ? {} : { mlPerServing }),
+        ...(gramsPerServing === undefined ? {} : { gramsPerServing }),
         ...(estimated ? { estimated: true } : {}),
         ...(itemId === undefined ? {} : { itemId }),
       }
@@ -61,7 +62,7 @@ export function firestoreFoods(db: Firestore): Foods {
       }
       return nutrition.foodId(ref.id)
     },
-    async edit(id, { name, place, servingLabel, perServing, mlPerServing, estimated, itemId }) {
+    async edit(id, { name, place, servingLabel, perServing, mlPerServing, gramsPerServing, estimated, itemId }) {
       const cleared = (value: string | null) => (value === null ? deleteField() : value)
       const ref = doc(foods, id)
       const snapshot = await assertLive(ref)
@@ -72,6 +73,7 @@ export function firestoreFoods(db: Firestore): Foods {
         ...(servingLabel === undefined ? {} : { servingLabel: cleared(servingLabel) }),
         ...(perServing === undefined ? {} : { perServing }),
         ...(mlPerServing === undefined ? {} : { mlPerServing: mlPerServing === null ? deleteField() : mlPerServing }),
+        ...(gramsPerServing === undefined ? {} : { gramsPerServing: gramsPerServing === null ? deleteField() : gramsPerServing }),
         ...(estimated === undefined ? {} : { estimated: estimated ? true : deleteField() }),
         ...(itemId === undefined ? {} : { itemId: cleared(itemId) }),
       })
