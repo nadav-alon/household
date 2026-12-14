@@ -27,8 +27,8 @@ export function firestoreFoods(db: Firestore): Foods {
           if (data.deletedAt !== undefined) continue
           const parsed = nutrition.foodSchema.safeParse(data)
           if (!parsed.success) continue
-          const { name, place, servingLabel, perServing, mlPerServing, estimated, itemId } = parsed.data
-          live.push({ id: nutrition.foodId(snap.id), name, place, servingLabel, perServing, ...(mlPerServing !== undefined && { mlPerServing }), estimated: estimated === true, ...(itemId !== undefined && { itemId: core.itemId(itemId) }) })
+          const { name, place, servingLabel, perServing, mlPerServing, gramsPerServing, estimated, itemId } = parsed.data
+          live.push({ id: nutrition.foodId(snap.id), name, place, servingLabel, perServing, ...(mlPerServing !== undefined && { mlPerServing }), ...(gramsPerServing !== undefined && { gramsPerServing }), estimated: estimated === true, ...(itemId !== undefined && { itemId: core.itemId(itemId) }) })
         }
         listener(live.sort(byName))
       }, (error) => onError?.(error))

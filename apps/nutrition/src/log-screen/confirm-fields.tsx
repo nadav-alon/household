@@ -35,7 +35,7 @@ export function newEntryInitial(day: Day, now: Date, servingsText = '1'): Confir
 
 /**
  * The fields for logging a Food, a Recent or a Quick Entry, and for editing a Log Entry: servings
- * (fractions allowed), Meal Type, and eaten time. `initial` says where they start (see
+ * (fractions allowed; given `gramsPerServing`, also grams, which set the servings to grams ÷ `gramsPerServing`), Meal Type, and eaten time. `initial` says where they start (see
  * `newEntryInitial` for a new entry); a Meal Type in it counts as already picked, otherwise the Meal
  * Type follows the eaten time until the Member picks one themselves. `values` is undefined while
  * any field is invalid, `servings` is the parsed Servings alone (undefined while that field is
@@ -44,6 +44,7 @@ export function newEntryInitial(day: Day, now: Date, servingsText = '1'): Confir
  */
 export function useConfirmFields(
   initial: ConfirmInitial,
+  gramsPerServing?: nutrition.PositiveGrams,
 ): { values: ConfirmValues | undefined; servings: Servings | undefined; dirty: boolean; fields: ComponentChildren } {
   const [start] = useState(initial)
   const [servingsText, setServingsText] = useState(start.servingsText)
@@ -54,6 +55,8 @@ export function useConfirmFields(
   const servingsValid = servingsText.trim() !== '' && isServings(parsedServings)
   const eatenAt = fromLocalInput(eatenText)
   const mealType = pickedMealType ?? (eatenAt ? guessMealType(eatenAt) : 'snack')
+
+  const gramsText = servingsValid && gramsPerServing !== undefined ? String(Number((parsedServings * gramsPerServing).toPrecision(12))) : ''
 
   const values =
     servingsValid && eatenAt ? { servings: toServings(parsedServings), mealType, eatenAt } : undefined
@@ -68,6 +71,20 @@ export function useConfirmFields(
         onInput={(event) => setServingsText(event.currentTarget.value)}
         error={servingsValid ? undefined : 'Servings must be a positive number.'}
       />
+      {gramsPerServing !== undefined && (
+        <TextField
+          label="Grams"
+          type="number"
+          inputMode="decimal"
+          step="any"
+          value={gramsText}
+          onInput={(event) => {
+            const text = event.currentTarget.value
+            const grams = Number(text)
+            setServingsText(text.trim() !== '' && grams > 0 && Number.isFinite(grams) ? String(grams / gramsPerServing) : text)
+          }}
+        />
+      )}
       <MealTypeField value={mealType} onChange={setPickedMealType} />
       <TextField
         label="Eaten at"

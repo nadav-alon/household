@@ -18,6 +18,8 @@ export interface Picked {
   readonly servingLabel?: string
   /** The volume of one Serving when it is a Drink; the Log Entry snapshots it. */
   readonly mlPerServing?: nutrition.Milliliters
+  /** The mass of one Serving in grams, when the Food has it; the confirm step then accepts grams. */
+  readonly gramsPerServing?: nutrition.PositiveGrams
   /** The Nutrition is an estimate: a Food's Estimated flag, or a Quick Entry's own. The Log Entry keeps it. */
   readonly estimated?: true
   /** The Catalogue Item the Food being logged is linked to; its stock actions are offered once the entry is logged. */

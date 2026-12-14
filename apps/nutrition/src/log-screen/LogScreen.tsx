@@ -75,6 +75,7 @@ function pickedFood(food: SavedFood): Picked {
     perServing: food.perServing,
     servingLabel: food.servingLabel,
     ...(food.mlPerServing !== undefined && { mlPerServing: food.mlPerServing }),
+    ...(food.gramsPerServing !== undefined && { gramsPerServing: food.gramsPerServing }),
     ...(food.estimated && { estimated: true as const }),
     ...(food.itemId !== undefined && { itemId: food.itemId }),
   }

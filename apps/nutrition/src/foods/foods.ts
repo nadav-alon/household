@@ -9,6 +9,8 @@ export interface FoodFields {
   perServing: nutrition.Nutrition
   /** The volume of one Serving when the Food is a Drink; absent means it adds nothing to hydration. */
   mlPerServing?: nutrition.Milliliters
+  /** The mass in grams of one Serving, when known; the confirm step then accepts an amount in grams. */
+  gramsPerServing?: nutrition.PositiveGrams
   /** Whether the Nutrition is a guess rather than read off a label or source. */
   estimated: boolean
   /** The Catalogue Item this Food is made from; at most one live Food links to a given Item. */
