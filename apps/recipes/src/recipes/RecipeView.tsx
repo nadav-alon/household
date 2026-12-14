@@ -84,6 +84,7 @@ function undoMarkedOut(itemsPort: ItemsPort, marking: MarkedOut): void {
 
 const BLOCKER_TEXT = {
   'no item': 'no Item linked',
+  'item gone': 'its Item is gone',
   'no food': 'its Item has no Food',
   'no quantity': 'no quantity',
   'no grams': 'its Food has no grams per serving',
@@ -94,7 +95,7 @@ const BLOCKER_TEXT = {
 /** The Recipe's Nutrition per Serving and where it comes from, or the Ingredients that keep it from being computed. */
 function NutritionSection({ shown }: { shown: ShownNutrition }) {
   if (shown.from === 'none') {
-    if (shown.blockers.length === 0) return null
+    if (shown.blockers.length === 0 && !shown.servingsMissing) return null
     return (
       <section class="recipe-nutrition">
         <SectionHeading level={2}>Nutrition</SectionHeading>

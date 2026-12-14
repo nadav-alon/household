@@ -10,6 +10,7 @@ const items: ItemsById = new Map([
   [id('flour'), { name: 'flour', state: 'enough' }],
   [id('milk'), { name: 'milk', state: 'enough' }],
   [id('nofood'), { name: 'x', state: 'enough' }],
+  [id('gone'), { name: 'g', state: 'enough', deletedAt: { seconds: 0, nanoseconds: 0 } }],
 ])
 const foods: FoodsByItemId = new Map([
   [id('flour'), { name: 'Flour', perServing: per(100), gramsPerServing: 50, deletedAt: undefined } as nutrition.Food],
@@ -65,6 +66,34 @@ describe('computeNutrition', () => {
       ])
     }
   })
+
+  it('names a soft-deleted linked Item as gone, not as unlinked', () => {
+    const result = computeNutrition(recipe({ ingredients: [{ name: 'g', itemId: id('gone'), quantity: 1, unit: 'g' }] }), items, foods)
+    expect(result).toMatchObject({ kind: 'blocked', blockers: [{ reason: 'item gone' }] })
+  })
+
+  it('skips assumed Ingredients', () => {
+    const result = computeNutrition(
+      recipe({ ingredients: [{ name: 'water', assumed: true }, { name: 'flour', itemId: id('flour'), quantity: 100, unit: 'g' }] }),
+      items,
+      foods,
+    )
+    expect(result).toMatchObject({ kind: 'complete', perServing: { kcal: 100 } })
+  })
+
+  it('is not computable with no Ingredients, or only assumed ones', () => {
+    expect(computeNutrition(recipe({}), items, foods)).toEqual({ kind: 'blocked', blockers: [], servingsMissing: false })
+    expect(computeNutrition(recipe({ ingredients: [{ name: 'water', assumed: true }] }), items, foods).kind).toBe('blocked')
+  })
+
+  it('is blocked on Servings alone when every Ingredient converts', () => {
+    const result = computeNutrition(
+      recipe({ servings: undefined, ingredients: [{ name: 'flour', itemId: id('flour'), quantity: 100, unit: 'g' }] }),
+      items,
+      foods,
+    )
+    expect(result).toEqual({ kind: 'blocked', blockers: [], servingsMissing: true })
+  })
 })
 
 describe('shownNutrition', () => {
@@ -75,6 +104,11 @@ describe('shownNutrition', () => {
     expect(shownNutrition({ ...complete, nutrition: { perServing: per(1), kind: 'source' } }, items, foods).from).toBe('source')
     expect(shownNutrition({ ...complete, nutrition: { perServing: per(1), kind: 'estimate' } }, items, foods).from).toBe('computed')
     expect(shownNutrition({ ...blocked, nutrition: { perServing: per(1), kind: 'estimate' } }, items, foods).from).toBe('estimate')
+  })
+
+  it('lets an entered estimate win over a Recipe with no Ingredients, which shows no zero', () => {
+    expect(shownNutrition(recipe({ nutrition: { perServing: per(7), kind: 'estimate' } }), items, foods).from).toBe('estimate')
+    expect(shownNutrition(recipe({}), items, foods).from).toBe('none')
   })
 
   it('shows none, with blockers, when nothing is entered or complete', () => {
