@@ -1829,7 +1829,7 @@ describe('LogScreen search finds Recipes', () => {
     const recipes = fakeRecipes()
     const log: LogStore = fakeLogStore()
     const onDone = vi.fn()
-    renderInAppBar(<LogScreen log={log} foods={fakeFoods()} items={fakeItems()} recipes={recipes} day={TODAY} now={NOW} onDone={onDone} />)
+    renderInAppBar(<><LogScreen log={log} foods={fakeFoods()} items={fakeItems()} recipes={recipes} day={TODAY} now={NOW} onDone={onDone} /><SnackbarHost /></>)
     return { recipes, log, onDone }
   }
 
@@ -1883,5 +1883,70 @@ describe('LogScreen search finds Recipes', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(onDone).toHaveBeenCalled())
     expect(entriesOn(log, TODAY)[0]).toMatchObject({ estimated: true })
+  })
+})
+
+describe('LogScreen logging a Recipe with no Servings', () => {
+  const nutritionOf = { perServing: { kcal: kcal(300), proteinG: grams(10), carbsG: grams(40), fatG: grams(8) }, kind: 'source' as const }
+
+  async function pickPancakes() {
+    const recipes = fakeRecipes()
+    const id = recipes.seed({ title: 'Pancakes', nutrition: nutritionOf })
+    const log: LogStore = fakeLogStore()
+    const onDone = vi.fn()
+    renderInAppBar(<><LogScreen log={log} foods={fakeFoods()} items={fakeItems()} recipes={recipes} day={TODAY} now={NOW} onDone={onDone} /><SnackbarHost /></>)
+    fireEvent.input(await screen.findByLabelText('Search foods'), { target: { value: 'pancake' } })
+    fireEvent.click(within(await screen.findByRole('region', { name: 'Recipes' })).getByText('Pancakes'))
+    return { recipes, id, log, onDone }
+  }
+
+  it('asks for the Servings first, saves them on the Recipe, then goes on to confirm', async () => {
+    const { recipes, id } = await pickPancakes()
+    expect(screen.queryByLabelText('Servings')).not.toBeInTheDocument()
+    fireEvent.input(screen.getByLabelText('Recipe servings'), { target: { value: '4' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save and log' }))
+    expect(await screen.findByLabelText('Servings')).toBeInTheDocument()
+    const saved = await new Promise<readonly { id: string; recipe: { servings?: number } }[]>((resolve) => recipes.watch(resolve))
+    expect(saved.find((entry) => entry.id === id)?.recipe.servings).toBe(4)
+  })
+
+  it('does not go on until the Servings are a whole number above zero', async () => {
+    await pickPancakes()
+    const save = screen.getByRole('button', { name: 'Save and log' })
+    expect(save).toBeDisabled()
+    fireEvent.input(screen.getByLabelText('Recipe servings'), { target: { value: '2.5' } })
+    expect(save).toBeDisabled()
+    fireEvent.input(screen.getByLabelText('Recipe servings'), { target: { value: '0' } })
+    expect(save).toBeDisabled()
+  })
+
+  it('logs the Recipe once confirmed, as it does one that had Servings', async () => {
+    const { log, onDone } = await pickPancakes()
+    fireEvent.input(screen.getByLabelText('Recipe servings'), { target: { value: '4' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save and log' }))
+    fireEvent.input(await screen.findByLabelText('Servings'), { target: { value: '0.5' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(entriesOn(log, TODAY)).toEqual([
+      expect.objectContaining({ name: 'Pancakes', source: { kind: 'quick' }, servings: 0.5, nutrition: { kcal: 150, proteinG: 5, carbsG: 20, fatG: 4 } }),
+    ])
+  })
+
+  it('goes on to confirm without waiting for the server to answer the Servings write', async () => {
+    const { recipes } = await pickPancakes()
+    vi.spyOn(recipes, 'setServings').mockReturnValue(new Promise(() => {}))
+    fireEvent.input(screen.getByLabelText('Recipe servings'), { target: { value: '4' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save and log' }))
+    expect(await screen.findByLabelText('Servings')).toBeInTheDocument()
+  })
+
+  it('says so, and still goes on, when the server refuses the Servings', async () => {
+    const { recipes } = await pickPancakes()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(recipes, 'setServings').mockRejectedValue(new Error('refused'))
+    fireEvent.input(screen.getByLabelText('Recipe servings'), { target: { value: '4' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save and log' }))
+    expect(await screen.findByLabelText('Servings')).toBeInTheDocument()
+    expect(await screen.findByText('Could not save the Recipe\'s Servings.')).toBeInTheDocument()
   })
 })

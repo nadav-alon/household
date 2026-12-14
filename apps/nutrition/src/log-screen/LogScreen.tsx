@@ -12,13 +12,15 @@ import type { EstimateLink } from '../estimate-link.ts'
 import type { RecipeLink } from '../recipe-link.ts'
 import type { Foods, SavedFood } from '../foods/foods.ts'
 import type { Recipes, SavedRecipe } from '../recipes/recipes.ts'
-import { recipeRows } from './recipe-rows.ts'
+import { recipeRows, type RecipeRow } from './recipe-rows.ts'
 import { type Items, type SavedItem } from '../items/items.ts'
 import { BackArrow } from '../BackArrow.tsx'
 import { estimatedMark } from '../foods/EstimatedMark.tsx'
 import { byName, matches } from '../foods/matches.ts'
 import { supportingLine } from '../foods/supporting-line.ts'
 import { errorMessage } from '../error-message.ts'
+import { settleInBackground } from '../settle-in-background.ts'
+import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import type { LogEntry, LogStore } from '../log/log-store.ts'
 import { guessMealType } from '../meal-type.ts'
 import { recents, type Recent } from '../log/recents.ts'
@@ -26,6 +28,7 @@ import { ConfirmStep, type Picked } from './ConfirmStep.tsx'
 import { defaultConfirmValues } from './confirm-fields.tsx'
 import { logPicked, showLogged, type Stock } from './log-picked.ts'
 import type { ProductLookup } from '../open-food-facts/open-food-facts.ts'
+import { RecipeServingsStep } from './RecipeServingsStep.tsx'
 import { QuickEntryForm } from './QuickEntryForm.tsx'
 import { useStepHistory } from './use-step-history.ts'
 
@@ -118,6 +121,7 @@ function recentRow(recent: Recent, foodsById: ReadonlyMap<nutrition.FoodId, Save
 
 /** Which step of logging the screen is on: choosing what to log, confirming a pick, or typing a Quick Entry. */
 type Mode = { kind: 'choose' } | { kind: 'confirm'; picked: Picked } | { kind: 'quick'; name?: string; itemId?: core.ItemId; barcode?: core.Barcode }
+  | { kind: 'recipe-servings'; row: RecipeRow }
   | { kind: 'unknown-barcode'; barcode: core.Barcode }
 
 /** Logging one thing on a Day: a Recent, a saved Food, or a Quick Entry. */
@@ -248,10 +252,21 @@ export function LogScreen({ log, foods, items, recipes, day, now, onDone, onSave
     else enter({ kind: 'quick', name: item.name, itemId: item.id, barcode })
   }
   const pickFood = (food: SavedFood) => enter({ kind: 'confirm', picked: pickedFood(food) })
+  /** A Recipe with Servings goes to its confirm step; one without is asked for them first. */
+  const pickRecipe = (row: RecipeRow) => enter(row.servingsMissing ? { kind: 'recipe-servings', row } : { kind: 'confirm', picked: pickedRecipe(row.link) })
+  /** Saves the Servings on the Recipe without waiting for the server, which offline answers only when the network returns, and goes on to log it. */
+  const saveServings = ({ id, link }: RecipeRow, servings: number) => {
+    if (recipes !== undefined) settleInBackground('Recipe', recipes.setServings(id, servings), () => showSnackbar({ text: 'Could not save the Recipe\'s Servings.' }))
+    enter({ kind: 'confirm', picked: pickedRecipe(link) })
+  }
   const backToChoosing = stepHistory.back
   const saved = stepHistory.finish
   if (mode.kind === 'confirm') {
     return <ConfirmStep log={log} stock={stock} picked={mode.picked} day={day} now={now} onSaved={saved} onBack={backToChoosing} />
+  }
+  if (mode.kind === 'recipe-servings') {
+    const { row } = mode
+    return <RecipeServingsStep name={row.link.name} onSave={(servings) => saveServings(row, servings)} onBack={backToChoosing} />
   }
   if (mode.kind === 'quick') {
     return <QuickEntryForm log={log} stock={stock} foods={foods} day={day} now={now} estimate={estimate} onSaved={saved} onBack={backToChoosing} initialName={mode.name} itemId={mode.itemId} barcode={mode.barcode} lookUpProduct={lookUpProduct} />
@@ -310,7 +325,7 @@ export function LogScreen({ log, foods, items, recipes, day, now, onDone, onSave
               <SectionHeading level={3}>Recipes</SectionHeading>
               <ul class="entry-list">
                 {foundRecipes.map((row) => (
-                  <ListRow key={row.id} headline={row.link.name} supporting={supportingLine(row.link)} onActivate={() => enter({ kind: 'confirm', picked: pickedRecipe(row.link) })} trailing={estimatedMark(row.link.estimated)} />
+                  <ListRow key={row.id} headline={row.link.name} supporting={supportingLine(row.link)} onActivate={() => pickRecipe(row)} trailing={estimatedMark(row.link.estimated)} />
                 ))}
               </ul>
             </section>
