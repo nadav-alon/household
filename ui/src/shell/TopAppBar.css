@@ -84,7 +84,7 @@
   }
 }
 
-/* `contentWidth`: the bar's background still spans the window, but its content is held to the centred content column (--shell-content-width). Each end is padded in to where the column's content begins: the space beside the column plus the column's own 16dp of padding, so the title and actions line up with the content (and the FAB), whatever the bar's margin. Where the bar's own padding is larger, that wins. */
+/* `contentWidth`: the bar's background still spans the window, but its content is held to the centred content column (--shell-content-width). Each end is padded in to where the column's content begins: the space beside the column plus the column's own inline padding (--shell-column-padding: 16dp, 24dp from 840px), so the title and actions line up with the content (and the FAB), whatever the bar's margin. Where the bar's own padding is larger, that wins. */
 .shell-top-bar[data-content-width] {
-  --shell-top-bar-column-inset: calc((100% - var(--shell-content-width)) / 2 + var(--md-sys-spacing-4));
+  --shell-top-bar-column-inset: calc((100% - var(--shell-content-width)) / 2 + var(--shell-column-padding));
 }
