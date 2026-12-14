@@ -9,19 +9,22 @@ export interface FoodFields {
   perServing: nutrition.Nutrition
   /** The volume of one Serving when the Food is a Drink; absent means it adds nothing to hydration. */
   mlPerServing?: nutrition.Milliliters
+  /** The mass in grams of one Serving, when known; the confirm step then accepts an amount in grams. */
+  gramsPerServing?: nutrition.PositiveGrams
   /** Whether the Nutrition is a guess rather than read off a label or source. */
   estimated: boolean
   /** The Catalogue Item this Food is made from; at most one live Food links to a given Item. */
   itemId?: core.ItemId
 }
 
-/** Changes to a Food: what is given replaces what was there, and `null` clears the place, serving label, volume per Serving or Item link. */
+/** Changes to a Food: what is given replaces what was there, and `null` clears the place, serving label, volume or grams per Serving or Item link. */
 export interface FoodChanges {
   name?: string
   place?: string | null
   servingLabel?: string | null
   perServing?: nutrition.Nutrition
   mlPerServing?: nutrition.Milliliters | null
+  gramsPerServing?: nutrition.PositiveGrams | null
   estimated?: boolean
   itemId?: core.ItemId | null
 }

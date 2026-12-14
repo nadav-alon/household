@@ -56,6 +56,16 @@ export function foodsContract(name: string, open: () => Promise<Foods>) {
       expect((await listed(foods, (l) => l[0]?.mlPerServing === undefined))[0]?.mlPerServing).toBeUndefined()
     })
 
+    it('keeps the grams per Serving, changes it, and clears it with null', async () => {
+      const foods = await open()
+      const id = await foods.add({ ...apple, name: 'Rice', gramsPerServing: nutrition.positiveGrams(200) })
+      expect((await listed(foods, (l) => l.length > 0))[0]?.gramsPerServing).toBe(200)
+      await foods.edit(id, { gramsPerServing: nutrition.positiveGrams(250) })
+      expect((await listed(foods, (l) => l[0]?.gramsPerServing === 250))[0]?.gramsPerServing).toBe(250)
+      await foods.edit(id, { gramsPerServing: null })
+      expect((await listed(foods, (l) => l[0]?.gramsPerServing === undefined))[0]?.gramsPerServing).toBeUndefined()
+    })
+
     it('adds a Food with no place or serving label', async () => {
       const foods = await open()
       const id = await foods.add(apple)

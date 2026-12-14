@@ -468,6 +468,40 @@ describe('LogScreen confirm step', () => {
     expect(logged).toMatchObject({ source: { kind: 'food' }, servings: 2, mlPerServing: 330 })
   })
 
+  it('logging 150 g of a Food with grams per Serving logs 150 ÷ grams-per-Serving Servings and their Nutrition', async () => {
+    const { foods, log, onDone } = await setup()
+    await foods.add({ ...schnitzelFields, name: 'Rice', place: undefined, gramsPerServing: nutrition.positiveGrams(200) })
+    fireEvent.click(await screen.findByRole('button', { name: /^(?!Log ).*Rice/ }))
+    fireEvent.input(screen.getByLabelText('Grams'), { target: { value: '150' } })
+    expect(screen.getByLabelText('Servings')).toHaveValue(0.75)
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    const logged = entriesOn(log, TODAY).find((entry) => entry.name === 'Rice')
+    expect(logged).toMatchObject({ servings: 0.75, nutrition: { kcal: 375 }, gramsPerServing: 200 })
+  })
+
+  it('keeps the Grams typed as typed, through an intermediate 0, and logs the exact quotient', async () => {
+    const { foods, log, onDone } = await setup()
+    await foods.add({ ...schnitzelFields, name: 'Rice', place: undefined, gramsPerServing: nutrition.positiveGrams(300) })
+    fireEvent.click(await screen.findByRole('button', { name: /^(?!Log ).*Rice/ }))
+    const grams = screen.getByLabelText('Grams')
+    fireEvent.input(grams, { target: { value: '0' } })
+    expect(grams).toHaveValue(0)
+    expect(screen.queryByText('Servings must be a positive number.')).toBeNull()
+    fireEvent.input(grams, { target: { value: '100' } })
+    expect(grams).toHaveValue(100)
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(entriesOn(log, TODAY).find((entry) => entry.name === 'Rice')?.servings).toBe(100 / 300)
+  })
+
+  it('offers Servings only for a Food without grams per Serving', async () => {
+    await setup()
+    fireEvent.click(await screen.findByRole('button', { name: /^(?!Log ).*Schnitzel plate/ }))
+    expect(screen.getByLabelText('Servings')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Grams')).toBeNull()
+  })
+
   it('logging a Quick Entry Recent again makes a new Quick Entry with the same name and Nutrition', async () => {
     const { log, onDone } = await setup()
     fireEvent.click(await screen.findByRole('button', { name: /^(?!Log ).*Toast/ }))

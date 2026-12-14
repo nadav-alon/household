@@ -37,23 +37,36 @@ export function newEntryInitial(day: Day, now: Date, servingsText = '1'): Confir
  * The fields for logging a Food, a Recent or a Quick Entry, and for editing a Log Entry: servings
  * (fractions allowed), Meal Type, and eaten time. `initial` says where they start (see
  * `newEntryInitial` for a new entry); a Meal Type in it counts as already picked, otherwise the Meal
- * Type follows the eaten time until the Member picks one themselves. `values` is undefined while
- * any field is invalid, `servings` is the parsed Servings alone (undefined while that field is
- * invalid), and `fields` shows the message for each. `dirty` is whether any field differs from
- * where it started, judged on the raw text so an invalid field still counts.
+ * Type follows the eaten time until the Member picks one themselves. Given `gramsPerServing`, a
+ * Grams field is added and the grams and servings stay in sync: whichever was typed last sets the
+ * other, Servings being grams ÷ `gramsPerServing`, and the grams text is kept as typed while it is
+ * being edited. `values` is undefined while any field is invalid, `servings` is the parsed Servings
+ * alone (undefined while that field is invalid), and `fields` shows the message for each. `dirty` is
+ * whether any field differs from where it started, judged on the raw text so an invalid field
+ * still counts.
  */
 export function useConfirmFields(
   initial: ConfirmInitial,
+  gramsPerServing?: nutrition.PositiveGrams,
 ): { values: ConfirmValues | undefined; servings: Servings | undefined; dirty: boolean; fields: ComponentChildren } {
   const [start] = useState(initial)
-  const [servingsText, setServingsText] = useState(start.servingsText)
+  const [typedServingsText, setServingsText] = useState(start.servingsText)
+  // The Grams text as typed, while that field is the one last edited; null while Servings is.
+  const [typedGrams, setTypedGrams] = useState<string | null>(null)
   const [eatenText, setEatenText] = useState<string>(start.eatenText)
   const [pickedMealType, setPickedMealType] = useState<nutrition.MealType | null>(start.mealType)
 
+  const typedGramsValue = Number(typedGrams)
+  const gramsValid = typedGrams !== null && typedGrams.trim() !== '' && typedGramsValue > 0 && Number.isFinite(typedGramsValue)
+  const servingsText =
+    typedGrams === null || gramsPerServing === undefined ? typedServingsText : gramsValid ? String(typedGramsValue / gramsPerServing) : ''
   const parsedServings = Number(servingsText)
   const servingsValid = servingsText.trim() !== '' && isServings(parsedServings)
   const eatenAt = fromLocalInput(eatenText)
   const mealType = pickedMealType ?? (eatenAt ? guessMealType(eatenAt) : 'snack')
+
+  const gramsText =
+    typedGrams ?? (servingsValid && gramsPerServing !== undefined ? String(Number((parsedServings * gramsPerServing).toPrecision(12))) : '')
 
   const values =
     servingsValid && eatenAt ? { servings: toServings(parsedServings), mealType, eatenAt } : undefined
@@ -65,9 +78,23 @@ export function useConfirmFields(
         inputMode="decimal"
         step="any"
         value={servingsText}
-        onInput={(event) => setServingsText(event.currentTarget.value)}
-        error={servingsValid ? undefined : 'Servings must be a positive number.'}
+        onInput={(event) => {
+          setTypedGrams(null)
+          setServingsText(event.currentTarget.value)
+        }}
+        error={servingsValid || typedGrams !== null ? undefined : 'Servings must be a positive number.'}
       />
+      {gramsPerServing !== undefined && (
+        <TextField
+          label="Grams"
+          type="number"
+          inputMode="decimal"
+          step="any"
+          value={gramsText}
+          onInput={(event) => setTypedGrams(event.currentTarget.value)}
+          error={typedGrams === null || gramsValid ? undefined : 'Grams must be a positive number.'}
+        />
+      )}
       <MealTypeField value={mealType} onChange={setPickedMealType} />
       <TextField
         label="Eaten at"

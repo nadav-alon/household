@@ -132,6 +132,7 @@ function toDocument(entry: NewLogEntry): DocumentData {
     eatenAt: Timestamp.fromDate(entry.eatenAt),
     ...(entry.estimated && { estimated: true }),
     ...(entry.mlPerServing !== undefined && { mlPerServing: entry.mlPerServing }),
+    ...(entry.gramsPerServing !== undefined && { gramsPerServing: entry.gramsPerServing }),
   }
 }
 
@@ -158,6 +159,7 @@ function toLogEntry(snapshot: DocumentSnapshot): LogEntry | undefined {
     eatenAt: eatenAt instanceof Date ? eatenAt : new Timestamp(eatenAt.seconds, eatenAt.nanoseconds).toDate(),
     ...(data.estimated && { estimated: true as const }),
     ...(data.mlPerServing === undefined ? {} : { mlPerServing: data.mlPerServing }),
+    ...(data.gramsPerServing === undefined ? {} : { gramsPerServing: data.gramsPerServing }),
     ...(data.googleHealthId === undefined ? {} : { googleHealthId: data.googleHealthId }),
     ...(data.googleHealthStale === true ? { googleHealthStale: true as const } : {}),
     ...(data.hydrationGoogleHealthId === undefined ? {} : { hydrationGoogleHealthId: data.hydrationGoogleHealthId }),
