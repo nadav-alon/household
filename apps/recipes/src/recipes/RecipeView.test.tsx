@@ -882,6 +882,11 @@ describe('RecipeView nutrition', () => {
     expect(screen.getByText('The Recipe has no Servings')).toBeInTheDocument()
   })
 
+  it('leaves the Nutrition out while the Foods have not arrived', () => {
+    render(<RecipeView recipeId={rid} recipe={recipe({ servings: 2, ingredients: [{ name: 'Flour' }] })} items={items} foods={null} itemsPort={fakeItemsPort([])} {...defaults} />)
+    expect(screen.queryByText('Nutrition')).toBeNull()
+  })
+
   it('shows a source over a computed value, and a computed one over an estimate', () => {
     const ingredients = [{ name: 'Flour', itemId: id('flour'), quantity: 100, unit: 'g' as const }]
     const { unmount } = render(

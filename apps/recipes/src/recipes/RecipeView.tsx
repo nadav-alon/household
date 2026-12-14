@@ -16,7 +16,7 @@ import { FlagPill } from './FlagPill.tsx'
 import { flag, ingredientDetail } from './ingredient-text.ts'
 import { hasTicks, readTicks } from '../cook/cook-ticks.ts'
 import type { RecipeId } from './recipe-store.ts'
-import { shownNutrition, type FoodsByItemId, type ShownNutrition } from './recipe-nutrition.ts'
+import { shownNutrition, NO_FOODS, type FoodsByItemId, type ShownNutrition } from './recipe-nutrition.ts'
 import { classifyIngredient, ingredientLabel, isBought, isWanted, type ItemsById } from './makeability.ts'
 
 export interface RecipeViewProps {
@@ -24,8 +24,8 @@ export interface RecipeViewProps {
   recipeId: RecipeId
   recipe: recipes.Recipe
   items: ItemsById
-  /** The live Foods by Item, which a Recipe's Nutrition is added up from. */
-  foods?: FoodsByItemId
+  /** The live Foods by Item, which a Recipe's Nutrition is added up from; `null` while they have not arrived or could not be read, when the Nutrition is left out. */
+  foods?: FoodsByItemId | null
   /** Where "Mark out" writes an Item's State. */
   itemsPort: ItemsPort
   /** Where the link to the Recipe's editor points. */
@@ -35,8 +35,6 @@ export interface RecipeViewProps {
   /** Writes the Recipe Wanted or not Wanted; resolves once the server has it; rejects offline. */
   onSetWanted: (wanted: boolean) => Promise<void>
 }
-
-const NO_FOODS: FoodsByItemId = new Map()
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -335,7 +333,7 @@ export function RecipeView({ recipeId, recipe, items, foods = NO_FOODS, itemsPor
             </a>
           </p>
         )}
-        <NutritionSection shown={shownNutrition(recipe, items, foods)} />
+        {foods !== null && <NutritionSection shown={shownNutrition(recipe, items, foods)} />}
         {recipe.ingredients.length > 0 && (
           <section>
             <SectionHeading level={2}>Ingredients</SectionHeading>

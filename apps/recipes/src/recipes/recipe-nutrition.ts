@@ -4,6 +4,9 @@ import type { ItemsById } from './makeability.ts'
 /** The live Foods by the Item each is made from. */
 export type FoodsByItemId = ReadonlyMap<core.ItemId, nutrition.Food>
 
+/** No Foods at all, for a Recipe whose Foods are not wanted. */
+export const NO_FOODS: FoodsByItemId = new Map()
+
 export type NutritionBlockerReason = 'no item' | 'item gone' | 'no food' | 'no quantity' | 'no grams' | 'no ml' | 'unit does not convert'
 
 /** An Ingredient that keeps the computed Nutrition from being complete, with why. */

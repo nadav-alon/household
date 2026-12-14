@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
-import type { FoodsByItemId } from '../recipes/recipe-nutrition.ts'
+import { NO_FOODS, type FoodsByItemId } from '../recipes/recipe-nutrition.ts'
 import type { FoodsPort } from './foods-port.ts'
-
-const NO_FOODS: FoodsByItemId = new Map()
 
 /**
  * The live Foods by the Item each is made from, `null` until they have arrived; with no port there are none.
