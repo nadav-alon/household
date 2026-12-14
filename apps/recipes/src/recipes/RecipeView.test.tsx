@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/preact'
 import { fireEvent } from '@testing-library/preact'
 import { useEffect, useState } from 'preact/hooks'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
 import { nutrition, recipes, type core } from 'data-platform'
@@ -896,5 +896,101 @@ describe('RecipeView nutrition', () => {
     unmount()
     view(recipe({ servings: 2, ingredients, nutrition: { perServing: per(7), kind: 'estimate' } }))
     expect(screen.getByText(/from its Ingredients\): 100 kcal/)).toBeInTheDocument()
+  })
+})
+
+describe('RecipeView Log link', () => {
+  const per = { kcal: nutrition.kcal(300), proteinG: nutrition.grams(10), carbsG: nutrition.grams(40), fatG: nutrition.grams(8) }
+  const render_ = (fields: Partial<recipes.Recipe>, onSetServings?: (servings: number) => Promise<void>, goToNutrition?: (href: string) => void) =>
+    render(<RecipeView recipeId={rid} recipe={recipe(fields)} items={items} foods={new Map()} itemsPort={fakeItemsPort([])} onSetServings={onSetServings} goToNutrition={goToNutrition} {...defaults} />)
+
+  it('links a Recipe with Servings and Nutrition into nutrition, carrying its name and per-Serving Nutrition', () => {
+    render_({ servings: 4, nutrition: { kind: 'source', perServing: per } })
+    const href = screen.getByRole('link', { name: 'Log' }).getAttribute('href')!
+    const [path, hash] = href.split('#')
+    expect(path).toBe('/household/nutrition/')
+    expect(hash).toBe('/log?recipe=Pancakes&kcal=300&protein=10&carbs=40&fat=8')
+  })
+
+  it('marks an estimate as one', () => {
+    render_({ servings: 4, nutrition: { kind: 'estimate', perServing: per } })
+    expect(screen.getByRole('link', { name: 'Log' }).getAttribute('href')).toMatch(/&est=1$/)
+  })
+
+  it('has no Log link for a Recipe without Nutrition', () => {
+    render_({ servings: 4 })
+    expect(screen.queryByRole('link', { name: 'Log' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Log' })).toBeNull()
+  })
+
+  const rerenderable = (onSetServings: (servings: number) => Promise<void>, goToNutrition: (href: string) => void, foods: Map<unknown, unknown> = new Map()) => {
+    const ui = (r: recipes.Recipe) => (
+      <RecipeView recipeId={rid} recipe={r} items={items} foods={foods as never} itemsPort={fakeItemsPort([])} onSetServings={onSetServings} goToNutrition={goToNutrition} {...defaults} />
+    )
+    return ui
+  }
+  const submitServings = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Log' }))
+    fireEvent.input(screen.getByLabelText('Servings'), { target: { value: '4' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save and log' }))
+  }
+
+  it('asks a Recipe without Servings for them, saves them, then continues to nutrition once the Recipe has them', async () => {
+    const assign = vi.fn()
+    const onSetServings = vi.fn(async () => {})
+    const ui = rerenderable(onSetServings, assign)
+    const entered = { kind: 'source' as const, perServing: per }
+    const { rerender } = render(ui(recipe({ nutrition: entered })))
+    fireEvent.click(screen.getByRole('button', { name: 'Log' }))
+    expect(onSetServings).not.toHaveBeenCalled()
+    fireEvent.input(screen.getByLabelText('Servings'), { target: { value: '4' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save and log' }))
+    expect(onSetServings).toHaveBeenCalledWith(4)
+    expect(assign).not.toHaveBeenCalled()
+    rerender(ui(recipe({ servings: 4, nutrition: entered })))
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(expect.stringContaining('#/log?recipe=Pancakes')))
+  })
+
+  it('continues once the Recipe has its Servings while an offline write is still pending', async () => {
+    const assign = vi.fn()
+    const ui = rerenderable(() => new Promise<void>(() => {}), assign)
+    const entered = { kind: 'source' as const, perServing: per }
+    const { rerender } = render(ui(recipe({ nutrition: entered })))
+    submitServings()
+    expect(assign).not.toHaveBeenCalled()
+    rerender(ui(recipe({ servings: 4, nutrition: entered })))
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1))
+  })
+
+  it('links the Nutrition the Recipe shows once the Servings are saved, not the one it showed before', async () => {
+    const assign = vi.fn()
+    const flour = new Map([[id('flour'), { name: 'Flour', perServing: { ...per, kcal: nutrition.kcal(100) }, gramsPerServing: 50 }]])
+    const ui = rerenderable(async () => {}, assign, flour)
+    const ingredients = [{ name: 'Flour', itemId: id('flour'), quantity: 100, unit: 'g' as const }]
+    const estimate = { kind: 'estimate' as const, perServing: per }
+    const { rerender } = render(ui(recipe({ ingredients, nutrition: estimate })))
+    submitServings()
+    rerender(ui(recipe({ ingredients, nutrition: estimate, servings: 4 })))
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1))
+    const href: string = assign.mock.calls[0][0]
+    expect(href).toContain('kcal=50&')
+    expect(href).not.toContain('est=1')
+  })
+
+  it('does not continue when the Servings are refused, and says so', async () => {
+    const assign = vi.fn()
+    render_({ nutrition: { kind: 'source', perServing: per } }, async () => {
+      throw new Error('offline')
+    }, assign)
+    submitServings()
+    await waitFor(() => expect(screen.getByText('offline')).toBeInTheDocument())
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it('will not save Servings that are not a whole number above zero', () => {
+    render_({ nutrition: { kind: 'source', perServing: per } }, async () => {})
+    fireEvent.click(screen.getByRole('button', { name: 'Log' }))
+    fireEvent.input(screen.getByLabelText('Servings'), { target: { value: '1.5' } })
+    expect(screen.getByRole('button', { name: 'Save and log' })).toBeDisabled()
   })
 })

@@ -29,6 +29,10 @@ _Avoid_: one-off, ad-hoc entry
 A `#/log?…` link, carrying a name, place, per-Serving Nutrition and an Estimated flag, that opens the Log screen's Quick Entry form prefilled. Nothing is saved until the Member saves.
 _Avoid_: deep link, prefill link
 
+**Recipe link**:
+A `#/log?…` link from the recipes app, carrying a Recipe's name, its per-Serving Nutrition and an Estimated flag, that opens the Log screen on its confirm step, to log the Recipe in fractional Servings as a Quick Entry. Unlike an Estimate link, it does not open the Quick Entry form prefilled: the Member only confirms the Servings and Meal Type. Nothing is saved until the Member confirms.
+_Avoid_: recipe deep link
+
 **Recents**:
 The distinct things the Member logged lately, Foods and Quick Entries alike, offered for logging again: those eaten under the current Meal Type first, then the most often logged, ties by most recent.
 Logging a Quick Entry again makes a new Quick Entry with the same name, Nutrition, volume per Serving and Estimated flag.

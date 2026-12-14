@@ -1,11 +1,12 @@
 import { core, nutrition } from 'data-platform'
 import { isDay, type Day } from './day.ts'
 import { parseEstimateLink, type EstimateLink } from './estimate-link.ts'
+import { parseRecipeLink, type RecipeLink } from './recipe-link.ts'
 
 /** Where the app is: one per screen. */
 export type Route =
   | { name: 'day'; day: Day }
-  | { name: 'log'; day: Day; estimate?: EstimateLink; newItem?: core.ItemId }
+  | { name: 'log'; day: Day; estimate?: EstimateLink; recipe?: RecipeLink; newItem?: core.ItemId }
   | { name: 'entry'; day: Day; id: nutrition.LogEntryId }
   | { name: 'foods'; form?: 'new' | nutrition.FoodId }
   | { name: 'targets' }
@@ -49,15 +50,17 @@ export function hashFor(route: Route, today: Day): string {
 
 /**
  * The route a location `hash` names. A hash that names none, such as an empty one or `HOME_HASH`, is today's Day.
- * `#/log?…` is the Log screen on today's Day, opened on a Quick Entry when the query is an estimate link. A Log route's `itemId` query is the Catalogue Item just added for a scanned barcode, which the screen starts a Food for.
+ * `#/log?…` is the Log screen on today's Day, opened on a Quick Entry when the query is an estimate link, or on the confirm step when it is a recipe link. A Log route's `itemId` query is the Catalogue Item just added for a scanned barcode, which the screen starts a Food for.
  */
 export function parseRoute(hash: string, today: Day): Route {
   const [path = '', ...queryParts] = hash.replace(/^#\/?/, '').split('?')
   const query = queryParts.join('?')
-  const estimate = parseEstimateLink(query)
+  const recipe = parseRecipeLink(query)
+  // A recipe link shares the estimate link's nutrition keys, so it is read first and is never also an estimate.
+  const estimate = recipe === undefined ? parseEstimateLink(query) : undefined
   const newItem = parseNewItem(query)
   const [first, second, third, fourth, ...rest] = path.split('/')
-  if (first === 'log' && second === undefined) return withQuery({ name: 'log', day: today }, estimate, newItem)
+  if (first === 'log' && second === undefined) return withQuery({ name: 'log', day: today }, estimate, recipe, newItem)
   if (rest.length === 0) {
     if (first === 'foods' && second === undefined && third === undefined) return { name: 'foods' }
     if (first === 'foods' && second !== undefined && third === undefined) {
@@ -68,7 +71,7 @@ export function parseRoute(hash: string, today: Day): Route {
     if (first === 'targets' && second === undefined) return { name: 'targets' }
     if (first === 'day' && second !== undefined && isDay(second)) {
       if (third === undefined) return { name: 'day', day: second }
-      if (third === 'log' && fourth === undefined) return withQuery({ name: 'log', day: second }, estimate, newItem)
+      if (third === 'log' && fourth === undefined) return withQuery({ name: 'log', day: second }, estimate, recipe, newItem)
       if (third === 'entry' && fourth !== undefined) {
         const id = decodeId(fourth)
         if (id !== undefined) return { name: 'entry', day: second, id }
@@ -78,8 +81,8 @@ export function parseRoute(hash: string, today: Day): Route {
   return { name: 'day', day: today }
 }
 
-function withQuery(route: Extract<Route, { name: 'log' }>, estimate: EstimateLink | undefined, newItem: core.ItemId | undefined): Route {
-  return { ...route, ...(estimate !== undefined && { estimate }), ...(newItem !== undefined && { newItem }) }
+function withQuery(route: Extract<Route, { name: 'log' }>, estimate: EstimateLink | undefined, recipe: RecipeLink | undefined, newItem: core.ItemId | undefined): Route {
+  return { ...route, ...(estimate !== undefined && { estimate }), ...(recipe !== undefined && { recipe }), ...(newItem !== undefined && { newItem }) }
 }
 
 function parseNewItem(query: string): core.ItemId | undefined {

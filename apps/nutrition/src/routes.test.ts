@@ -48,3 +48,11 @@ describe('routes', () => {
     expect(parseRoute('#/day/2026-03-09/log?name=Soup', today)).toMatchObject({ name: 'log', day: day('2026-03-09') })
   })
 })
+
+describe('parseRoute recipe link', () => {
+  it("reads a recipe link as the Log screen carrying the Recipe, and not as an estimate", () => {
+    const route = parseRoute('#/log?recipe=Soup&kcal=200&protein=5&carbs=20&fat=3', today)
+    expect(route).toMatchObject({ name: 'log', day: today, recipe: { name: 'Soup', estimated: false } })
+    expect(route).not.toHaveProperty('estimate')
+  })
+})

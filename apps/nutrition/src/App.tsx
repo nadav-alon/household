@@ -79,15 +79,16 @@ export function App({ log: store, foods, items, targets, settings, water: waterL
       )}
       {route.name === 'log' && (
         <LogScreen
-          key={JSON.stringify(route.estimate ?? null)}
+          key={JSON.stringify([route.estimate ?? null, route.recipe ?? null])}
           log={log}
           foods={foods}
           items={items}
           day={route.day}
           now={now}
           estimate={route.estimate}
+          recipe={route.recipe}
           newItem={route.newItem}
-          onNewItemStarted={() => replace({ name: 'log', day: route.day, ...(route.estimate !== undefined && { estimate: route.estimate }) })}
+          onNewItemStarted={() => replace({ name: 'log', day: route.day, ...(route.estimate !== undefined && { estimate: route.estimate }), ...(route.recipe !== undefined && { recipe: route.recipe }) })}
           onAddToCatalogue={(barcode) => location.assign(addItemLink(barcode, url(`${location.origin}${location.pathname}${hashFor({ name: 'log', day: route.day })}`)))}
           lookUpProduct={lookUpProduct}
           onDone={() => backToDay(route.day)}
