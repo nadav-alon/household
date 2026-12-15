@@ -458,6 +458,14 @@ describe('LogScreen confirm step', () => {
     expect(entriesOn(log, TODAY).map((entry) => entry.name)).toEqual(['Schnitzel plate'])
   })
 
+  it('logging a Food without grams per Serving writes none onto the entry', async () => {
+    const { log, onDone } = await setup()
+    fireEvent.click(await screen.findByRole('button', { name: /^(?!Log ).*Schnitzel plate/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(entriesOn(log, TODAY).find((entry) => entry.name === 'Schnitzel plate')).not.toHaveProperty('gramsPerServing')
+  })
+
   it('logging a Drink Food snapshots its ml per Serving onto the entry', async () => {
     const { foods, log, onDone } = await setup()
     await foods.add({ ...schnitzelFields, name: 'Cola', place: undefined, mlPerServing: nutrition.milliliters(330) })
