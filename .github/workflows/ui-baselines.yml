@@ -1,0 +1,35 @@
+name: UI baselines
+
+# The only producer of the gallery's screenshot baselines (the __screenshots__ folder beside the spec). They are drawn on
+# CI's Linux runner so they match what the ui job compares against; no other machine writes them.
+# Run it on a branch, from the Actions tab, after a change that is meant to alter how the gallery looks.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  baselines:
+    name: baselines
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e:baselines -w household-ui
+      - name: Commit the baselines
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ui/e2e/__screenshots__
+          if git diff --cached --quiet; then
+            echo "Baselines unchanged."
+          else
+            git commit -m "Regenerate the gallery's screenshot baselines on CI"
+            git push
+          fi
