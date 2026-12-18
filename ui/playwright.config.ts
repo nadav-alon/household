@@ -13,6 +13,8 @@ export default defineConfig({
   testDir: 'e2e',
   testMatch: '*.spec.ts',
   snapshotPathTemplate: '{testDir}/__screenshots__/{projectName}/{arg}{ext}',
+  // One test compares every entry in both schemes (about 80 shots), far past the 30s default.
+  timeout: 300_000,
   forbidOnly: !!process.env.CI,
   // A missing baseline fails the run rather than being written as a pass.
   updateSnapshots: process.env.UPDATE_BASELINES ? 'all' : 'none',
