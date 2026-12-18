@@ -12,6 +12,8 @@ permissions:
 jobs:
   baselines:
     name: baselines
+    # The job pushes to the branch it runs on; never let that be main.
+    if: github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -33,3 +35,5 @@ jobs:
             git commit -m "Regenerate the gallery's screenshot baselines on CI"
             git push
           fi
+      # A push made with GITHUB_TOKEN starts no pull_request run, so compare against the new baselines here.
+      - run: npm run test:e2e -w household-ui

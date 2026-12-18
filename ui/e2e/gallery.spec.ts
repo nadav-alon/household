@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test'
+import type { ColourMode } from '../src/ui/colourRoles.ts'
 
 /** The schemes each gallery entry shows a panel for. */
-const schemes = ['light', 'dark']
+const schemes: ColourMode[] = ['light', 'dark']
 
 test('every gallery entry looks as its baseline in each scheme panel', async ({ page }) => {
   await page.goto('./')
