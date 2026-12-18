@@ -2,14 +2,17 @@ import { expect, test, type Page } from '@playwright/test'
 
 const historyLength = (page: Page) => page.evaluate(() => history.length)
 
-/** Resolves once a traversal the page started has landed, so the next step does not race it. */
+/**
+ * A fixed 100 ms wait, not an observation: it gives a traversal the page started time to land before the next step.
+ * Used only where the traversal changes nothing visible to wait on.
+ */
 const settled = (page: Page) => page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)))
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./')
 })
 
-test('Back closes an open dialog and leaves history as it found it', async ({ page }) => {
+test('Back closes an open dialog and pops the entry it pushed', async ({ page }) => {
   const before = await historyLength(page)
   await page.getByRole('button', { name: 'Open' }).click()
   await expect(page.getByRole('dialog', { name: 'Edit' })).toBeVisible()
@@ -20,7 +23,8 @@ test('Back closes an open dialog and leaves history as it found it', async ({ pa
   await expect(page.getByTestId('closes')).toHaveText('1')
   expect(page.url()).toBe(new URL('./', page.url()).href)
 
-  // The entry opening pushed is the only forward entry; a push now replaces it, so the length is what it was before opening.
+  // The entry opening pushed is the only forward entry; a push now replaces it. Back never shrinks `history.length` in a real browser, so the pop is proved by the length being
+  // `before + 1` here; without it, it would be `before + 2`.
   await page.evaluate(() => history.pushState(null, '', '#/elsewhere'))
   expect(await historyLength(page)).toBe(before + 1)
   await page.goBack()
@@ -43,6 +47,7 @@ test('Escape closes an open dialog and pops the entry it pushed', async ({ page 
 
 for (const way of ['Escape', 'Back'] as const) {
   test(`a dirty dialog asks before closing on ${way}, and declining keeps it open with Back still reaching it`, async ({ page }) => {
+    const before = await historyLength(page)
     await page.getByRole('button', { name: 'Open' }).click()
     await page.getByLabel('Unsaved edits').check()
 
@@ -58,12 +63,19 @@ for (const way of ['Escape', 'Back'] as const) {
     await expect(page.getByRole('dialog', { name: 'Edit' })).toBeVisible()
     await expect(page.getByTestId('closes')).toHaveText('0')
 
-    // Back still reaches the dialog, not the page behind it.
+    // Back still reaches the dialog, not the page behind it: the prompt shows over the dialog, which is still open.
     await page.goBack()
-    await expect(page.getByRole('dialog', { name: 'Discard changes?' })).toBeVisible()
-    await page.getByRole('button', { name: 'Discard' }).click()
+    const again = page.getByRole('dialog', { name: 'Discard changes?' })
+    await expect(again).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Edit' })).toBeVisible()
+    await again.getByRole('button', { name: 'Discard' }).click()
     await expect(page.getByRole('dialog')).toBeHidden()
     await expect(page.getByTestId('closes')).toHaveText('1')
+    await settled(page)
+    // Both entries (the dialog's and the prompt's) are popped: a push now leaves one forward entry.
+    expect(new URL(page.url()).hash).toBe('')
+    await page.evaluate(() => history.pushState(null, '', '#/elsewhere'))
+    expect(await historyLength(page)).toBe(before + 1)
   })
 }
 
@@ -77,6 +89,7 @@ test('closing and navigating at once does not lose the navigation', async ({ pag
 })
 
 test('navigating inside an open dialog leaves history as the dialog found it once it closes', async ({ page }) => {
+  const before = await historyLength(page)
   await page.getByRole('button', { name: 'Open' }).click()
   await page.getByRole('button', { name: 'Navigate inside' }).click()
   await expect(page.getByTestId('route')).toHaveText('#/inner')
@@ -84,5 +97,7 @@ test('navigating inside an open dialog leaves history as the dialog found it onc
   await page.goBack()
   await expect(page.getByRole('dialog')).toBeHidden()
   await settled(page)
-  expect(page.url()).toContain('/e2e/harness/')
+  expect(new URL(page.url()).hash).toBe('')
+  await page.evaluate(() => history.pushState(null, '', '#/elsewhere'))
+  expect(await historyLength(page)).toBe(before + 1)
 })
