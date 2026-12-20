@@ -58,7 +58,6 @@
   },
   "devDependencies": {
     "@iconify-json/material-symbols": "^1.2.93",
-    "@playwright/test": "^1.66.1",
     "@playwright/test": "^1.65.1",
     "@preact/preset-vite": "^2.10.6",
     "@svgr/core": "^8.1.0",
