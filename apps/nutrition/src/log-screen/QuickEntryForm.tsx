@@ -19,9 +19,9 @@ import { logPicked, showLogged, type LogStepProps, type Picked } from './log-pic
 
 type MacroText = Record<MacroKey, string>
 
-/** The message for a macro's text, or undefined when it is a number of zero or more. */
-function macroError(text: string): string | undefined {
-  if (text.trim() === '') return MACRO_ERROR
+/** The message for a macro's text, or undefined when it is a number of zero or more; a blank one is fine unless it is required. */
+function macroError(text: string, required: boolean): string | undefined {
+  if (text.trim() === '') return required ? MACRO_ERROR : undefined
   const value = Number(text)
   if (!Number.isFinite(value) || value < 0) return MACRO_ERROR
   return undefined
@@ -154,10 +154,10 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
   const trimmedName = name.trim()
   const nameError = trimmedName === '' ? NAME_ERROR : undefined
   const macroErrors: Record<MacroKey, string | undefined> = {
-    kcal: macroError(macroText.kcal),
-    proteinG: macroError(macroText.proteinG),
-    carbsG: macroError(macroText.carbsG),
-    fatG: macroError(macroText.fatG),
+    kcal: macroError(macroText.kcal, true),
+    proteinG: macroError(macroText.proteinG, false),
+    carbsG: macroError(macroText.carbsG, false),
+    fatG: macroError(macroText.fatG, false),
   }
   const ml = parseMlPerServing(mlText, mlBadInput)
   const mlError = 'error' in ml ? ml.error : undefined
