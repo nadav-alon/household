@@ -125,7 +125,7 @@
   cursor: pointer;
 }
 
-/* An activatable row's state layer reaches the inset past its content on both sides: the row bleeds into the column's inline margin and pads its content back by the same amount, so the text stays aligned with the column's content edge. */
+/* An activatable, link or labelled row's state layer reaches the inset past its content on both sides: the row bleeds into the column's inline margin and pads its content back by the same amount, so the text stays aligned with the column's content edge. */
 .ui-list-row--bleed {
   --ui-list-row-inset: var(--md-sys-spacing-4);
   margin-inline: calc(-1 * var(--ui-list-row-inset));
@@ -149,6 +149,7 @@
   z-index: 1;
 }
 
+.ui-list-row__label,
 .ui-list-row__link {
   padding-inline: var(--ui-list-row-inset);
   color: inherit;
@@ -175,6 +176,7 @@
   padding-inline-start: var(--ui-list-row-inset);
 }
 
+.ui-list-row--leading .ui-list-row__label,
 .ui-list-row--leading .ui-list-row__link {
   padding-inline-start: 0;
 }
