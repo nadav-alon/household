@@ -71,6 +71,7 @@ export function HomeScreen({ recipeStore, itemsPort }: HomeScreenProps) {
           <>
             <Section
               title="Makeable"
+              runningLowItems={items}
               list={sections.makeable}
               empty={searching ? null : 'Nothing is makeable from what is at home right now.'}
             />
@@ -100,9 +101,11 @@ interface SectionProps {
   empty: string | null
   /** Present on the sections that list what is Missing; the Items name what each Missing Ingredient is linked to. */
   missingItems?: ItemsById
+  /** Present on the Makeable section; the Items name what each running-low Ingredient is linked to. */
+  runningLowItems?: ItemsById
 }
 
-function Section({ title, list, empty, missingItems }: SectionProps) {
+function Section({ title, list, empty, missingItems, runningLowItems }: SectionProps) {
   if (empty === null && list.length === 0) return null
   const headingId = `home-${title.replace(/ /g, '-')}`
   return (
@@ -118,7 +121,7 @@ function Section({ title, list, empty, missingItems }: SectionProps) {
             <ListRow
               key={entry.id}
               headline={entry.recipe.title}
-              supporting={missingItems ? missingLabel(classification, missingItems) : undefined}
+              supporting={missingItems ? missingLabel(classification, missingItems) : runningLowLabel(entry, classification, runningLowItems)}
               trailing={
                 <span class="trailing-cluster">
                   {isWanted(entry.recipe) && <span class="pill wanted-tag">Want to make</span>}
@@ -146,4 +149,18 @@ function missingNames({ missingIngredients }: ClassifiedEntry['classification'],
       return ingredientLabel(ingredient, items)
     })
     .join(', ')
+}
+
+/** "Running low: …" naming the Ingredients whose Item is running low; undefined when none is. */
+function runningLowLabel(
+  { recipe }: ClassifiedEntry['entry'],
+  { ingredients }: ClassifiedEntry['classification'],
+  items: ItemsById | undefined,
+): string | undefined {
+  if (items === undefined) return undefined
+  const names = recipe.ingredients.flatMap((ingredient, i) => {
+    const status = ingredients[i]
+    return status?.kind === 'at home' && status.runningLow ? [ingredientLabel(ingredient, items)] : []
+  })
+  return names.length === 0 ? undefined : `Running low: ${names.join(', ')}`
 }
