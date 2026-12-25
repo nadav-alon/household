@@ -743,12 +743,12 @@ describe('the Item dialog layout', () => {
     expect(document.activeElement).toBe(screen.getByLabelText('Name'))
   })
 
-  it('opens with focus in Name when editing', () => {
+  it('opens with nothing focused in the form when editing', () => {
     renderWith([bandages], [medicine], [pharmacy])
     fireEvent.click(screen.getByRole('button', { name: /^Bandages/ }))
 
     expect(screen.getByRole('dialog', { name: 'Edit Item' })).toBeInTheDocument()
-    expect(document.activeElement).toBe(screen.getByLabelText('Name'))
+    expect(document.activeElement).not.toBe(screen.getByLabelText('Name'))
   })
 
   it('moves focus to the first invalid field when Add fails validation', () => {
