@@ -737,6 +737,13 @@ describe('RecipeView Add to Catalogue', () => {
     expect(href).toMatch(/^\/household\/catalogue\/#\/items\?add=Salt&return=/)
   })
 
+  it('words the hand-off "Add to Catalogue" with an open-in-other-app cue', () => {
+    render(<RecipeView recipeId={rid} recipe={recipe({ ingredients: [{ name: 'Salt' }] })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
+    const link = screen.getByRole('link', { name: 'Add Salt to Catalogue' })
+    expect(link).toHaveTextContent('Add to Catalogue ↗')
+    expect(link.querySelector('[aria-hidden="true"]')).toHaveTextContent('↗')
+  })
+
   it('themes the hand-off as the same text-button link the editor uses', () => {
     render(<RecipeView recipeId={rid} recipe={recipe({ ingredients: [{ name: 'Salt' }] })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
     const link = screen.getByRole('link', { name: 'Add Salt to Catalogue' })

@@ -248,7 +248,7 @@ function IngredientLine({
       itemAction('Have it', () => onMarkAtHome({ itemName: item.name, itemId, previous: item.state }))
     ) : offersHandOff && catalogueHref !== undefined ? (
       <CatalogueHandOff href={catalogueHref} aria-label={`Add ${name} to Catalogue`}>
-        Add
+        Add to Catalogue <span aria-hidden="true">↗</span>
       </CatalogueHandOff>
     ) : undefined
   return (
