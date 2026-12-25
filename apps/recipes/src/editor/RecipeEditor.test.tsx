@@ -856,6 +856,14 @@ describe('RecipeEditor creating', () => {
 })
 
 describe('RecipeEditor Nutrition per Serving', () => {
+  it('comes after Steps and Notes, not before the Ingredients', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    const before = (a: HTMLElement, b: HTMLElement) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+    const nutritionGroup = screen.getByRole('group', { name: 'Nutrition per Serving' })
+    expect(before(screen.getByRole('group', { name: 'Steps' }), nutritionGroup)).toBe(true)
+    expect(before(field('Notes'), nutritionGroup)).toBe(true)
+  })
+
   const per = { kcal: nutrition.kcal(320), proteinG: nutrition.grams(9), carbsG: nutrition.grams(41), fatG: nutrition.grams(13) }
   const entry: RecipeEntry = { id: recipes.recipeId('soup'), recipe: { title: 'Soup', ingredients: [], prepSteps: [], steps: [], nutrition: { perServing: per, kind: 'estimate' } } }
   const savedRecipe = async (store: ReturnType<typeof fakeRecipeStore>, onSaved: ReturnType<typeof vi.fn>) => {
@@ -1048,13 +1056,15 @@ describe('RecipeEditor Ingredients', () => {
 })
 
 describe('RecipeEditor field order', () => {
-  it('ends with Notes, after Steps', () => {
+  it('puts Notes right after Steps, with Nutrition last', () => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Add Step' }))
     const firstStep = screen.getByRole('textbox', { name: 'Step 1' })
     const notes = field('Notes')
     const fields = [...notes.closest('form')!.querySelectorAll('input, textarea, select')]
-    expect(fields.slice(-2)).toEqual([firstStep, notes])
+    const at = fields.indexOf(firstStep)
+    expect(fields.slice(at, at + 2)).toEqual([firstStep, notes])
+    expect(fields.slice(at + 2).every((f) => f.id.startsWith('recipe-field-nutrition-'))).toBe(true)
   })
 })
 
