@@ -133,6 +133,7 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
     return from === arranged.placed.length - 1 ? unplaceLastAisle(arranged) : moveAisle(arranged, from, from + 1)
   }
 
+  const pointerDrag = useRef(false)
   const listRef = useRef<HTMLDivElement>(null)
   /** The move button just pressed, and the layout key its save produces, to refocus once that layout arrives. */
   const pendingFocus = useRef<{ id: catalogue.AisleId; direction: MoveDirection; layoutKey: string } | null>(null)
@@ -174,6 +175,45 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
     }
   }
 
+  /** The drop target under a pointer: a row's index, or 'end' for the divider that places an Aisle. */
+  function dropTargetAt(x: number, y: number): number | 'end' | null {
+    const element = document.elementFromPoint?.(x, y)
+    const row = element?.closest<HTMLElement>('[data-aisle-index]')
+    if (row) return Number(row.dataset.aisleIndex)
+    return element?.closest('[data-aisle-divider]') ? 'end' : null
+  }
+
+  /** Touch has no HTML5 drag from a handle, so the handle drags with pointer events; it captures the pointer and drops on the row or divider it is released over. */
+  function handleHandlers(index: number) {
+    return {
+      onPointerDown: (event: JSX.TargetedPointerEvent<SVGSVGElement>) => {
+        if (event.pointerType === 'mouse') return
+        event.currentTarget.setPointerCapture?.(event.pointerId)
+        pointerDrag.current = true
+        setDragFrom(index)
+      },
+      onPointerMove: (event: JSX.TargetedPointerEvent<SVGSVGElement>) => {
+        if (!pointerDrag.current) return
+        const target = dropTargetAt(event.clientX, event.clientY)
+        setDropTarget(typeof target === 'number' ? target : null)
+      },
+      onPointerUp: (event: JSX.TargetedPointerEvent<SVGSVGElement>) => {
+        if (!pointerDrag.current) return
+        const target = dropTargetAt(event.clientX, event.clientY)
+        if (target === 'end') save(placeAisle(arranged, index))
+        else if (target !== null && target !== index) save(moveAisle(arranged, index, target))
+        endPointerDrag()
+      },
+      onPointerCancel: () => endPointerDrag(),
+    }
+  }
+
+  function endPointerDrag() {
+    pointerDrag.current = false
+    setDragFrom(null)
+    setDropTarget(null)
+  }
+
   function orderRow(aisle: AisleRecord, index: number) {
     const unplaced = index >= arranged.placed.length
     const classes = ['aisle-order-row', dragFrom === index && 'aisle-order-row--dragging', dropTarget === index && dragFrom !== index && 'aisle-order-row--drop-target']
@@ -182,6 +222,7 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
         key={aisle.id}
         class={classes.filter(Boolean).join(' ')}
         data-aisle-id={aisle.id}
+        data-aisle-index={index}
         draggable
         aria-label={unplaced ? `${aisle.name}, not yet placed` : aisle.name}
         onDragStart={() => setDragFrom(index)}
@@ -193,7 +234,7 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
         onDragLeave={() => setDropTarget((current) => (current === index ? null : current))}
         {...dropHandlers((from) => moveAisle(arranged, from, index))}
       >
-        <Icon symbol={DragIndicatorIcon} size="1.5rem" />
+        <DragIndicatorIcon class="aisle-order-row__handle" width="1.5rem" height="1.5rem" aria-hidden="true" {...handleHandlers(index)} />
         <span class="aisle-order-row__name">{aisle.name}</span>
         <div class="aisle-order-row__moves">
           <IconButton symbol={ArrowUpwardIcon} label={`Move ${aisle.name} up`} disabled={index === 0 && !unplaced} onClick={() => move(aisle.id, 'up', orderAfterMovingUp(index))} />
@@ -220,7 +261,7 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
             )}
             {orderList(placedRows, 0)}
             {unplacedRows.length > 0 && (
-              <div {...dropHandlers((from) => placeAisle(arranged, from))}>
+              <div data-aisle-divider {...dropHandlers((from) => placeAisle(arranged, from))}>
                 <SectionHeading level={3} subhead>
                   Not yet placed
                 </SectionHeading>

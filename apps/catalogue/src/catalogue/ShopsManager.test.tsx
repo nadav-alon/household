@@ -885,6 +885,38 @@ describe('ShopsManager aisle order', () => {
     expect(setAisleOrder).toHaveBeenCalledWith(fakeDb, { ...osherAd, aisleOrder: [dairy.id, bakery.id, produce.id] }, [produce.id, dairy.id, bakery.id])
   })
 
+  it('drags a row by its handle with a touch pointer and saves the whole order on release', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id, produce.id] }, [bakery, dairy, produce])
+    const rows = dialog.getAllByRole('listitem')
+    const handle = rows[2]!.children[0] as SVGElement
+    document.elementFromPoint = vi.fn(() => rows[0]!)
+
+    fireEvent.pointerDown(handle, { pointerType: 'touch', pointerId: 1 })
+    expect(rows[2]).toHaveClass('aisle-order-row--dragging')
+    fireEvent.pointerMove(handle, { pointerType: 'touch', pointerId: 1, clientX: 5, clientY: 5 })
+    expect(rows[0]).toHaveClass('aisle-order-row--drop-target')
+    fireEvent.pointerUp(handle, { pointerType: 'touch', pointerId: 1, clientX: 5, clientY: 5 })
+
+    expect(setAisleOrder).toHaveBeenCalledWith(fakeDb, expect.anything(), [produce.id, dairy.id, bakery.id])
+    expect(rows[2]).not.toHaveClass('aisle-order-row--dragging')
+  })
+
+  it('does not move a row when a touch drag is cancelled', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id] }, [bakery, dairy])
+    const rows = dialog.getAllByRole('listitem')
+    const handle = rows[1]!.children[0] as SVGElement
+
+    fireEvent.pointerDown(handle, { pointerType: 'touch', pointerId: 1 })
+    fireEvent.pointerCancel(handle, { pointerType: 'touch', pointerId: 1 })
+
+    expect(setAisleOrder).not.toHaveBeenCalled()
+    expect(rows[1]).not.toHaveClass('aisle-order-row--dragging')
+  })
+
+  it('stops the handle scrolling on touch', () => {
+    expect(declaration('src/catalogue/StoresManager.css', '.aisle-order-row__handle', 'touch-action')).toBe('none')
+  })
+
   it('gives every row a drag handle before the name and its move buttons in a trailing container', () => {
     const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id] }, [bakery, dairy])
 

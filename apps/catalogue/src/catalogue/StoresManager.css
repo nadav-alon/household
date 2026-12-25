@@ -10,6 +10,11 @@
   gap: var(--md-sys-spacing-2);
 }
 
+/* The handle drags with pointer events, so a touch on it must not scroll the dialog. */
+.aisle-order-row__handle {
+  touch-action: none;
+}
+
 .aisle-order-row__name {
   flex: 1;
   min-width: 0;
