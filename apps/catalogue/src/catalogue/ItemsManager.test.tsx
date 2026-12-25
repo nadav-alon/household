@@ -372,6 +372,16 @@ describe('ItemsManager', () => {
     expect(screen.getByText('enough · the waterproof ones · essential')).toBeInTheDocument()
   })
 
+  it('labels each State segment under its icon', () => {
+    renderWith([bandages], [medicine], [pharmacy])
+
+    const group = screen.getByRole('group', { name: 'State for Bandages' })
+    expect(group).toHaveClass('ui-segmented--labelled')
+    for (const state of ['enough', 'running low', 'out']) {
+      expect(within(group).getByRole('button', { name: state })).toHaveTextContent(state)
+    }
+  })
+
   it('keeps an Item row to one line with an icon-only State control trailing', () => {
     renderWith([bandages], [medicine], [pharmacy])
 
