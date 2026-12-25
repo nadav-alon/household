@@ -883,6 +883,14 @@ describe('DayScreen hydration, Other amount', () => {
     expect(field).toHaveAttribute('inputmode', 'decimal')
   })
 
+  it('closes the amount field when Other is tapped again', async () => {
+    render(<Harness />)
+    const other = await screen.findByRole('button', { name: 'Other' })
+    fireEvent.click(other)
+    fireEvent.click(other)
+    expect(screen.queryByLabelText('Amount (ml)')).toBeNull()
+  })
+
   it('does not log an amount that is not a positive number', async () => {
     render(<Harness />)
     fireEvent.click(await screen.findByRole('button', { name: 'Other' }))

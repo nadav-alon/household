@@ -116,7 +116,7 @@ export function HydrationSection({ water, settings, now, day, targetMl, drinksMl
         <div class="hydration-presets">
           <Button variant="tonal" onClick={() => void tryLogWater(sizes.glassMl)}>{`Glass ${sizes.glassMl} ml`}</Button>
           <Button variant="tonal" onClick={() => void tryLogWater(sizes.bottleMl)}>{`Bottle ${sizes.bottleMl} ml`}</Button>
-          <Button variant="tonal" onClick={() => setAsking(true)}>Other</Button>
+          <Button variant="tonal" onClick={() => setAsking(!asking)}>Other</Button>
         </div>
       )}
       {asking ? (
