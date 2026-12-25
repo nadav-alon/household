@@ -134,11 +134,7 @@ export function TagsManager({ db }: TagsManagerProps) {
           <ListRow
             key={tag.id}
             headline={tag.name}
-            control={
-              <Button variant="text" aria-label={`Edit ${tag.name}`} onClick={() => openEdit(tag)}>
-                Edit
-              </Button>
-            }
+            onActivate={() => openEdit(tag)}
           />
         ))}
       </ul>

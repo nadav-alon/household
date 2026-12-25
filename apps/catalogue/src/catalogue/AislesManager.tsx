@@ -134,11 +134,7 @@ export function AislesManager({ db }: AislesManagerProps) {
           <ListRow
             key={aisle.id}
             headline={aisle.name}
-            control={
-              <Button variant="text" aria-label={`Edit ${aisle.name}`} onClick={() => openEdit(aisle)}>
-                Edit
-              </Button>
-            }
+            onActivate={() => openEdit(aisle)}
           />
         ))}
       </ul>

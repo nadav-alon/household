@@ -63,7 +63,7 @@ beforeEach(() => {
 })
 
 function openEditor(categoryName: string) {
-  fireEvent.click(screen.getByRole('button', { name: `Edit ${categoryName}` }))
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${categoryName}`) }))
 }
 
 function renderWith(categories: CategoryRecord[], shops: ShopRecord[]) {

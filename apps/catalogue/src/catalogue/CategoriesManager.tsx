@@ -240,11 +240,7 @@ export function CategoriesManager({ db }: CategoriesManagerProps) {
             key={category.id}
             headline={category.name}
             supporting={shopName(shops, category.defaultShopId)}
-            control={
-              <Button variant="text" aria-label={`Edit ${category.name}`} onClick={() => openEdit(category)}>
-                Edit
-              </Button>
-            }
+            onActivate={() => openEdit(category)}
           />
         ))}
       </ul>
