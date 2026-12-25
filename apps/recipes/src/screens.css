@@ -48,6 +48,13 @@
   }
 }
 
+/* Cook mode's Next and Done buttons do the same: full width on a phone, hugging their label from 600px. */
+@media (min-width: 600px) {
+  .cook-mode > .ui-button--filled {
+    align-self: flex-start;
+  }
+}
+
 /* A column of controls inside a card, which pads itself. */
 .stack {
   display: flex;
