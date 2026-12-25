@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.33.0
+
 - **Rules**, **Schema**: a Food and a Log Entry take an optional positive `gramsPerServing`, the mass of one serving in grams; a Log Entry's is fixed after logging, as `mlPerServing` is. `add_food` and `set_food_nutrition` take it (`set_food_nutrition` keeps it when left out), `list_foods` returns it, and `log_food` from a Food copies it. Redeploy `firestore.rules`.
 - **Schema**: a Recipe gains optional entered Nutrition per Serving, `nutrition: { perServing, kind }`, where `kind` is `source` or `estimate`; the rules accept it. Redeploy `firestore.rules`.
 - **MCP**: `set_recipe_nutrition` sets or clears a live Recipe's entered Nutrition; `add_recipe` and `list_recipes` carry it.
