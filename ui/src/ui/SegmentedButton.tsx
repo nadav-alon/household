@@ -28,18 +28,25 @@ export type SegmentedButtonProps<Value extends string> =
   | (SegmentedButtonBaseProps<Value> & {
       /** Shows each option's icon alone, 48dp wide (the control 144dp), so the group fits a one-line row. */
       iconOnly: true
+      /** Also shows each option's label under its icon, making the segment 48dp tall and as wide as its label needs. */
+      labelled?: boolean
       options: readonly IconSegmentedOption<Value>[]
     })
 
 /** A group of native toggle buttons, one per option; the selected one has `aria-pressed="true"` and a leading check, or in the icon-only form a filled container. */
 export function SegmentedButton<Value extends string>(props: SegmentedButtonProps<Value>) {
   const { label, value, onChange, fill = false } = props
-  const classes = ['ui-segmented', fill && 'ui-segmented--fill', props.iconOnly && 'ui-segmented--icon-only']
+  const classes = ['ui-segmented', fill && 'ui-segmented--fill', props.iconOnly && 'ui-segmented--icon-only', props.iconOnly && props.labelled && 'ui-segmented--labelled']
   const segments: { option: SegmentedOption<Value>; accessibleName?: string; content: ComponentChildren }[] = props.iconOnly
     ? props.options.map((option) => ({
         option,
         accessibleName: option.label,
-        content: <Icon symbol={option.icon} size="1.5rem" />,
+        content: (
+          <>
+            <Icon symbol={option.icon} size="1.5rem" />
+            {props.labelled && <span class="ui-segmented__label">{option.label}</span>}
+          </>
+        ),
       }))
     : props.options.map((option) => ({
         option,
