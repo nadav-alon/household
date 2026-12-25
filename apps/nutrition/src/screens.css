@@ -212,6 +212,9 @@ main.screen.sign-in p {
   flex-direction: column;
   gap: var(--md-sys-spacing-2);
   min-width: 0;
+  /* The Log button floats over the inline end of whichever row rests behind it; 6rem is the extended FAB's width (icon, label and
+     padding; Fab.css has no token for it), so the rows' trailing text stops short of it. */
+  padding-inline-end: calc(6rem + var(--md-sys-spacing-4));
 }
 
 /* The Day summary card sits 16dp above the first Meal Type: the screen's 8dp gap plus this margin. */

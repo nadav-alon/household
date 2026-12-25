@@ -696,6 +696,10 @@ describe('DayScreen Log in reach', () => {
     expect(cssRule('.screen:has(> .ui-fab)')).toContain('padding-block-end: calc(3.5rem + 2 * var(--md-sys-spacing-4))')
   })
 
+  it('keeps the rows clear of the FAB at the inline end, so their trailing text is not covered at rest', () => {
+    expect(cssRule('.day-slide')).toContain('padding-inline-end: calc(6rem + var(--md-sys-spacing-4))')
+  })
+
   it('leaves the Today shortcut where it is on wide windows', () => {
     renderScreen()
     fireEvent.click(screen.getByRole('button', { name: 'Previous day' }))
