@@ -992,6 +992,68 @@ describe('LogScreen opened from an estimate link', () => {
     expect(entriesOn(log, TODAY)).toEqual([expect.objectContaining({ name: 'Shawarma plate', servings: 1.5 })])
   })
 
+  describe('carrying a drink', () => {
+    const withDrink: EstimateLink = { ...full, servings: '1', drink: { name: 'Coke', ml: '330', kcal: '139', proteinG: '0', carbsG: '35', fatG: '0' } }
+
+    it('shows the drink on the form beside the food', async () => {
+      await setupLink(withDrink)
+      expect(screen.getByLabelText('Name')).toHaveValue('Shawarma plate')
+      expect(screen.getByLabelText('Drink name')).toHaveValue('Coke')
+      expect(screen.getByLabelText('Drink ml')).toHaveValue(330)
+      expect(screen.getByLabelText('Drink calories (kcal)')).toHaveValue(139)
+      expect(screen.getByLabelText('Drink carbs (g)')).toHaveValue(35)
+    })
+
+    it('logs the food and the drink as two entries sharing day, time and Meal Type, the drink counting its ml', async () => {
+      const { log, onDone } = await setupLink(withDrink)
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(onDone).toHaveBeenCalled())
+      const entries = entriesOn(log, TODAY)
+      expect(entries).toHaveLength(2)
+      const food = entries.find((entry) => entry.name === 'Shawarma plate')
+      const drink = entries.find((entry) => entry.name === 'Coke')
+      expect(food?.mlPerServing).toBeUndefined()
+      expect(drink).toMatchObject({ source: { kind: 'quick' }, servings: 1, mlPerServing: 330, estimated: true, nutrition: { kcal: 139, carbsG: 35 } })
+      expect(drink?.mealType).toBe(food?.mealType)
+      expect(drink?.eatenAt).toEqual(food?.eatenAt)
+    })
+
+    it('logs only the food once the drink is removed', async () => {
+      const { log, onDone } = await setupLink(withDrink)
+      fireEvent.click(screen.getByRole('button', { name: 'Remove drink' }))
+      expect(screen.queryByLabelText('Drink name')).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(onDone).toHaveBeenCalled())
+      expect(entriesOn(log, TODAY)).toEqual([expect.objectContaining({ name: 'Shawarma plate' })])
+    })
+
+    it('logs the drink as edited', async () => {
+      const { log, onDone } = await setupLink(withDrink)
+      fireEvent.input(screen.getByLabelText('Drink ml'), { target: { value: '500' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(onDone).toHaveBeenCalled())
+      expect(entriesOn(log, TODAY)).toContainEqual(expect.objectContaining({ name: 'Coke', mlPerServing: 500 }))
+    })
+
+    it('keeps the food’s fields and asks for a missing drink ml, saving nothing until it is given', async () => {
+      const { log, onDone } = await setupLink({ ...withDrink, drink: { ...withDrink.drink!, ml: '' } })
+      expect(screen.getByLabelText('Name')).toHaveValue('Shawarma plate')
+      expect(screen.getByLabelText('Calories (kcal)')).toHaveValue(820)
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      expect(await screen.findByText(/drink’s ml/)).toBeInTheDocument()
+      expect(entriesOn(log, TODAY)).toEqual([])
+      fireEvent.input(screen.getByLabelText('Drink ml'), { target: { value: '250' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(onDone).toHaveBeenCalled())
+      expect(entriesOn(log, TODAY)).toHaveLength(2)
+    })
+
+    it('shows no drink fields for a link without one', async () => {
+      await setupLink(full)
+      expect(screen.queryByLabelText('Drink name')).not.toBeInTheDocument()
+    })
+  })
+
   it('logs against an existing Food with the same name and place, with that Food\'s own values', async () => {
     const { foods, log, onDone } = await setupLink(full)
     const existingId = await foods.add({ ...schnitzelFields, name: 'Shawarma plate', place: 'Hummus Bar' })
