@@ -29,11 +29,8 @@ interface TargetField {
   readonly fieldLabel: string
 }
 
-/** The Target fields, in order: the macros, then the daily hydration Target in ml. Every Target may be left empty, and its label says so. */
-const FIELDS: readonly TargetField[] = [...MACROS, { key: 'hydrationMl', fieldLabel: 'Hydration (ml)' }].map(({ key, fieldLabel }) => ({
-  key,
-  fieldLabel: `${fieldLabel} (optional)`,
-}))
+/** The Target fields, in order: the macros, then the daily hydration Target in ml. Every Target may be left empty, which the form says once above them. */
+const FIELDS: readonly TargetField[] = [...MACROS, { key: 'hydrationMl', fieldLabel: 'Hydration (ml)' }]
 
 /** A glass or bottle size the form edits, kept in Nutrition Settings rather than with the Targets. */
 type SizeKey = keyof WaterSizes
@@ -250,6 +247,7 @@ export function TargetsScreen({ targets: port, settings }: TargetsScreenProps) {
   return (
     <main class="screen targets">
       <form class="stack" noValidate onSubmit={handleSubmit}>
+        <p>Every Target is optional: leave one empty for no Target.</p>
         {FIELDS.map(renderField)}
         <section class="stack" aria-labelledby={waterHeadingId}>
           <hr class="section-divider" />
