@@ -67,7 +67,7 @@ interface MacroBarProps {
   macro: (typeof MACROS)[number]
   eaten: number
   target: number | undefined
-  /** The row keeps to what was eaten, whether the headline above carries what is left or over, or, with no Calories Target, is absent. */
+  /** With no Target the row keeps to what was eaten, there being no headline above it. */
   headlined?: boolean
 }
 
@@ -87,7 +87,7 @@ function MacroBar({ macro: { label, unit }, eaten: rawEaten, target, headlined =
       aria-valuetext={figures}
     >
       <span class="macro-name">{label}</span>
-      <span class="macro-figure">{headlined ? eatenFigure : shortFigure}</span>
+      <span class="macro-figure">{headlined && target === undefined ? eatenFigure : shortFigure}</span>
       {target === undefined || target <= 0 ? null : (
         <div aria-hidden="true">
           <ProgressIndicator variant="linear" label={label} value={eaten} max={target} exceeded={state === 'over'} />
