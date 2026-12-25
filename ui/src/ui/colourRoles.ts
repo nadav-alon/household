@@ -145,12 +145,20 @@ function isOnContainerRole(role: ColourRoleName): role is keyof typeof container
   return role in containerOf
 }
 
-function containerPalette(derived: SchemeFidelity, container: keyof typeof containerPalettes): TonalPalette {
-  return derived[containerPalettes[container]]
+/**
+ * The chroma the light secondary container is capped at. At tone 90 the sRGB gamut clips the primary and secondary palettes to
+ * the same colour for some seeds, which would leave the FAB no more emphasised than the tonal buttons beside it.
+ */
+const lightSecondaryContainerChroma = 8
+
+function containerPalette(derived: SchemeFidelity, container: keyof typeof containerPalettes, mode: ColourMode): TonalPalette {
+  const palette = derived[containerPalettes[container]]
+  if (container !== 'secondaryContainer' || mode !== 'light') return palette
+  return TonalPalette.fromHueAndChroma(palette.hue, Math.min(palette.chroma, lightSecondaryContainerChroma))
 }
 
 function containerArgb(derived: SchemeFidelity, role: keyof typeof containerPalettes, mode: ColourMode): number {
-  return containerPalette(derived, role).tone(containerTones[mode])
+  return containerPalette(derived, role, mode).tone(containerTones[mode])
 }
 
 /** M3's fixed hue for error. */
@@ -198,7 +206,7 @@ function roleHex(derived: SchemeFidelity, role: ColourRoleName, mode: ColourMode
   if (isContainerRole(role)) return hexColour(hexFromArgb(containerArgb(derived, role, mode)))
   if (isOnContainerRole(role)) {
     const container = containerOf[role]
-    return hexColour(hexFromArgb(onContainerArgb(containerPalette(derived, container), containerArgb(derived, container, mode), mode)))
+    return hexColour(hexFromArgb(onContainerArgb(containerPalette(derived, container, mode), containerArgb(derived, container, mode), mode)))
   }
   if (isWarningRole(role)) {
     return hexColour(hexFromArgb(warningPalette.tone(warningTones[role][mode])))

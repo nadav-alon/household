@@ -72,7 +72,7 @@ describe('colourRolesCss', () => {
 
   it('makes the containers pale: tone 90 in light, tone 30 in dark', () => {
     expect(light).toContain('--md-sys-color-primary-container: #ffdbce;')
-    expect(light).toContain('--md-sys-color-secondary-container: #ffdbce;')
+    expect(light).not.toContain('--md-sys-color-secondary-container: #ffdbce;')
     expect(dark).toContain('--md-sys-color-primary-container: #7f2b00;')
     expect(dark).toContain('--md-sys-color-secondary-container: #773211;')
   })
@@ -151,11 +151,11 @@ describe('on-container contrast', () => {
   it('keeps primary seed-faithful and the containers pale tones of their palettes', () => {
     const pinned = {
       '#2f9e44': {
-        light: ['#006b23', '#8dfa94', '#c1eebd', '#ffd9e0'],
+        light: ['#006b23', '#8dfa94', '#dee5d9', '#ffd9e0'],
         dark: ['#71dd7a', '#005319', '#294f2b', '#871844'],
       },
       '#e8590c': {
-        light: ['#a23a00', '#ffdbce', '#ffdbce', '#d4e3ff'],
+        light: ['#a23a00', '#ffdbce', '#f5ded6', '#d4e3ff'],
         dark: ['#ffb598', '#7f2b00', '#773211', '#004883'],
       },
     } as const
@@ -177,6 +177,12 @@ describe('container tones', () => {
         expect(tone(colourRoleHex(seed, role, 'light')), `${seed} light ${role}`).toBe(90)
         expect(tone(colourRoleHex(seed, role, 'dark')), `${seed} dark ${role}`).toBe(30)
       }
+    }
+  })
+
+  it('keeps the light secondary container at least 5 ΔE from the primary container, for the apps\' seeds too', () => {
+    for (const seed of ['#2f9e44', '#e8590c', '#1971c2', '#0b57d0'].map(seedColour)) {
+      expect(deltaE(colourRoleHex(seed, 'primaryContainer', 'light'), colourRoleHex(seed, 'secondaryContainer', 'light')), seed).toBeGreaterThanOrEqual(5)
     }
   })
 
