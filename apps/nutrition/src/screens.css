@@ -399,3 +399,9 @@ body:has(.ui-snackbar:not(:empty)) .log-screen {
   font-weight: var(--md-sys-typescale-body-medium-weight);
   letter-spacing: var(--md-sys-typescale-body-medium-tracking);
 }
+
+/* A field focused after a failed Save scrolls to just below the sticky app bar. */
+.food-form .ui-field__control,
+.log-quick .ui-field__control {
+  scroll-margin-top: calc(var(--shell-top-bar-height) + var(--md-sys-spacing-4));
+}

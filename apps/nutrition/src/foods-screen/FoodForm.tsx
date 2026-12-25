@@ -6,6 +6,7 @@ import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
 import { Select } from 'household-ui/ui/Select.tsx'
 import { TextField } from 'household-ui/ui/TextField.tsx'
 import { BackArrow } from '../BackArrow.tsx'
+import { focusFirstInvalid } from '../focus-first-invalid.ts'
 import { errorMessage } from '../error-message.ts'
 import { showDeletedWithUndo } from '../show-deleted-with-undo.ts'
 import { useLeaveGuard } from '../use-leave-guard.tsx'
@@ -67,6 +68,12 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
   const [badInput, setBadInput] = useState<BadInput>({})
   const [errors, setErrors] = useState<Errors>({})
   const [saving, setSaving] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
+  /** How many Saves have failed validation, so each one moves the Member to the first invalid field once its messages have rendered. */
+  const [failedSaves, setFailedSaves] = useState(0)
+  useEffect(() => {
+    if (failedSaves > 0) focusFirstInvalid(formRef.current)
+  }, [failedSaves])
   const [saveError, setSaveError] = useState<string | null>(null)
   /** What became of the barcode lookup: still asking, prefilled, or why the fields were left for typing. */
   const [lookup, setLookup] = useState<LookupStatus>('none')
@@ -174,6 +181,7 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
     const parsed = parse()
     if ('errors' in parsed) {
       setErrors(parsed.errors)
+      setFailedSaves((count) => count + 1)
       return
     }
     setErrors({})
@@ -192,7 +200,7 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
   return (
     <main class="screen food-form">
       <BackArrow onClick={() => leave(onDone)} />
-      <form class="stack" noValidate onSubmit={handleSubmit}>
+      <form ref={formRef} class="stack" noValidate onSubmit={handleSubmit}>
         <TextField label="Name" value={draft.name} error={errors.name} onInput={(event) => setDraft({ ...draft, name: event.currentTarget.value })} />
         <TextField label="Place (optional)" value={draft.place} onInput={(event) => setDraft({ ...draft, place: event.currentTarget.value })} />
         <TextField label="Serving label (optional)" value={draft.servingLabel} onInput={(event) => setDraft({ ...draft, servingLabel: event.currentTarget.value })} />

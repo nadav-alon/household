@@ -199,6 +199,19 @@ describe('FoodsScreen add', () => {
     expect(add).not.toHaveBeenCalled()
   })
 
+  it('scrolls the first invalid field into view and focuses it when Save fails', async () => {
+    const scrolled = vi.fn()
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled(this)
+    }
+    renderInAppBar(<Foods foods={fakeFoods()} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    const name = screen.getByLabelText('Name')
+    await waitFor(() => expect(name).toHaveFocus())
+    expect(scrolled).toHaveBeenCalledWith(name)
+  })
+
   it('blocks saving an ml per Serving that is not above zero', async () => {
     const foods = fakeFoods()
     const add = vi.spyOn(foods, 'add')
