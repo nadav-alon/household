@@ -188,6 +188,12 @@ describe('FoodsScreen add', () => {
     expect(await listed(foods)).toEqual([expect.objectContaining({ name: 'Cola', mlPerServing: 330 })])
   })
 
+  it('says ml per Serving is what counts a Food toward Hydration', async () => {
+    renderInAppBar(<Foods foods={fakeFoods()} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
+    expect(screen.getByLabelText('ml per Serving (optional)')).toHaveAccessibleDescription('Counts toward Hydration when logged.')
+  })
+
   it('shows every message when Save is tapped on an empty form', async () => {
     const foods = fakeFoods()
     const add = vi.spyOn(foods, 'add')
