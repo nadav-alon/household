@@ -35,7 +35,7 @@ beforeEach(() => {
 })
 
 describe('App refused writes', () => {
-  const rolledBack = 'A Log Entry could not be saved and was rolled back.'
+  const rolledBack = 'A log entry could not be saved and was rolled back.'
 
   it('tells the Member on the Day when the server refuses a write', () => {
     const p = ports()
@@ -504,7 +504,7 @@ describe('App routes', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(title)
   })
 
-  it('titles a Food being edited "Edit food", and a Log Entry "Log Entry"', async () => {
+  it('titles a Food being edited "Edit food", and a Log Entry "Log entry"', async () => {
     const p = ports()
     const id = await p.foods.add({
       name: 'Apple',
@@ -518,7 +518,7 @@ describe('App routes', () => {
     first.unmount()
     location.hash = `#/day/${today}/entry/nope`
     render(<App {...p} />)
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Log Entry')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Log entry')
   })
 
   it('opens the Log screen for the viewed Day', () => {
