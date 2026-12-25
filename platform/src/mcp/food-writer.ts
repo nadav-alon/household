@@ -27,7 +27,7 @@ export async function addFood(db: Firestore, input: NewFood): Promise<FoodId> {
 
 /**
  * Which Food changes and its new Nutrition: `perServing`, `estimated`, `mlPerServing` and
- * `gramsPerServing` are validated as `addFood` validates them, and no other key is accepted.
+ * `gramsPerServing` and `gramsPerTbsp` are validated as `addFood` validates them, and no other key is accepted.
  */
 export const setFoodNutritionSchema = z.strictObject({
   foodId: foodIdSchema,
@@ -35,6 +35,7 @@ export const setFoodNutritionSchema = z.strictObject({
   estimated: foodSchema.shape.estimated,
   mlPerServing: foodSchema.shape.mlPerServing.or(z.null()),
   gramsPerServing: foodSchema.shape.gramsPerServing,
+  gramsPerTbsp: foodSchema.shape.gramsPerTbsp,
 });
 
 export type SetFoodNutrition = z.input<typeof setFoodNutritionSchema>;
@@ -44,7 +45,8 @@ export type SetFoodNutrition = z.input<typeof setFoodNutritionSchema>;
  * numbers are then taken from a label or source), keeping its other fields. `mlPerServing` sets a
  * drink's volume per serving; left out it keeps the Food's own, so correcting the Nutrition of a
  * drink never drops its volume; `null` clears it, turning a drink back into a non-drink.
- * `gramsPerServing` sets the mass of one serving in grams; left out it keeps the Food's own. Existing
+ * `gramsPerServing` sets the mass of one serving in grams, and `gramsPerTbsp` that of a level tablespoon;
+ * left out, each keeps the Food's own. Existing
  * Log Entries hold their own snapshot and are not touched.
  * The input is validated by `setFoodNutritionSchema` and the resulting Food by the Food schema
  * before anything is sent; a `ZodError` is thrown when either is refused (so a legacy Food that no
@@ -52,23 +54,25 @@ export type SetFoodNutrition = z.input<typeof setFoodNutritionSchema>;
  * Food. The write is then checked by `firestore.rules` as the signed-in Member.
  */
 export async function setFoodNutrition(db: Firestore, input: SetFoodNutrition): Promise<FoodId> {
-  const { foodId: id, perServing, estimated, mlPerServing, gramsPerServing } = setFoodNutritionSchema.parse(input);
+  const { foodId: id, perServing, estimated, mlPerServing, gramsPerServing, gramsPerTbsp } = setFoodNutritionSchema.parse(input);
   const ref = doc(db, FOODS_COLLECTION, id);
   await runTransaction(db, async (transaction) => {
     const data = (await transaction.get(ref)).data();
     if (data === undefined || !isLive(data)) {
       throw new Error(`No live Food ${JSON.stringify(id)}; see list_foods.`);
     }
-    const { estimated: _estimated, mlPerServing: currentMlPerServing, gramsPerServing: currentGramsPerServing, ...rest } = data;
+    const { estimated: _estimated, mlPerServing: currentMlPerServing, gramsPerServing: currentGramsPerServing, gramsPerTbsp: currentGramsPerTbsp, ...rest } = data;
     const clearMl = mlPerServing === null;
     const nextMlPerServing = clearMl ? undefined : (mlPerServing ?? currentMlPerServing);
     const nextGramsPerServing = gramsPerServing ?? currentGramsPerServing;
+    const nextGramsPerTbsp = gramsPerTbsp ?? currentGramsPerTbsp;
     const next = {
       ...rest,
       perServing,
       ...(estimated === undefined ? {} : { estimated }),
       ...(nextMlPerServing === undefined ? {} : { mlPerServing: nextMlPerServing }),
       ...(nextGramsPerServing === undefined ? {} : { gramsPerServing: nextGramsPerServing }),
+      ...(nextGramsPerTbsp === undefined ? {} : { gramsPerTbsp: nextGramsPerTbsp }),
     };
     foodSchema.parse(next);
     transaction.update(ref, {
@@ -76,6 +80,7 @@ export async function setFoodNutrition(db: Firestore, input: SetFoodNutrition): 
       estimated: estimated ?? deleteField(),
       ...(clearMl ? { mlPerServing: deleteField() } : mlPerServing === undefined ? {} : { mlPerServing }),
       ...(gramsPerServing === undefined ? {} : { gramsPerServing }),
+      ...(gramsPerTbsp === undefined ? {} : { gramsPerTbsp }),
     });
   });
   return foodId(id);
