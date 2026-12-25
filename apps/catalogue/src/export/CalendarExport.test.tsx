@@ -330,6 +330,7 @@ describe('CalendarExport', () => {
 
     const link = screen.getByRole('link', { name: 'Pharmacy' })
     expect(link).toHaveAttribute('href', 'https://calendar.google.com/calendar/render?text=Pharmacy')
+    expect(link).toHaveClass('ui-button', 'ui-button--text')
   })
 
   it.each([
