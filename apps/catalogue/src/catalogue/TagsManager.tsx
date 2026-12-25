@@ -166,7 +166,7 @@ export function TagsManager({ db }: TagsManagerProps) {
           </form>
         )}
       </Dialog>
-      <Fab symbol={AddIcon} label="Add Tag" onClick={() => setAdding(true)} />
+      <Fab extended symbol={AddIcon} label="Add Tag" onClick={() => setAdding(true)} />
       {adding && <AddTagDialog db={db} tags={tags} onClose={() => setAdding(false)} />}
     </section>
   )

@@ -87,6 +87,12 @@ function renderWith(categories: CategoryRecord[], shops: ShopRecord[]) {
 }
 
 describe('CategoriesManager', () => {
+  it('offers Add Category as an extended button with its label showing, as Shops does', () => {
+    renderWith([medicine], [pharmacy, grocery])
+
+    expect(screen.getByRole('button', { name: 'Add Category' })).toHaveClass('ui-fab--extended')
+  })
+
   it('has a back arrow in the top app bar’s leading slot that returns to Settings', () => {
     watchCategories.mockReturnValue(categoriesUnsubscribe)
     watchShops.mockReturnValue(shopsUnsubscribe)

@@ -166,7 +166,7 @@ export function AislesManager({ db }: AislesManagerProps) {
           </form>
         )}
       </Dialog>
-      <Fab symbol={AddIcon} label="Add Aisle" onClick={() => setAdding(true)} />
+      <Fab extended symbol={AddIcon} label="Add Aisle" onClick={() => setAdding(true)} />
       {adding && <AddAisleDialog db={db} aisles={aisles} onClose={() => setAdding(false)} />}
     </section>
   )

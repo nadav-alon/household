@@ -63,6 +63,12 @@ function renderWith(tags: TagRecord[]) {
 }
 
 describe('TagsManager', () => {
+  it('offers Add Tag as an extended button with its label showing, as Shops does', () => {
+    renderWith([sweet])
+
+    expect(screen.getByRole('button', { name: 'Add Tag' })).toHaveClass('ui-fab--extended')
+  })
+
   it('says where to make a Tag when there are none', () => {
     renderWith([])
 

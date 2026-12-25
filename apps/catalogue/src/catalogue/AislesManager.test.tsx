@@ -60,6 +60,12 @@ function renderWith(aisles: AisleRecord[]) {
 }
 
 describe('AislesManager', () => {
+  it('offers Add Aisle as an extended button with its label showing, as Shops does', () => {
+    renderWith([sweet])
+
+    expect(screen.getByRole('button', { name: 'Add Aisle' })).toHaveClass('ui-fab--extended')
+  })
+
   it('says where to make an Aisle when there are none', () => {
     renderWith([])
 

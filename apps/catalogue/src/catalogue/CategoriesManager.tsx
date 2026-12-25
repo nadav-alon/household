@@ -244,7 +244,7 @@ export function CategoriesManager({ db }: CategoriesManagerProps) {
           />
         ))}
       </ul>
-      <Fab symbol={AddIcon} label="Add Category" onClick={openAdd} />
+      <Fab extended symbol={AddIcon} label="Add Category" onClick={openAdd} />
       <Dialog open={adding} title="Add Category" onClose={closeDialogs} hasUnsavedEdits={addHasUnsavedEdits}>
         {(close) => adding && (
           <form class={DIALOG_FORM_CLASS} onSubmit={handleCreate}>
