@@ -1188,6 +1188,12 @@ describe('ShoppingList sorted by aisle', () => {
     expect(screen.getByRole('link', { name: HINT })).toHaveAttribute('href', '#/settings/shops')
   })
 
+  it('renders the hint link as a text button', () => {
+    renderWith([soap, rice, milk], [cleaning], [grocery])
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by aisle' }))
+    expect(screen.getByRole('link', { name: HINT })).toHaveClass('ui-button', 'ui-button--text')
+  })
+
   it('still hints when only a Store the list does not sort by places an Aisle', () => {
     withStores([{ ...osher, aisleOrder: [] }, shufersal])
     renderWith([soap, rice, milk], [cleaning], [grocery])
