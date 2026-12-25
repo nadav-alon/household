@@ -285,19 +285,21 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
                 onInput={(e) => change({ nutrition: { ...draft.nutrition, [part]: e.currentTarget.value } })}
               />
             ))}
-            <Select
-              label="Nutrition kind"
-              {...fieldProps(fieldId.nutrition('kind'))}
-              value={draft.nutrition.kind}
-              onChange={(e) => change({ nutrition: { ...draft.nutrition, kind: recipes.RECIPE_NUTRITION_KINDS.find((k) => k === e.currentTarget.value) ?? '' } })}
-            >
-              <option value="">Not entered</option>
-              {recipes.RECIPE_NUTRITION_KINDS.map((kind) => (
-                <option key={kind} value={kind}>
-                  {NUTRITION_KIND_LABELS[kind]}
-                </option>
-              ))}
-            </Select>
+            {(draft.nutrition.kind !== '' || NUTRITION_PARTS.some((part) => draft.nutrition[part].trim() !== '')) && (
+              <Select
+                label="Nutrition kind"
+                {...fieldProps(fieldId.nutrition('kind'))}
+                value={draft.nutrition.kind}
+                onChange={(e) => change({ nutrition: { ...draft.nutrition, kind: recipes.RECIPE_NUTRITION_KINDS.find((k) => k === e.currentTarget.value) ?? '' } })}
+              >
+                <option value="">Not entered</option>
+                {recipes.RECIPE_NUTRITION_KINDS.map((kind) => (
+                  <option key={kind} value={kind}>
+                    {NUTRITION_KIND_LABELS[kind]}
+                  </option>
+                ))}
+              </Select>
+            )}
           </EditorSection>
           {entry && (
             <Button variant="text" destructive onClick={requestDelete}>

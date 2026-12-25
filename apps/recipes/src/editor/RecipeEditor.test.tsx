@@ -856,6 +856,15 @@ describe('RecipeEditor creating', () => {
 })
 
 describe('RecipeEditor Nutrition per Serving', () => {
+  it('asks for the Nutrition kind only once a value is entered', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    expect(screen.queryByLabelText('Nutrition kind')).toBeNull()
+    fireEvent.input(field('Fat (g)'), { target: { value: '3' } })
+    expect(field('Nutrition kind')).toBeInTheDocument()
+    fireEvent.input(field('Fat (g)'), { target: { value: '' } })
+    expect(screen.queryByLabelText('Nutrition kind')).toBeNull()
+  })
+
   it('comes after Steps and Notes, not before the Ingredients', () => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
     const before = (a: HTMLElement, b: HTMLElement) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
@@ -912,7 +921,7 @@ describe('RecipeEditor Nutrition per Serving', () => {
     cleanup()
     render(<RecipeEditor store={store} itemsPort={itemsPort()} entry={stored(store)[0]} />)
     for (const name of ['Calories (kcal)', 'Protein (g)', 'Carbs (g)', 'Fat (g)']) expect(field(name)).toHaveValue('')
-    expect(field('Nutrition kind')).toHaveValue('')
+    expect(screen.queryByLabelText('Nutrition kind')).toBeNull()
   })
 
   it('accepts a leading or trailing point and a comma as the point', async () => {
