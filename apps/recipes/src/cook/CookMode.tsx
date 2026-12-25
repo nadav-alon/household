@@ -4,6 +4,7 @@ import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
 import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
+import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { SegmentedButton } from 'household-ui/ui/SegmentedButton.tsx'
 import { returnTo } from '../routes.ts'
@@ -118,6 +119,22 @@ export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: Coo
     writeTicks(recipeId, recipe, NO_TICKS)
   }
   const anyTicked = ticks.gather.length + ticks.prep.length + ticks.cook.length > 0
+  const startOver = () => {
+    const before = { ticks, stage }
+    clear()
+    setStage(stages[0]!)
+    showSnackbar({
+      text: 'Progress cleared',
+      action: {
+        label: 'Undo',
+        onAction: () => {
+          setTicks(before.ticks)
+          writeTicks(recipeId, recipe, before.ticks)
+          setStage(before.stage)
+        },
+      },
+    })
+  }
   const [failure, setFailure] = useState<string | null>(null)
   const finish = () => {
     clear()
@@ -146,10 +163,7 @@ export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: Coo
           <TopAppBarActions>
             <Button
               variant="text"
-              onClick={() => {
-                clear()
-                setStage(stages[0]!)
-              }}
+              onClick={startOver}
             >
               Start over
             </Button>
