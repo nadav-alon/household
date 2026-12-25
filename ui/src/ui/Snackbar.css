@@ -4,8 +4,8 @@
   z-index: 3;
   inset-inline-start: var(--md-sys-spacing-4);
   inset-inline-end: var(--md-sys-spacing-4);
-  /* Clear of the bottom bar and safe area (see --shell-bottom-clearance) and of the FAB (3.5rem) floating above. */
-  bottom: calc(var(--shell-bottom-clearance) + var(--md-sys-spacing-4) + 3.5rem + var(--md-sys-spacing-4));
+  /* Clear of the bottom bar and safe area (see --shell-bottom-clearance). */
+  bottom: calc(var(--shell-bottom-clearance) + var(--md-sys-spacing-4));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -16,6 +16,11 @@
   background: var(--md-sys-color-inverse-surface);
   color: var(--md-sys-color-inverse-on-surface);
   box-shadow: var(--md-sys-elevation-level3);
+}
+
+/* With a FAB mounted, also clear of it (3.5rem) and its gap floating above. */
+body:has(.ui-fab) .ui-snackbar {
+  bottom: calc(var(--shell-bottom-clearance) + var(--md-sys-spacing-4) + 3.5rem + var(--md-sys-spacing-4));
 }
 
 /* An empty status region takes no room and is not painted. */
