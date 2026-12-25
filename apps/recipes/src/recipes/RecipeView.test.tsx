@@ -441,13 +441,13 @@ describe('RecipeView Ran out and Have it', () => {
     expect(port.stateHistory(id('flour'))).toEqual(['enough'])
     expect(noMarkAtHomeButton()).toBeNull()
     expect(markOutButton()).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent(/^flour marked as at home$/)
+    expect(screen.getByRole('status')).toHaveTextContent(/^flour marked as at home(Undo)?$/)
   })
 
   it('names the Item, not the Ingredient, in the "marked as at home" message', async () => {
     renderWith(fakeItemsPort([watched('out', 'pasta')]), { name: 'Spaghetti', itemId: id('pasta') })
     await click(screen.getByRole('button', { name: 'Have it: Spaghetti' }))
-    expect(screen.getByRole('status')).toHaveTextContent(/^pasta marked as at home$/)
+    expect(screen.getByRole('status')).toHaveTextContent(/^pasta marked as at home(Undo)?$/)
   })
 
   it('restores Running low when "Have it" follows "Ran out" on a Running low Item', async () => {
@@ -562,8 +562,33 @@ describe('RecipeView Ran out and Have it', () => {
     await click(screen.getByRole('button', { name: 'Ran out: Spaghetti' }))
     expect(screen.getByRole('status')).toHaveTextContent(/^pasta marked as out(Undo)?$/)
     await click(screen.getByRole('button', { name: 'Have it: Spaghetti' }))
-    expect(screen.getByRole('status')).toHaveTextContent(/^pasta marked as at home$/)
-    expect(screen.queryByRole('button', { name: /Undo/ })).toBeNull()
+    expect(screen.getByRole('status')).toHaveTextContent(/^pasta marked as at home(Undo)?$/)
+  })
+
+  it('undoes "Have it" back to out, and back to running low', async () => {
+    const port = fakeItemsPort([watched('out')])
+    const { unmount } = renderWith(port, flour)
+    await click(markAtHomeButton())
+    await click(screen.getByRole('button', { name: 'Undo' }))
+    expect(port.stateHistory(id('flour'))).toEqual(['enough', 'out'])
+    unmount()
+    resetSnackbar()
+    const lowPort = fakeItemsPort([watched('running low')])
+    renderWith(lowPort, flour)
+    await click(markAtHomeButton())
+    await click(screen.getByRole('button', { name: 'Undo' }))
+    expect(lowPort.stateHistory(id('flour'))).toEqual(['enough', 'running low'])
+  })
+
+  it('leaves a newer State alone when the "Have it" Undo is pressed after the Item changed', async () => {
+    const port = fakeItemsPort([watched('out')])
+    renderWith(port, flour)
+    await click(markAtHomeButton())
+    await act(async () => {
+      await port.setItemState(id('flour'), 'running low')
+    })
+    await click(screen.getByRole('button', { name: 'Undo' }))
+    expect(port.stateHistory(id('flour'))).toEqual(['enough', 'running low'])
   })
 
   it('leaves a newer State alone when Undo is pressed after the Item is no longer out', async () => {
