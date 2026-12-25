@@ -871,15 +871,27 @@ describe('RecipeView nutrition', () => {
     expect(screen.getByText(/Per serving \(from its Ingredients\): 100 kcal/)).toBeInTheDocument()
   })
 
-  it('names each blocking Ingredient when none can be computed', () => {
+  it('collapses the reasons to one plain line that expands to each blocking Ingredient, with where to fix it', () => {
     view(recipe({ servings: 2, ingredients: [{ name: 'Flour', itemId: id('flour'), quantity: 1, unit: 'cup' }, { name: 'Salt' }] }))
-    expect(screen.getByText('Flour: its unit does not convert')).toBeInTheDocument()
-    expect(screen.getByText('Salt: no Item linked')).toBeInTheDocument()
+    const summary = screen.getByText("Nutrition isn't available yet for 2 ingredients")
+    expect(summary.closest('details')).not.toHaveAttribute('open')
+    expect(screen.getByText(/Flour its unit can't be turned into a serving/)).toBeInTheDocument()
+    expect(screen.getByText(/Salt isn't linked to a Catalogue item/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Edit the Recipe for Flour' })).toHaveAttribute('href', '#/edit')
+    expect(screen.getByRole('link', { name: 'Link Salt to a Catalogue item' })).toBeInTheDocument()
+  })
+
+  it('puts the Nutrition below the Ingredients and the Steps', () => {
+    view(recipe({ servings: 2, steps: ['Mix'], ingredients: [{ name: 'Flour', itemId: id('flour'), quantity: 100, unit: 'g' }] }))
+    const order = (text: string) => screen.getByRole('heading', { name: text })
+    expect(order('Ingredients').compareDocumentPosition(order('Nutrition')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(order('Steps').compareDocumentPosition(order('Nutrition')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('says why when only the Servings are missing', () => {
     view(recipe({ servings: undefined, ingredients: [{ name: 'Flour', itemId: id('flour'), quantity: 100, unit: 'g' }] }))
-    expect(screen.getByText('The Recipe has no Servings')).toBeInTheDocument()
+    expect(screen.getByText("Nutrition isn't available yet: the Recipe has no Servings")).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Edit the Recipe to add Servings' })).toBeInTheDocument()
   })
 
   it('leaves the Nutrition out while the Foods have not arrived', () => {

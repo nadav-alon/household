@@ -435,3 +435,16 @@ main.screen.sign-in {
 .trailing-cluster > button.ui-button {
   min-height: 48px;
 }
+
+/* The reasons Nutrition cannot be worked out, folded behind one line. */
+.recipe-nutrition__missing > summary {
+  cursor: pointer;
+}
+
+.recipe-nutrition__reasons {
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+  font-weight: var(--md-sys-typescale-body-medium-weight);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+  color: var(--md-sys-color-on-surface-variant);
+}
