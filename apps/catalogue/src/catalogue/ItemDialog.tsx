@@ -44,7 +44,7 @@ export interface ItemDialogProps {
   aisles: readonly AisleRecord[]
   /** Creates a Category and resolves with its id; a rejection is shown in the dialog's Category prompt. */
   onCreateCategory: (name: string, defaultShopId: catalogue.ShopId) => Promise<catalogue.CategoryId>
-  /** Creates a Tag named `name` and resolves with its id; a rejection is shown under the Tags field, and keeps the dialog open when it comes from saving. */
+  /** Creates a Tag named `name` and resolves with its id; called only when the Item is saved, and a rejection is shown under the Tags field and keeps the dialog open. */
   onCreateTag: (name: string) => Promise<catalogue.TagId>
   /** Creates an Aisle named `name` and resolves with its id; a rejection is shown under the Aisle field. */
   onCreateAisle: (name: string) => Promise<catalogue.AisleId>
@@ -202,6 +202,8 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
   const formRef = useRef<HTMLFormElement>(null)
   /** Every Tag id the Item carries, including those of deleted Tags, which have no chip but come back with their Tag. */
   const [tagIds, setTagIds] = useState<catalogue.TagId[]>(item?.tagIds ?? [])
+  /** The names of Tags the Member added that no live Tag has; they are created only when the Item is saved, so discarding leaves none behind. */
+  const [pendingTagNames, setPendingTagNames] = useState<string[]>([])
   const [tagName, setTagName] = useState('')
   const [tagError, setTagError] = useState<string | null>(null)
   /** The one Aisle the Item sits in, a deleted one included: it has no chip but comes back with its Aisle. */
@@ -297,13 +299,17 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
     setTagError(err instanceof Error ? err.message : 'Could not add Tag')
   }
 
-  /** Attaches the live Tag named `tagName`, ignoring case and surrounding spaces, creating it when there is none. */
-  async function handleAddTag() {
+  /** Attaches the live Tag named `tagName`, ignoring case and surrounding spaces; with none, holds the name to create on save. */
+  function handleAddTag() {
     const name = tagName.trim()
     if (name === '') return
     setTagError(null)
     try {
-      attachTag(await resolveTag(name))
+      const existing = findTagByName(tags, name)
+      if (existing !== undefined) return attachTag(existing.id)
+      const key = catalogue.tagNameKey(name)
+      setPendingTagNames((current) => (current.some((pending) => catalogue.tagNameKey(pending) === key) ? current : [...current, name]))
+      setTagName('')
     } catch (err) {
       showTagError(err)
     }
@@ -313,7 +319,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
   function handleTagKeyDown(event: JSX.TargetedKeyboardEvent<HTMLInputElement>) {
     if (event.key !== 'Enter') return
     event.preventDefault()
-    void handleAddTag()
+    handleAddTag()
   }
 
   /** Sets the Item's Aisle to `id` and has the field show its name. */
@@ -365,20 +371,19 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
     try {
       // Aisle text typed but never confirmed is resolved now, so Save keeps what the field shows.
       const savedAisleId = typedAisle === '' ? aisleId : await resolveAisle(typedAisle)
-      // Likewise a Tag typed but never added is attached now.
+      // A Tag typed but never added is attached too, and every Tag no live one has is created now.
       const typedTag = tagName.trim()
+      const wantedTagNames = typedTag === '' || pendingTagNames.some((name) => catalogue.tagNameKey(name) === catalogue.tagNameKey(typedTag)) ? pendingTagNames : [...pendingTagNames, typedTag]
       let savedTagIds = tagIds
-      if (typedTag !== '') {
-        try {
-          savedTagIds = withTag(tagIds, await resolveTag(typedTag))
-        } catch (err) {
-          showTagError(err)
-          formRef.current?.querySelector<HTMLElement>('[name="tags"]')?.focus()
-          return
-        }
+      try {
+        for (const name of wantedTagNames) savedTagIds = withTag(savedTagIds, await resolveTag(name))
+      } catch (err) {
+        showTagError(err)
+        formRef.current?.querySelector<HTMLElement>('[name="tags"]')?.focus()
+        return
       }
-      const edited = { ...result.input, tagIds: savedTagIds, ...(savedAisleId !== (item?.aisleId ?? null) ? { aisleId: savedAisleId } : {}) }
-      const input = removedBarcodes.length > 0 ? { ...edited, removedBarcodes } : edited
+      const withTags = { ...result.input, tagIds: savedTagIds, ...(savedAisleId !== (item?.aisleId ?? null) ? { aisleId: savedAisleId } : {}) }
+      const input = removedBarcodes.length > 0 ? { ...withTags, removedBarcodes } : withTags
       await onSave(item ? input : { ...input, state: values.state })
       onClose()
     } catch (err) {
@@ -395,6 +400,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
   const hasUnsavedEdits =
     (Object.keys(opening) as (keyof ItemFormValues)[]).some((field) => values[field] !== opening[field]) ||
     !sameTagIds(tagIds, item?.tagIds ?? []) ||
+    pendingTagNames.length > 0 ||
     tagName !== '' ||
     aisleId !== (item?.aisleId ?? null) ||
     aisleText !== null ||
@@ -513,7 +519,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
           onChoose={(tag) => attachTag(tag.id)}
           trailing={<IconButton symbol={AddIcon} label="Add Tag" disabled={tagName.trim() === ''} onClick={handleAddTag} />}
         />
-        {attachedTags.length > 0 && (
+        {(attachedTags.length > 0 || pendingTagNames.length > 0) && (
           <div class="item-form__chips">
             {attachedTags.map((tag) => (
               <Chip
@@ -521,6 +527,14 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
                 label={tag.name}
                 dismissLabel={`Remove Tag ${tag.name}`}
                 onDismiss={() => setTagIds((current) => current.filter((id) => id !== tag.id))}
+              />
+            ))}
+            {pendingTagNames.map((name) => (
+              <Chip
+                key={`pending:${name}`}
+                label={name}
+                dismissLabel={`Remove Tag ${name}`}
+                onDismiss={() => setPendingTagNames((current) => current.filter((pending) => pending !== name))}
               />
             ))}
           </div>
