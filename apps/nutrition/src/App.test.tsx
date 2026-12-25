@@ -34,6 +34,17 @@ beforeEach(() => {
   resetSnackbar()
 })
 
+describe('App offline', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('says so while the device is offline', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    render(<App {...ports()} />)
+
+    expect(screen.getByText('Offline. Changes will sync when you reconnect.')).toBeInTheDocument()
+  })
+})
+
 describe('App refused writes', () => {
   const rolledBack = 'A Log Entry could not be saved and was rolled back.'
 
