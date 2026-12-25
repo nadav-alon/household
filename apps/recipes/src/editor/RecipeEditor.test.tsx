@@ -475,13 +475,15 @@ describe('RecipeEditor adding to the Catalogue', () => {
 })
 
 describe('RecipeEditor unlinking and marking Assumed', () => {
-  it('does not offer an Ingredient the Item it is already linked to', () => {
+  it("opens a linked Ingredient's picker with an empty search and its Item first, marked Linked", () => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} entry={entryOf('beef')} />)
     expandIngredients()
     openPicker('Ingredient 1', 'Change')
-    fireEvent.input(search(), { target: { value: 'b' } })
-    expect(screen.getByText(/No Items match/)).toBeInTheDocument()
+    expect(search()).toHaveValue('')
+    expect(screen.queryByText(/No Items match/)).toBeNull()
     expect(listedItems()).toEqual(['Milk', 'Oat milk', 'Flour'])
+    expect(within(screen.getByRole('dialog')).getAllByRole('listitem')[0]).toHaveTextContent(/^BeefLinked/)
+    expect(within(screen.getByRole('dialog')).getByText('Linked')).toBeInTheDocument()
   })
 
   const beef = { name: 'Beef', itemId: core.itemId('beef'), quantity: 500, unit: 'g' as const }
