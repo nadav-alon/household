@@ -21,6 +21,15 @@ export interface ShopRecord extends catalogue.Shop {
   id: catalogue.ShopId
 }
 
+/** The refusal shown under the name field when another live Shop already has the name. */
+export const SHOP_NAME_TAKEN_MESSAGE = 'A Shop with this name already exists.'
+
+/** The live Shop among `shops` named `name`, ignoring case and surrounding spaces; undefined when none is. */
+export function findShopByName(shops: readonly ShopRecord[], name: string): ShopRecord | undefined {
+  const key = name.trim().toLowerCase()
+  return shops.find((shop) => shop.name.trim().toLowerCase() === key)
+}
+
 export const UNKNOWN_SHOP_NAME = 'Unknown Shop'
 
 /** The Shop's display name, or {@link UNKNOWN_SHOP_NAME} when `shops` has no record for it: deleted, not yet synced, or invalid. */
