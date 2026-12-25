@@ -722,6 +722,17 @@ describe('DayScreen summary card', () => {
     expect(cssRule('.summary-caption')).toContain('var(--md-sys-typescale-label-medium-size)')
   })
 
+  it('says "kcal under" rather than "kcal left" on a Day before today', async () => {
+    const targets = fakeTargetsPort()
+    await targets.write({ kcal: kcal(2200) })
+    const { container } = renderScreen({ targets })
+    expect(container.querySelector('.summary-caption')).toHaveTextContent('kcal left')
+    fireEvent.click(screen.getByRole('button', { name: 'Previous day' }))
+    await screen.findByRole('heading', { name: 'Yesterday' })
+    expect(container.querySelector('.summary-figure')).toHaveTextContent('2200')
+    expect(container.querySelector('.summary-caption')).toHaveTextContent('kcal under')
+  })
+
   it('names calories over target, and leaves eaten to the Calories row without one', async () => {
     const log = fakeLogStore()
     await log.create(entry('Feast', 'dinner', 19, 2500))
