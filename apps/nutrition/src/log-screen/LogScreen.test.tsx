@@ -201,7 +201,7 @@ describe('LogScreen Recents, beyond the list', () => {
     await foods.softDelete(foodId)
     expect(within(await screen.findByRole('region', { name: 'Recents' })).queryByText('Schnitzel plate')).toBeNull()
     fireEvent.input(screen.getByLabelText('Search foods'), { target: { value: 'schnitzel' } })
-    expect(await screen.findByText('No Foods match.')).toBeInTheDocument()
+    expect(await screen.findByText('No foods match.')).toBeInTheDocument()
   })
 
   it('shows a failure to watch the Foods', async () => {
@@ -305,7 +305,7 @@ describe('LogScreen search', () => {
 
     fireEvent.input(search, { target: { value: 'pizza' } })
     const none = screen.getByRole('region', { name: 'Foods' })
-    expect(within(none).getByText('No Foods match.')).toBeInTheDocument()
+    expect(within(none).getByText('No foods match.')).toBeInTheDocument()
     expect(within(none).getByRole('button', { name: 'Quick entry for “pizza”' })).toBeInTheDocument()
   })
 
@@ -792,7 +792,7 @@ describe('LogScreen Quick Entry checkboxes', () => {
   it('are the kit Checkbox', async () => {
     await setup({ withRecents: false })
     fireEvent.click(screen.getByRole('button', { name: 'Quick entry' }))
-    for (const label of ['Save as Food', 'Estimated']) {
+    for (const label of ['Save as food', 'Estimated']) {
       expectKitCheckbox(screen.getByLabelText(label))
     }
   })
@@ -802,7 +802,7 @@ describe('LogScreen Quick Entry saved as a Food', () => {
   it('creates the Food first and logs a Food entry instead of a Quick Entry', async () => {
     const { foods, log, onDone } = await setup({ withRecents: false })
     fillQuick('Apple', apple)
-    fireEvent.click(screen.getByLabelText('Save as Food'))
+    fireEvent.click(screen.getByLabelText('Save as food'))
     fireEvent.input(screen.getByLabelText('Place (optional)'), { target: { value: ' Home ' } })
     fireEvent.input(screen.getByLabelText('Serving label (optional)'), { target: { value: '1 apple' } })
     fireEvent.click(screen.getByLabelText('Estimated'))
@@ -826,7 +826,7 @@ describe('LogScreen Quick Entry saved as a Food', () => {
     const { foods, log, onDone } = await setup({ withRecents: false })
     fillQuick('Juice', apple)
     fillMl('250')
-    fireEvent.click(screen.getByLabelText('Save as Food'))
+    fireEvent.click(screen.getByLabelText('Save as food'))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(onDone).toHaveBeenCalled())
     expect(foodsIn(foods).find((food) => food.name === 'Juice')).toMatchObject({ mlPerServing: 250 })
@@ -836,7 +836,7 @@ describe('LogScreen Quick Entry saved as a Food', () => {
   it('leaves out an empty place and serving label, and is not Estimated by default', async () => {
     const { foods, onDone } = await setup({ withRecents: false })
     fillQuick('Apple', apple)
-    fireEvent.click(screen.getByLabelText('Save as Food'))
+    fireEvent.click(screen.getByLabelText('Save as food'))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(onDone).toHaveBeenCalled())
     const saved = foodsIn(foods).find((food) => food.name === 'Apple')
@@ -858,7 +858,7 @@ describe('LogScreen Quick Entry saved as a Food', () => {
     const { foods, log, onDone } = await setup({ withRecents: false })
     const create = vi.spyOn(log, 'create').mockRejectedValueOnce(new Error('offline'))
     fillQuick('Apple', apple)
-    fireEvent.click(screen.getByLabelText('Save as Food'))
+    fireEvent.click(screen.getByLabelText('Save as food'))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('offline')
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -871,7 +871,7 @@ describe('LogScreen Quick Entry saved as a Food', () => {
     const { foods, log, onDone } = await setup({ withRecents: false })
     vi.spyOn(log, 'create').mockRejectedValueOnce(new Error('offline'))
     fillQuick('Apple', apple)
-    fireEvent.click(screen.getByLabelText('Save as Food'))
+    fireEvent.click(screen.getByLabelText('Save as food'))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await screen.findByRole('alert')
     fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Green apple' } })
@@ -886,14 +886,14 @@ describe('LogScreen Quick Entry saved as a Food', () => {
     ])
   })
 
-  it('on a retry with Save as Food unticked, removes the Food the first attempt saved and logs a Quick Entry', async () => {
+  it('on a retry with Save as food unticked, removes the Food the first attempt saved and logs a Quick Entry', async () => {
     const { foods, log, onDone } = await setup({ withRecents: false })
     vi.spyOn(log, 'create').mockRejectedValueOnce(new Error('offline'))
     fillQuick('Apple', apple)
-    fireEvent.click(screen.getByLabelText('Save as Food'))
+    fireEvent.click(screen.getByLabelText('Save as food'))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await screen.findByRole('alert')
-    fireEvent.click(screen.getByLabelText('Save as Food'))
+    fireEvent.click(screen.getByLabelText('Save as food'))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(onDone).toHaveBeenCalled())
     expect(foodsIn(foods).map((food) => food.name)).toEqual(['Schnitzel plate'])
@@ -903,7 +903,7 @@ describe('LogScreen Quick Entry saved as a Food', () => {
   it('logs once when Save is submitted twice at once', async () => {
     const { foods, log, onDone } = await setup({ withRecents: false })
     fillQuick('Apple', apple)
-    fireEvent.click(screen.getByLabelText('Save as Food'))
+    fireEvent.click(screen.getByLabelText('Save as food'))
     const form = screen.getByRole('button', { name: 'Save' }).closest('form') as HTMLFormElement
     fireEvent.submit(form)
     fireEvent.submit(form)
@@ -965,7 +965,7 @@ describe('LogScreen opened from an estimate link', () => {
     return { foods, log, onDone }
   }
 
-  it('opens a Quick Entry filled from a full link, with Save as Food ticked and Estimated set', async () => {
+  it('opens a Quick Entry filled from a full link, with Save as food ticked and Estimated set', async () => {
     await setupLink(full)
     expect(screen.getByLabelText('Name')).toHaveValue('Shawarma plate')
     expect(screen.getByLabelText('Place (optional)')).toHaveValue('Hummus Bar')
@@ -974,7 +974,7 @@ describe('LogScreen opened from an estimate link', () => {
     expect(screen.getByLabelText('Carbs (g)')).toHaveValue(70)
     expect(screen.getByLabelText('Fat (g)')).toHaveValue(38)
     expect(screen.getByLabelText('Servings')).toHaveValue(1.5)
-    expect(screen.getByLabelText('Save as Food')).toBeChecked()
+    expect(screen.getByLabelText('Save as food')).toBeChecked()
     expect(screen.getByLabelText('Estimated')).toBeChecked()
     expectMealType('Lunch')
     expect(screen.getByLabelText('Eaten at')).toHaveValue('2026-03-10T13:05')
@@ -1049,10 +1049,10 @@ describe('LogScreen opened from an estimate link', () => {
     expect(entriesOn(log, TODAY)).toEqual([expect.objectContaining({ source: { kind: 'food', foodId: created?.id } })])
   })
 
-  it('with Save as Food unticked, logs a Quick Entry and leaves the Foods alone even when a Food matches', async () => {
+  it('with Save as food unticked, logs a Quick Entry and leaves the Foods alone even when a Food matches', async () => {
     const { foods, log, onDone } = await setupLink(full)
     await foods.add({ ...schnitzelFields, name: 'Shawarma plate', place: 'Hummus Bar' })
-    fireEvent.click(screen.getByLabelText('Save as Food'))
+    fireEvent.click(screen.getByLabelText('Save as food'))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(onDone).toHaveBeenCalled())
     expect(foodsIn(foods)).toHaveLength(1)
@@ -1297,7 +1297,7 @@ describe('LogScreen Catalogue Items', () => {
     search('protein')
     fireEvent.click(await within(await screen.findByRole('region', { name: 'Catalogue items' })).findByText('Protein drink'))
     expect(screen.getByLabelText('Name')).toHaveValue('Protein drink')
-    expect(screen.getByLabelText('Save as Food')).toBeChecked()
+    expect(screen.getByLabelText('Save as food')).toBeChecked()
     fireEvent.input(screen.getByLabelText('Calories (kcal)'), { target: { value: '120' } })
     fireEvent.input(screen.getByLabelText('Protein (g)'), { target: { value: '25' } })
     fireEvent.input(screen.getByLabelText('Carbs (g)'), { target: { value: '3' } })
@@ -1729,7 +1729,7 @@ describe('LogScreen scanning a barcode', () => {
     const item = items.seed('Protein drink', BARCODE)
     scan(BARCODE)
     expect(await screen.findByText(/Prefilled from Open Food Facts/)).toBeInTheDocument()
-    expect(screen.getByLabelText('Save as Food')).toBeChecked()
+    expect(screen.getByLabelText('Save as food')).toBeChecked()
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(onDone).toHaveBeenCalled())
     expect(foodsIn(foods).find((food) => food.name === 'Yotvata PRO')).toMatchObject({ itemId: item })
@@ -1739,7 +1739,7 @@ describe('LogScreen scanning a barcode', () => {
     const { foods, items, onDone } = await setup({ withRecents: false, newItem: core.itemId('item-1') })
     const item = items.seed('Protein drink', BARCODE)
     expect(await screen.findByLabelText('Name')).toHaveValue('Protein drink')
-    expect(screen.getByLabelText('Save as Food')).toBeChecked()
+    expect(screen.getByLabelText('Save as food')).toBeChecked()
     fireEvent.input(screen.getByLabelText('Calories (kcal)'), { target: { value: '120' } })
     fireEvent.input(screen.getByLabelText('Protein (g)'), { target: { value: '25' } })
     fireEvent.input(screen.getByLabelText('Carbs (g)'), { target: { value: '3' } })
@@ -1785,7 +1785,7 @@ describe('LogScreen scanning a barcode', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Just look it up' }))
       await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('Yotvata PRO'))
       expect(screen.getByLabelText('Calories (kcal)')).toHaveValue(120)
-      expect(screen.getByLabelText('Save as Food')).not.toBeChecked()
+      expect(screen.getByLabelText('Save as food')).not.toBeChecked()
       expect(foodsIn(foods)).toHaveLength(1)
     })
 

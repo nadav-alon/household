@@ -61,7 +61,7 @@ export function FoodsScreen({ foods, form, onOpenForm, onCloseForm, lookUpProduc
     if (food === undefined) {
       return (
         <StatusScreen onBack={onCloseForm}>
-          <p>That Food is no longer there.</p>
+          <p>That food is no longer there.</p>
         </StatusScreen>
       )
     }
@@ -72,9 +72,9 @@ export function FoodsScreen({ foods, form, onOpenForm, onCloseForm, lookUpProduc
     <main class="screen foods">
       <SearchBar label="Search foods" value={query} onChange={setQuery} />
       {list.length === 0 ? (
-        <p>No Foods yet.</p>
+        <p>No foods yet.</p>
       ) : shown.length === 0 ? (
-        <p>No Foods match.</p>
+        <p>No foods match.</p>
       ) : (
         <ul class="food-list">
           {shown.map((food) => (

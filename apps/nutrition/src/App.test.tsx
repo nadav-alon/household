@@ -60,7 +60,7 @@ describe('App refused writes', () => {
     render(<App {...p} />)
     fireEvent.click(screen.getByRole('link', { name: 'Foods' }))
     act(() => foods.refuseWrite())
-    expect(screen.getByText('A change to a Food was refused and rolled back.')).toBeInTheDocument()
+    expect(screen.getByText('A change to a food was refused and rolled back.')).toBeInTheDocument()
   })
 
   it('stops listening once the app is gone', () => {
@@ -547,7 +547,7 @@ describe('App routes', () => {
     open(today)
     render(<App {...p} />)
     expect(await screen.findByLabelText('Name')).toHaveValue('Protein drink')
-    expect(screen.getByLabelText('Save as Food')).toBeChecked()
+    expect(screen.getByLabelText('Save as food')).toBeChecked()
     expect(location.search).toBe('')
     expect(location.hash).toBe(`#/day/${today}/log`)
   })
