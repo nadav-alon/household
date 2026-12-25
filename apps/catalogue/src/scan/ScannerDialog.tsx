@@ -35,14 +35,17 @@ const DETECT_INTERVAL_MS = 150
 export function ScannerDialog({ open, onScan, onDenied, onUnavailable, onClose }: ScannerDialogProps) {
   const cameraAvailable = nativeBarcodeDetector() !== undefined
   return (
-    <Dialog open={open} title="Scan barcode" class="scan-dialog" variant="full-screen" onClose={onClose}>
+    <Dialog open={open} title={cameraAvailable ? 'Scan barcode' : 'Type barcode'} class="scan-dialog" variant="full-screen" onClose={onClose}>
       {(close) =>
         open && (
           <>
             {cameraAvailable ? (
               <CameraReader onScan={onScan} onDenied={onDenied} onUnavailable={onUnavailable} />
             ) : (
-              <TypedBarcodeForm onBarcode={onScan} />
+              <>
+                <p class="scan-hint">This browser can't scan. Type the number under the barcode.</p>
+                <TypedBarcodeForm onBarcode={onScan} />
+              </>
             )}
             <DialogActions>
               <Button variant="text" onClick={close}>
