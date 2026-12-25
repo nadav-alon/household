@@ -68,12 +68,15 @@ export function loggedText(name: string, mealType: ConfirmValues['mealType']): s
  * `picked` is a Food linked to an Item that is not out, the Item's next stock action is offered beside Undo. The
  * snackbar outlives the step that logged, so a failure is reported on the snackbar, not in screen state.
  */
-export function showLogged(log: LogStore, stock: Stock, picked: Picked, values: ConfirmValues, id: nutrition.LogEntryId): void {
+export function showLogged(log: LogStore, stock: Stock, picked: Picked, values: ConfirmValues, id: nutrition.LogEntryId, alsoUndo: readonly nutrition.LogEntryId[] = []): void {
   const item = picked.itemId === undefined ? undefined : stock.current().find((candidate) => candidate.id === picked.itemId)
   const next = item === undefined ? undefined : nextStockAction(item.state)
   showSnackbar({
     text: loggedText(picked.name, values.mealType),
-    action: undoAction(() => log.softDelete(id)),
+    action: undoAction(async () => {
+      await log.softDelete(id)
+      for (const other of alsoUndo) await log.softDelete(other)
+    }),
     ...(item !== undefined && next !== undefined && {
       secondaryAction: {
         label: next.label,
