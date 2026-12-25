@@ -323,7 +323,7 @@ describe('RecipeView cook button', () => {
   })
 })
 
-describe('RecipeView Mark out and Mark at home', () => {
+describe('RecipeView Ran out and Have it', () => {
   afterEach(resetSnackbar)
 
   const watched = (state: core.State, itemId = 'flour', deleted = false): WatchedItem => ({
@@ -359,21 +359,21 @@ describe('RecipeView Mark out and Mark at home', () => {
     )
 
   const flour: recipes.Ingredient = { name: 'Flour', itemId: id('flour') }
-  const markOutButton = (name = 'Flour') => within(line(name)).getByRole('button', { name: `Mark out: ${name}` })
+  const markOutButton = (name = 'Flour') => within(line(name)).getByRole('button', { name: `Ran out: ${name}` })
 
-  const noMarkOutButton = (scope: Pick<typeof screen, 'queryByRole'> = screen) => scope.queryByRole('button', { name: /^Mark out: / })
+  const noMarkOutButton = (scope: Pick<typeof screen, 'queryByRole'> = screen) => scope.queryByRole('button', { name: /^Ran out: / })
 
   it('names the Ingredient in the button without surrounding whitespace', () => {
     renderWith(fakeItemsPort([watched('enough')]), { name: ' Flour ', itemId: id('flour') })
-    expect(screen.getByRole('button', { name: 'Mark out: Flour' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ran out: Flour' })).toBeInTheDocument()
   })
 
-  it('shows the action as the text "Mark out"', () => {
+  it('shows the action as the text "Ran out"', () => {
     renderWith(fakeItemsPort([watched('enough')]), flour)
-    expect(markOutButton()).toHaveTextContent('Mark out')
+    expect(markOutButton()).toHaveTextContent('Ran out')
   })
 
-  it('offers "Mark out" on a Linked Ingredient whose Item is not out, and sets it out', async () => {
+  it('offers "Ran out" on a Linked Ingredient whose Item is not out, and sets it out', async () => {
     const port = fakeItemsPort([watched('enough')])
     renderWith(port, flour)
     await click(markOutButton())
@@ -417,13 +417,13 @@ describe('RecipeView Mark out and Mark at home', () => {
     expect(noMarkOutButton()).toBeNull()
   })
 
-  const markAtHomeButton = (name = 'Flour') => within(line(name)).getByRole('button', { name: `Mark at home: ${name}` })
-  const noMarkAtHomeButton = (scope: Pick<typeof screen, 'queryByRole'> = screen) => scope.queryByRole('button', { name: /^Mark at home: / })
+  const markAtHomeButton = (name = 'Flour') => within(line(name)).getByRole('button', { name: `Have it: ${name}` })
+  const noMarkAtHomeButton = (scope: Pick<typeof screen, 'queryByRole'> = screen) => scope.queryByRole('button', { name: /^Have it: / })
 
-  it('offers "Mark at home" on a Linked Ingredient whose Item is out, and sets it enough', async () => {
+  it('offers "Have it" on a Linked Ingredient whose Item is out, and sets it enough', async () => {
     const port = fakeItemsPort([watched('out')])
     renderWith(port, flour)
-    expect(markAtHomeButton()).toHaveTextContent('Mark at home')
+    expect(markAtHomeButton()).toHaveTextContent('Have it')
     await click(markAtHomeButton())
     expect(port.stateHistory(id('flour'))).toEqual(['enough'])
     expect(noMarkAtHomeButton()).toBeNull()
@@ -433,11 +433,11 @@ describe('RecipeView Mark out and Mark at home', () => {
 
   it('names the Item, not the Ingredient, in the "marked as at home" message', async () => {
     renderWith(fakeItemsPort([watched('out', 'pasta')]), { name: 'Spaghetti', itemId: id('pasta') })
-    await click(screen.getByRole('button', { name: 'Mark at home: Spaghetti' }))
+    await click(screen.getByRole('button', { name: 'Have it: Spaghetti' }))
     expect(screen.getByRole('status')).toHaveTextContent(/^pasta marked as at home$/)
   })
 
-  it('restores Running low when "Mark at home" follows "Mark out" on a Running low Item', async () => {
+  it('restores Running low when "Have it" follows "Ran out" on a Running low Item', async () => {
     const port = fakeItemsPort([watched('running low')])
     renderWith(port, flour)
     await click(markOutButton())
@@ -445,7 +445,7 @@ describe('RecipeView Mark out and Mark at home', () => {
     expect(port.stateHistory(id('flour'))).toEqual(['out', 'running low'])
   })
 
-  it('falls back to enough when the Item was set elsewhere and marked out again after "Mark out" here', async () => {
+  it('falls back to enough when the Item was set elsewhere and marked out again after "Ran out" here', async () => {
     const port = fakeItemsPort([watched('running low')])
     renderWith(port, flour)
     await click(markOutButton())
@@ -455,13 +455,13 @@ describe('RecipeView Mark out and Mark at home', () => {
     expect(port.stateHistory(id('flour'))).toEqual(['out', 'enough', 'out', 'enough'])
   })
 
-  it('offers "Mark at home" after the Item is marked out here', async () => {
+  it('offers "Have it" after the Item is marked out here', async () => {
     renderWith(fakeItemsPort([watched('enough')]), flour)
     await click(markOutButton())
     expect(markAtHomeButton()).toBeInTheDocument()
   })
 
-  it('offers "Mark at home" only on a Linked Ingredient whose Item is out', () => {
+  it('offers "Have it" only on a Linked Ingredient whose Item is out', () => {
     renderWith(fakeItemsPort([watched('enough'), watched('out', 'gone', true)]), flour, { name: 'Salt' }, { name: 'Water', assumed: true }, { name: 'Gone', itemId: id('gone') })
     expect(noMarkAtHomeButton()).toBeNull()
   })
@@ -480,7 +480,7 @@ describe('RecipeView Mark out and Mark at home', () => {
     expect(noMarkOutButton()).toBeNull()
   })
 
-  it('disables "Mark at home" and ignores a second click while the write is pending', async () => {
+  it('disables "Have it" and ignores a second click while the write is pending', async () => {
     const port = fakeItemsPort([watched('out')])
     const calls: core.State[] = []
     port.setItemState = (_id, state) => {
@@ -494,7 +494,7 @@ describe('RecipeView Mark out and Mark at home', () => {
     expect(calls).toEqual(['enough'])
   })
 
-  it('reports a refused "Mark at home" write', async () => {
+  it('reports a refused "Have it" write', async () => {
     const port = fakeItemsPort([watched('out')])
     port.setItemState = () => Promise.reject(new Error('denied'))
     renderWith(port, flour)
@@ -504,7 +504,7 @@ describe('RecipeView Mark out and Mark at home', () => {
     expect(screen.queryByText(/marked as at home/)).toBeNull()
   })
 
-  it('keeps the "marked as out" Undo when a "Mark at home" write is refused', async () => {
+  it('keeps the "marked as out" Undo when a "Have it" write is refused', async () => {
     const port = fakeItemsPort([watched('enough')])
     renderWith(port, flour)
     await click(markOutButton())
@@ -518,7 +518,7 @@ describe('RecipeView Mark out and Mark at home', () => {
   it('names the Item, not the Ingredient, in the "marked as out" snackbar', async () => {
     const port = fakeItemsPort([watched('enough', 'pasta')])
     renderWith(port, { name: 'Spaghetti', itemId: id('pasta') })
-    await click(screen.getByRole('button', { name: 'Mark out: Spaghetti' }))
+    await click(screen.getByRole('button', { name: 'Ran out: Spaghetti' }))
     expect(screen.getByRole('status')).toHaveTextContent(/^pasta marked as out(Undo)?$/)
   })
 
@@ -546,9 +546,9 @@ describe('RecipeView Mark out and Mark at home', () => {
   it('replaces the "marked as out" Undo with a "marked as at home" message naming the Item once it is not out', async () => {
     const port = fakeItemsPort([watched('enough', 'pasta')])
     renderWith(port, { name: 'Spaghetti', itemId: id('pasta') })
-    await click(screen.getByRole('button', { name: 'Mark out: Spaghetti' }))
+    await click(screen.getByRole('button', { name: 'Ran out: Spaghetti' }))
     expect(screen.getByRole('status')).toHaveTextContent(/^pasta marked as out(Undo)?$/)
-    await click(screen.getByRole('button', { name: 'Mark at home: Spaghetti' }))
+    await click(screen.getByRole('button', { name: 'Have it: Spaghetti' }))
     expect(screen.getByRole('status')).toHaveTextContent(/^pasta marked as at home$/)
     expect(screen.queryByRole('button', { name: /Undo/ })).toBeNull()
   })
@@ -721,7 +721,7 @@ describe('RecipeView Catalogue hand-off row layout', () => {
 describe('RecipeView state action markup', () => {
   it('puts the state button directly in the trailing cluster as a kit button, where the 48px rule in screens.css reaches it', () => {
     render(<RecipeView recipeId={rid} recipe={recipe({ ingredients: [{ name: 'Flour', itemId: id('flour') }] })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
-    const button = within(line('Flour')).getByRole('button', { name: 'Mark out: Flour' })
+    const button = within(line('Flour')).getByRole('button', { name: 'Ran out: Flour' })
     expect(button.parentElement).toHaveClass('trailing-cluster')
     expect(button.parentElement?.parentElement).toHaveClass('ui-list-row__trailing')
     expect(button).toHaveClass('ui-button')

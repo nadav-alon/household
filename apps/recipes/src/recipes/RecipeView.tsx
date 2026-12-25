@@ -27,7 +27,7 @@ export interface RecipeViewProps {
   items: ItemsById
   /** The live Foods by Item, which a Recipe's Nutrition is added up from; `null` while they have not arrived or could not be read, when the Nutrition is left out. */
   foods?: recipes.FoodsByItemId | null
-  /** Where "Mark out" writes an Item's State. */
+  /** Where "Ran out" writes an Item's State. */
   itemsPort: ItemsPort
   /** Where the link to the Recipe's editor points. */
   editHref: string
@@ -45,14 +45,14 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-/** The Item a "Mark at home" tap marks, named in its snackbar. */
+/** The Item a "Have it" tap marks, named in its snackbar. */
 interface ItemMarking {
   /** The name of the Item whose State changes, which the snackbar names rather than the Ingredient. */
   itemName: string
   itemId: core.ItemId
 }
 
-/** What "Mark out" changed, so Undo can put the Item back. */
+/** What "Ran out" changed, so Undo can put the Item back. */
 interface MarkedOut extends ItemMarking {
   previous: core.State
 }
@@ -242,9 +242,9 @@ function IngredientLine({
   const offersHandOff = itemId === undefined && status.kind !== 'assumed' && catalogueHref !== undefined
   const action =
     status.kind === 'at home' && itemId !== undefined && item !== undefined ? (
-      itemAction('Mark out', () => onMarkOut({ itemName: item.name, itemId, previous: item.state }))
+      itemAction('Ran out', () => onMarkOut({ itemName: item.name, itemId, previous: item.state }))
     ) : status.kind === 'missing' && status.reason === 'item out' && itemId !== undefined && item !== undefined ? (
-      itemAction('Mark at home', () => onMarkAtHome({ itemName: item.name, itemId }))
+      itemAction('Have it', () => onMarkAtHome({ itemName: item.name, itemId }))
     ) : offersHandOff && catalogueHref !== undefined ? (
       <CatalogueHandOff href={catalogueHref} aria-label={`Add ${name} to Catalogue`}>
         Add
