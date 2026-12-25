@@ -471,3 +471,11 @@ describe('Tap targets', () => {
     expect(css).toMatch(/\n\.ui-segmented__option\s*\{\s*height:\s*auto/)
   })
 })
+
+describe('Cook mode advance bar', () => {
+  it('pins Next and Done to the bottom of the viewport at 64px tall', () => {
+    expect(rule('\\.cook-advance')).toMatch(/position:\s*sticky[^}]*bottom:\s*0/)
+    expect(rule('\\.cook-advance > \\.ui-button')).toMatch(/min-height:\s*4rem/)
+    expect(readFileSync('src/cook/CookMode.tsx', 'utf8')).toMatch(/class="cook-advance"/)
+  })
+})
