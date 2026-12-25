@@ -760,6 +760,16 @@ describe('LogScreen Quick Entry', () => {
     expect(entriesOn(log, TODAY)).toEqual([expect.objectContaining({ name: 'Apple', nutrition: expect.objectContaining({ kcal: 100, proteinG: 0, carbsG: 0, fatG: 0 }) })])
   })
 
+  it('lays Protein, Carbs and Fat out in one row, apart from Calories', async () => {
+    await setup({ withRecents: false })
+    fireEvent.click(screen.getByRole('button', { name: 'Quick entry' }))
+    const row = screen.getByLabelText('Protein (g)').closest('.macro-row')
+    expect(row).not.toBeNull()
+    expect(row).toContainElement(screen.getByLabelText('Carbs (g)'))
+    expect(row).toContainElement(screen.getByLabelText('Fat (g)'))
+    expect(row).not.toContainElement(screen.getByLabelText('Calories (kcal)'))
+  })
+
   it('still requires Calories', async () => {
     const { log, onDone } = await setup({ withRecents: false })
     fillQuick('Apple', { kcal: '', protein: '', carbs: '', fat: '' })

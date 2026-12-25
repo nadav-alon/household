@@ -9,7 +9,7 @@ import { BackArrow } from '../BackArrow.tsx'
 import { errorMessage } from '../error-message.ts'
 import { findSameFood, type FoodFields, type Foods, type SavedFood } from '../foods/foods.ts'
 import { MACRO_ERROR, NAME_ERROR } from '../food-field-errors.ts'
-import { MACROS, type MacroKey } from '../macros.ts'
+import { MACROS, type Macro, type MacroKey } from '../macros.ts'
 import { parseMlPerServing } from '../ml-per-serving.ts'
 import type { ProductLookup } from '../open-food-facts/open-food-facts.ts'
 import { LookupNote, type LookupStatus } from '../open-food-facts/LookupNote.tsx'
@@ -242,6 +242,22 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
     }
   }
 
+  const macroField = ({ key, fieldLabel }: Macro) => (
+    <TextField
+      key={key}
+      label={fieldLabel}
+      type="number"
+      inputMode="decimal"
+      step="any"
+      value={macroText[key]}
+      onInput={(event) => {
+        touch(key)
+        setMacroText({ ...macroText, [key]: event.currentTarget.value })
+      }}
+      error={shows(key) ? macroErrors[key] : undefined}
+    />
+  )
+
   return (
     <main class="screen log-quick">
       <BackArrow onClick={() => leave(onBack)} />
@@ -256,21 +272,8 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
           }}
           error={shows('name') ? nameError : undefined}
         />
-        {MACROS.map(({ key, fieldLabel }) => (
-          <TextField
-            key={key}
-            label={fieldLabel}
-            type="number"
-            inputMode="decimal"
-            step="any"
-            value={macroText[key]}
-            onInput={(event) => {
-              touch(key)
-              setMacroText({ ...macroText, [key]: event.currentTarget.value })
-            }}
-            error={shows(key) ? macroErrors[key] : undefined}
-          />
-        ))}
+        {macroField(MACROS[0])}
+        <div class="macro-row">{MACROS.slice(1).map(macroField)}</div>
         <TextField
           label="ml per Serving (optional)"
           type="number"
