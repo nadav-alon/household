@@ -31,7 +31,8 @@ export const foodIdSchema = z.string().refine(isFoodId, "FoodId must not be empt
  * Food per Item; a soft-deleted or missing Item leaves the Food working and the link is ignored.
  * `mlPerServing` is the volume of one serving when it is a drink, in ml; absent means it adds
  * nothing to hydration. `gramsPerServing` is the mass of one serving in grams; absent means it is
- * not known.
+ * not known. `gramsPerTbsp` is the mass in grams of one level tablespoon (15 ml) of it; absent means it
+ * is not known, and it says nothing about the Food being a Drink.
  */
 export const foodSchema = z.looseObject({
   name: z.string().min(1),
@@ -40,6 +41,7 @@ export const foodSchema = z.looseObject({
   servingLabel: z.string().optional(),
   mlPerServing: optionalMillilitersSchema,
   gramsPerServing: optionalPositiveGramsSchema,
+  gramsPerTbsp: optionalPositiveGramsSchema,
   estimated: z.literal(true).optional(),
   itemId: itemIdSchema.optional(),
   deletedAt: deletedAtSchema,
