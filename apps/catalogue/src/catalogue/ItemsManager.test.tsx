@@ -3366,20 +3366,35 @@ describe('Aisle in the Item dialog', () => {
     expect(screen.getByText('Bandages')).toBeInTheDocument()
   })
 
-  it('creates an Aisle for a name matching none and sets it', async () => {
-    const { publishAisles } = renderWithAisles([])
-    createAisle.mockImplementation(() => {
-      publishAisles([frozen])
-      return Promise.resolve(frozen.id)
-    })
+  it('creates an Aisle for a name matching none only when the Item is saved, and sets it', async () => {
+    renderWithAisles([])
+    createAisle.mockResolvedValue(frozen.id)
     openEdit()
 
     setAisle('  Frozen ')
 
     await waitFor(() => expect(screen.getByLabelText('Aisle')).toHaveValue('Frozen'))
-    expect(createAisle).toHaveBeenCalledWith(fakeDb, 'Frozen')
+    expect(createAisle).not.toHaveBeenCalled()
     save()
-    expect(updateItem).toHaveBeenCalledWith(fakeDb, bandages, expect.objectContaining({ aisleId: frozen.id }), expect.anything())
+    await waitFor(() =>
+      expect(updateItem).toHaveBeenCalledWith(fakeDb, bandages, expect.objectContaining({ aisleId: frozen.id }), expect.anything()),
+    )
+    expect(createAisle).toHaveBeenCalledWith(fakeDb, 'Frozen')
+  })
+
+  it('creates no Aisle when the dialog is discarded', async () => {
+    renderWithAisles([])
+    openEdit()
+    setAisle('Frozen')
+    await waitFor(() => expect(screen.getByLabelText('Aisle')).toHaveValue('Frozen'))
+    await waitFor(() => expect(history.state).toHaveProperty('ui-dialog'))
+
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(createAisle).not.toHaveBeenCalled()
+    history.replaceState(null, '')
   })
 
   it('sets the existing Aisle whose name differs only by case, creating none', async () => {

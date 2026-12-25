@@ -46,7 +46,7 @@ export interface ItemDialogProps {
   onCreateCategory: (name: string, defaultShopId: catalogue.ShopId) => Promise<catalogue.CategoryId>
   /** Creates a Tag named `name` and resolves with its id; called only when the Item is saved, and a rejection is shown in the dialog. */
   onCreateTag: (name: string) => Promise<catalogue.TagId>
-  /** Creates an Aisle named `name` and resolves with its id; a rejection is shown under the Aisle field. */
+  /** Creates an Aisle named `name` and resolves with its id; called only when the Item is saved, and a rejection is shown in the dialog. */
   onCreateAisle: (name: string) => Promise<catalogue.AisleId>
   /**
    * Called with the validated fields, and the Item's Barcodes the Member removed, when they save; a rejection
@@ -206,6 +206,8 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
   const [aisleId, setAisleId] = useState<catalogue.AisleId | null>(item?.aisleId ?? null)
   /** What the Member has typed into the Aisle field; null while they have not, when the field shows the chosen Aisle's name. */
   const [aisleText, setAisleText] = useState<string | null>(null)
+  /** The name of an Aisle the Member set that no live Aisle has; it is created only when the Item is saved, so discarding leaves none behind. It replaces `aisleId` until cleared. */
+  const [pendingAisleName, setPendingAisleName] = useState<string | null>(null)
   const [aisleError, setAisleError] = useState<string | null>(null)
   const [removedBarcodes, setRemovedBarcodes] = useState<core.Barcode[]>([])
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -312,6 +314,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
   /** Sets the Item's Aisle to `id` and has the field show its name. */
   function chooseAisle(id: catalogue.AisleId | null) {
     setAisleId(id)
+    setPendingAisleName(null)
     setAisleText(null)
     setAisleError(null)
   }
@@ -321,12 +324,16 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
     return findAisleByName(aisles, name)?.id ?? (await onCreateAisle(name))
   }
 
-  /** Sets the Item's Aisle to the live Aisle named `aisleText`, ignoring case and surrounding spaces, creating it when there is none; it replaces any Aisle the Item had. */
-  async function handleSetAisle() {
+  /** Sets the Item's Aisle to the live Aisle named `aisleText`, ignoring case and surrounding spaces; with none, holds the name to create on save. It replaces any Aisle the Item had. */
+  function handleSetAisle() {
     if (typedAisle === '') return
     setAisleError(null)
     try {
-      chooseAisle(await resolveAisle(typedAisle))
+      const existing = findAisleByName(aisles, typedAisle)
+      if (existing !== undefined) return chooseAisle(existing.id)
+      setAisleId(null)
+      setPendingAisleName(typedAisle)
+      setAisleText(null)
     } catch (err) {
       setAisleError(err instanceof Error ? err.message : 'Could not set Aisle')
     }
@@ -336,7 +343,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
   function handleAisleKeyDown(event: JSX.TargetedKeyboardEvent<HTMLInputElement>) {
     if (event.key !== 'Enter') return
     event.preventDefault()
-    void handleSetAisle()
+    handleSetAisle()
   }
 
   /** Moves focus to the form control named `field`. */
@@ -357,7 +364,8 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
     setSaveError(null)
     try {
       // Aisle text typed but never confirmed is resolved now, so Save keeps what the field shows.
-      const savedAisleId = typedAisle === '' ? aisleId : await resolveAisle(typedAisle)
+      const wantedAisle = typedAisle === '' ? pendingAisleName : typedAisle
+      const savedAisleId = wantedAisle === null ? aisleId : await resolveAisle(wantedAisle)
       const createdTagIds: catalogue.TagId[] = []
       for (const name of pendingTagNames) createdTagIds.push(findTagByName(tags, name)?.id ?? (await onCreateTag(name)))
       const savedTagIds = [...tagIds, ...createdTagIds.filter((id) => !tagIds.includes(id))]
@@ -382,6 +390,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
     pendingTagNames.length > 0 ||
     tagName !== '' ||
     aisleId !== (item?.aisleId ?? null) ||
+    pendingAisleName !== null ||
     aisleText !== null ||
     removedBarcodes.length > 0 ||
     categoryDraft !== null
@@ -397,7 +406,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
   )
   const typedAisle = (aisleText ?? '').trim()
   const currentAisle = aisles.find((aisle) => aisle.id === aisleId)
-  const aisleFieldValue = aisleText ?? currentAisle?.name ?? ''
+  const aisleFieldValue = aisleText ?? pendingAisleName ?? currentAisle?.name ?? ''
   const aisleSuggestions = suggestByName(aisles, typedAisle)
 
   return (
