@@ -708,6 +708,19 @@ describe('LogScreen Quick Entry', () => {
     expect(discardDialog()).toBeInTheDocument()
   })
 
+  it('scrolls the first invalid field into view and focuses it when Save fails', async () => {
+    const scrolled = vi.fn()
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled(this)
+    }
+    await setup({ withRecents: false })
+    fireEvent.click(screen.getByRole('button', { name: 'Quick entry' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    const name = screen.getByLabelText('Name')
+    await waitFor(() => expect(name).toHaveFocus())
+    expect(scrolled).toHaveBeenCalledWith(name)
+  })
+
   it('blocks saving an empty name with a message', async () => {
     const { log, onDone } = await setup({ withRecents: false })
     fillQuick('   ', apple)
