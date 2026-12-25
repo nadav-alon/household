@@ -546,7 +546,7 @@ function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerP
       <Button variant="tonal" aria-label={`${action} Item for ${label}`} onClick={openWithName}>
         {action} Item
       </Button>
-      <Dialog open={open} title={`${action} an Item for ${name === '' ? label : name}`} onClose={close} variant="full-screen">
+      <Dialog open={open} title={`${linked === null ? 'Choose an Item' : 'Change Item'} for ${name === '' ? label : name}`} onClose={close} variant="full-screen">
         <SearchBar
           id={searchId}
           label="Search Items"

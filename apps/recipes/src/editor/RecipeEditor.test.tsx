@@ -479,6 +479,7 @@ describe('RecipeEditor unlinking and marking Assumed', () => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} entry={entryOf('beef')} />)
     expandIngredients()
     openPicker('Ingredient 1', 'Change')
+    expect(screen.getByRole('dialog', { name: 'Change Item for Beef' })).toBeInTheDocument()
     expect(search()).toHaveValue('')
     expect(screen.queryByText(/No Items match/)).toBeNull()
     expect(listedItems()).toEqual(['Milk', 'Oat milk', 'Flour'])
