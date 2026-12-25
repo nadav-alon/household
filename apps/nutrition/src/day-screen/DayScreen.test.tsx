@@ -875,6 +875,14 @@ describe('DayScreen hydration, Other amount', () => {
     expect(await screen.findByRole('button', { name: 'Hydration 0.33 L' })).toBeInTheDocument()
   })
 
+  it('focuses the amount field, with a numeric keyboard, when Other opens it', async () => {
+    render(<Harness />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Other' }))
+    const field = screen.getByLabelText('Amount (ml)')
+    expect(field).toHaveFocus()
+    expect(field).toHaveAttribute('inputmode', 'decimal')
+  })
+
   it('does not log an amount that is not a positive number', async () => {
     render(<Harness />)
     fireEvent.click(await screen.findByRole('button', { name: 'Other' }))

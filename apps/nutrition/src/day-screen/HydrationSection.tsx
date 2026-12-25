@@ -1,5 +1,5 @@
 import { nutrition } from 'data-platform'
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { TextField } from 'household-ui/ui/TextField.tsx'
@@ -41,6 +41,10 @@ export function HydrationSection({ water, settings, now, day, targetMl, drinksMl
   const [listing, setListing] = useState(false)
   const [asking, setAsking] = useState(false)
   const [otherText, setOtherText] = useState('')
+  const formRef = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    if (asking) formRef.current?.querySelector('input')?.focus()
+  }, [asking])
   const otherMl = nutrition.isMilliliters(Number(otherText)) && otherText.trim() !== '' ? nutrition.milliliters(Number(otherText)) : undefined
   const [loadError, setLoadError] = useState<string | null>(null)
   const [sizesError, setSizesError] = useState<string | null>(null)
@@ -117,6 +121,7 @@ export function HydrationSection({ water, settings, now, day, targetMl, drinksMl
       )}
       {asking ? (
         <form
+          ref={formRef}
           class="stack"
           onSubmit={(event) => {
             event.preventDefault()
