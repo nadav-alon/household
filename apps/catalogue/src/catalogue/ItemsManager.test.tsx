@@ -2996,6 +2996,32 @@ describe('Tags in the Item dialog', () => {
     expect(updateItem).toHaveBeenCalledWith(fakeDb, bandages, expect.objectContaining({ tagIds: [sweet.id] }), expect.anything())
   })
 
+  it('attaches a Tag typed but never confirmed when saving', async () => {
+    const { publishTags } = renderWithTags([sweet])
+    createTag.mockImplementation(() => {
+      publishTags([sweet, cooking])
+      return Promise.resolve(cooking.id)
+    })
+    openEdit()
+
+    fireEvent.input(screen.getByLabelText('Tags'), { target: { value: ' cooking ' } })
+    save()
+
+    await waitFor(() => expect(updateItem).toHaveBeenCalledWith(fakeDb, bandages, expect.objectContaining({ tagIds: [cooking.id] }), expect.anything()))
+    expect(createTag).toHaveBeenCalledWith(fakeDb, 'cooking')
+  })
+
+  it('attaches the existing Tag named by text typed but never confirmed, creating none', async () => {
+    renderWithTags([sweet])
+    openEdit()
+
+    fireEvent.input(screen.getByLabelText('Tags'), { target: { value: 'SWEET' } })
+    save()
+
+    await waitFor(() => expect(updateItem).toHaveBeenCalledWith(fakeDb, bandages, expect.objectContaining({ tagIds: [sweet.id] }), expect.anything()))
+    expect(createTag).not.toHaveBeenCalled()
+  })
+
   it('attaches the existing Tag when the name differs only by case, creating none', async () => {
     renderWithTags([sweet])
     openEdit()
