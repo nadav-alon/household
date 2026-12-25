@@ -275,16 +275,18 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
           <StepList label="Step" heading="Steps" steps={draft.steps} idOf={fieldId.step} fieldProps={fieldProps} onChange={(steps) => change({ steps })} onAddedKey={setAddedKey} />
           <TextArea label="Notes" value={draft.notes} onInput={(e) => change({ notes: e.currentTarget.value })} />
           <EditorSection heading="Nutrition per Serving">
-            {NUTRITION_PARTS.map((part) => (
-              <TextField
-                key={part}
-                label={NUTRITION_LABELS[part]}
-                {...fieldProps(fieldId.nutrition(part))}
-                inputMode="decimal"
-                value={draft.nutrition[part]}
-                onInput={(e) => change({ nutrition: { ...draft.nutrition, [part]: e.currentTarget.value } })}
-              />
-            ))}
+            <div class="nutrition-numbers">
+              {NUTRITION_PARTS.map((part) => (
+                <TextField
+                  key={part}
+                  label={NUTRITION_LABELS[part]}
+                  {...fieldProps(fieldId.nutrition(part))}
+                  inputMode="decimal"
+                  value={draft.nutrition[part]}
+                  onInput={(e) => change({ nutrition: { ...draft.nutrition, [part]: e.currentTarget.value } })}
+                />
+              ))}
+            </div>
             {(draft.nutrition.kind !== '' || NUTRITION_PARTS.some((part) => draft.nutrition[part].trim() !== '')) && (
               <Select
                 label="Nutrition kind"

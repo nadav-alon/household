@@ -91,6 +91,18 @@
   align-self: flex-start;
 }
 
+/* The four Nutrition numbers stack on a phone and sit in one row from 45rem. */
+.nutrition-numbers {
+  display: grid;
+  gap: var(--md-sys-spacing-4);
+}
+
+@media (min-width: 45rem) {
+  .nutrition-numbers {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 h2 {
   margin: 0;
 }

@@ -856,6 +856,13 @@ describe('RecipeEditor creating', () => {
 })
 
 describe('RecipeEditor Nutrition per Serving', () => {
+  it('groups the four numbers in one row container', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    const row = field('Calories (kcal)').closest('.nutrition-numbers')
+    expect(row).not.toBeNull()
+    for (const name of ['Protein (g)', 'Carbs (g)', 'Fat (g)']) expect(field(name).closest('.nutrition-numbers')).toBe(row)
+  })
+
   it('asks for the Nutrition kind only once a value is entered', () => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
     expect(screen.queryByLabelText('Nutrition kind')).toBeNull()
