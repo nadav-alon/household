@@ -117,6 +117,7 @@ export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: Coo
     setTicks(NO_TICKS)
     writeTicks(recipeId, recipe, NO_TICKS)
   }
+  const anyTicked = ticks.gather.length + ticks.prep.length + ticks.cook.length > 0
   const [failure, setFailure] = useState<string | null>(null)
   const finish = () => {
     clear()
@@ -141,17 +142,19 @@ export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: Coo
     <TopAppBar title={recipe.title}>
       <main class="screen cook-mode">
         <BackButton fallback={backHref} />
-        <TopAppBarActions>
-          <Button
-            variant="text"
-            onClick={() => {
-              clear()
-              setStage(stages[0]!)
-            }}
-          >
-            Start over
-          </Button>
-        </TopAppBarActions>
+        {anyTicked && (
+          <TopAppBarActions>
+            <Button
+              variant="text"
+              onClick={() => {
+                clear()
+                setStage(stages[0]!)
+              }}
+            >
+              Start over
+            </Button>
+          </TopAppBarActions>
+        )}
         {failure !== null && <AlertBanner message={failure} />}
         {mayDim && <p class="cook-wake-note">Your screen may sleep while you cook.</p>}
         <SegmentedButton

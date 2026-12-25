@@ -83,6 +83,15 @@ describe('CookMode Start over and Done', () => {
     expect(localStorage.length).toBe(0)
   })
 
+  it('hides Start over while nothing is ticked', () => {
+    cook()
+    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Flour/ }))
+    expect(screen.getByRole('button', { name: 'Start over' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Flour/ }))
+    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull()
+  })
+
   it('offers Done at the bottom of the Cook stage only, and Done clears the ticks and returns to the Recipe', () => {
     cook()
     expect(screen.queryByRole('button', { name: 'Done' })).toBeNull()
