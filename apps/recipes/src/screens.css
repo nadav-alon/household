@@ -84,6 +84,17 @@
   min-width: 0;
 }
 
+/* The editor groups by proximity: a section stands spacing-2 beyond the form's spacing-4 gap from the fields or section before it and from the
+   field after it (the Recipe view's spacing-6), and its heading stands spacing-2, not spacing-4, above its first child. */
+.screen > * + .editor-section,
+.editor-section + :not(.editor-section) {
+  margin-top: var(--md-sys-spacing-2);
+}
+
+.editor-section > :first-child {
+  margin-bottom: calc(-1 * var(--md-sys-spacing-2));
+}
+
 /* A button in a flex column (a section's Add button, a row card's own button) keeps its own width, at the start of the column,
    instead of stretching across it. */
 .editor-section > .ui-button,
