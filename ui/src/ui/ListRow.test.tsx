@@ -157,7 +157,7 @@ describe('ListRow', () => {
     expect(rule).toMatch(/padding: var\(--md-sys-spacing-2\) 0/)
   })
 
-  it("lets a link row's state layer reach 16dp past its content, padding the text back by the same 16dp", () => {
+  it("lets a link or labelled row's state layer reach 16dp past its content, padding the text back by the same 16dp", () => {
     render(
       <ul>
         <ListRow headline="Bread" href="/bread" onFollow={() => {}} trailing="Estimated" />
@@ -169,7 +169,8 @@ describe('ListRow', () => {
     expect(bread).toHaveClass('ui-list-row--bleed')
     expect(bread).toContainElement(screen.getByRole('link'))
     expect(milk).not.toHaveClass('ui-list-row--bleed')
-    expect(rice).not.toHaveClass('ui-list-row--bleed')
+    expect(rice).toHaveClass('ui-list-row--bleed')
+    expect(declaration(stylesheet, '.ui-list-row__label', 'padding-inline')).toBe('var(--ui-list-row-inset)')
     expect(declaration(stylesheet, '.ui-list-row--bleed', '--ui-list-row-inset')).toBe('var(--md-sys-spacing-4)')
     expect(declaration(stylesheet, '.ui-list-row--bleed', 'margin-inline')).toBe('calc(-1 * var(--ui-list-row-inset))')
     expect(declaration(stylesheet, '.ui-list-row__link', 'padding-inline')).toBe('var(--ui-list-row-inset)')
