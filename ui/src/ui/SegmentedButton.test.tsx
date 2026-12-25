@@ -192,3 +192,28 @@ describe('SegmentedButton icon-only size', () => {
     expect(declaration(stylesheet, iconOption, 'flex')).toBe('none')
   })
 })
+
+describe('SegmentedButton labelled icon-only', () => {
+  const iconOptions = [
+    { value: 'enough', label: 'Enough', icon: HomeIcon },
+    { value: 'low', label: 'Running low', icon: SettingsIcon },
+  ]
+  const labelled = '.ui-segmented--labelled'
+
+  it('shows each label under its icon, keeping the label as the accessible name', () => {
+    render(<SegmentedButton iconOnly labelled label="State" options={iconOptions} value="low" onChange={() => {}} />)
+    expect(screen.getByRole('group')).toHaveClass('ui-segmented--icon-only', 'ui-segmented--labelled')
+    const low = screen.getByRole('button', { name: 'Running low' })
+    expect(low).toHaveTextContent('Running low')
+    expect(low.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    expect(low.querySelector('.ui-segmented__label')).not.toBeNull()
+    expect(low.firstElementChild).toBe(low.querySelector('svg'))
+  })
+
+  it('is at least 48dp tall, stacking icon over label, and hugs the label in width', () => {
+    expect(declaration(stylesheet, `${labelled} ${option}`, 'height')).toBe('3rem')
+    expect(declaration(stylesheet, `${labelled} ${option}`, 'flex-direction')).toBe('column')
+    expect(declaration(stylesheet, `${labelled} ${option}`, 'width')).toBe('auto')
+    expect(declaration(stylesheet, `${labelled} ${option}`, 'min-width')).toBe('3rem')
+  })
+})
