@@ -226,7 +226,7 @@ describe('DayScreen entries', () => {
 
   it('shows an empty state, not empty groups, for an empty Day', () => {
     renderScreen()
-    expect(screen.getByText('Nothing logged this day.')).toBeInTheDocument()
+    expect(screen.getByText('Nothing logged this day.')).toHaveClass('supporting-text')
     expect(screen.queryByRole('group')).not.toBeInTheDocument()
     expect(screen.getByRole('meter', { name: 'Protein' })).toHaveTextContent('Protein0 g')
   })

@@ -201,7 +201,7 @@ describe('LogScreen Recents, beyond the list', () => {
     await foods.softDelete(foodId)
     expect(within(await screen.findByRole('region', { name: 'Recents' })).queryByText('Schnitzel plate')).toBeNull()
     fireEvent.input(screen.getByLabelText('Search foods'), { target: { value: 'schnitzel' } })
-    expect(await screen.findByText('No Foods match.')).toBeInTheDocument()
+    expect(await screen.findByText('No Foods match.')).toHaveClass('supporting-text')
   })
 
   it('shows a failure to watch the Foods', async () => {

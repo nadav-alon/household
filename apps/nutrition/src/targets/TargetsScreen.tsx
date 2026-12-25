@@ -256,7 +256,7 @@ export function TargetsScreen({ targets: port, settings }: TargetsScreenProps) {
           <SectionHeading level={2} id={waterHeadingId}>
             Water buttons
           </SectionHeading>
-          <p>Sets how much the Glass and Bottle buttons on the Day add. These are sizes, not Targets.</p>
+          <p class="supporting-text">Sets how much the Glass and Bottle buttons on the Day add. These are sizes, not Targets.</p>
           {SIZE_FIELDS.map(renderField)}
         </section>
         {saveError !== null && <p role="alert">{saveError}</p>}
