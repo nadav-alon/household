@@ -475,11 +475,17 @@ describe('TargetsScreen', () => {
       const note = screen.getByText(/Google account linked in the Google Health app/)
       expect(toggle.closest('label')?.nextElementSibling).toBe(note)
       expect(toggle).toHaveAccessibleDescription(note.textContent!)
-      const rule = cssRule('.switch-note')
+      const rule = cssRule('.supporting-text')
       expect(rule).toContain('color: var(--md-sys-color-on-surface-variant)')
       for (const property of ['size', 'line-height', 'weight', 'tracking']) {
         expect(rule).toContain(`var(--md-sys-typescale-body-medium-${property})`)
       }
+    })
+
+    it('shows the sizes explanation as supporting text', async () => {
+      renderScreen()
+      const note = await screen.findByText(/Sets how much the Glass and Bottle buttons/)
+      expect(note).toHaveClass('supporting-text')
     })
 
     it("points to the Day's Sync button once the switch is on, and not while it is off", async () => {
