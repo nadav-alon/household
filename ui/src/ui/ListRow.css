@@ -46,6 +46,10 @@
   color: var(--md-sys-color-tertiary);
 }
 
+.ui-list-row__supporting--with-icon.ui-list-row__supporting--urgent {
+  color: var(--md-sys-color-error);
+}
+
 .ui-list-row__supporting--with-icon > svg {
   flex: none;
 }
