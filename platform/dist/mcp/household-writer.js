@@ -1,0 +1,28 @@
+import { doc, getDoc } from "firebase/firestore";
+import { setItemState } from "../client/item-state.js";
+import { ITEMS_COLLECTION, itemSchema } from "../core/item.js";
+import { isLive } from "../core/deleted-at.js";
+/** Raised when a write is refused before it is sent: no live Item to write to, or an invalid Item. */
+export class SetItemStateError extends Error {
+}
+/**
+ * Sets one live Item's State and appends the State history entry through the client's
+ * `setItemState`, after refusing a missing or soft-deleted Item. The merged Item is validated by
+ * data-platform's zod schema before anything is sent; `state` is already parsed by the caller at
+ * its edge. The State history entry is checked only by `firestore.rules`, not by
+ * `stateHistoryEntrySchema`, which does not accept the `serverTimestamp()` placeholder. The rules
+ * check the write as the signed-in Member, so a non-Member's write rejects with Firestore's
+ * `permission-denied`.
+ */
+export async function setLiveItemState(db, id, state) {
+    const snapshot = await getDoc(doc(db, ITEMS_COLLECTION, id));
+    const data = snapshot.data();
+    if (data === undefined || !isLive(data)) {
+        throw new SetItemStateError(`No live Item with id ${JSON.stringify(id)}`);
+    }
+    const updated = itemSchema.safeParse({ ...data, state });
+    if (!updated.success) {
+        throw new SetItemStateError(`Item ${JSON.stringify(id)} would be invalid: ${updated.error.message}`);
+    }
+    await setItemState(db, id, state);
+}
