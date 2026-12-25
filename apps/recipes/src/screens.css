@@ -435,3 +435,13 @@ main.screen.sign-in {
 .trailing-cluster > button.ui-button {
   min-height: 48px;
 }
+
+/* Every button and segmented option in the app is at least 48px tall, so a tap lands with a busy or messy hand. The kit's own height is 40px, with a 48px hit area behind it. */
+.ui-button,
+.ui-segmented__option {
+  min-height: 3rem;
+}
+
+.ui-segmented__option {
+  height: auto;
+}
