@@ -242,7 +242,10 @@ function IngredientLine({
   const offersHandOff = itemId === undefined && status.kind !== 'assumed' && catalogueHref !== undefined
   const action =
     status.kind === 'at home' && itemId !== undefined && item !== undefined ? (
-      itemAction('Ran out', () => onMarkOut({ itemName: item.name, itemId, previous: item.state }))
+      <>
+        {itemAction('Ran out', () => onMarkOut({ itemName: item.name, itemId, previous: item.state }))}
+        {item.state === 'running low' && itemAction('Have it', () => onMarkAtHome({ itemName: item.name, itemId }))}
+      </>
     ) : status.kind === 'missing' && status.reason === 'item out' && itemId !== undefined && item !== undefined ? (
       itemAction('Have it', () => onMarkAtHome({ itemName: item.name, itemId }))
     ) : offersHandOff && catalogueHref !== undefined ? (

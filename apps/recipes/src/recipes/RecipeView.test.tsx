@@ -392,6 +392,19 @@ describe('RecipeView Ran out and Have it', () => {
     expect(markOutButton()).toBeInTheDocument()
   })
 
+  it('offers "Have it" beside it on a running low Item, and restocks it to enough', async () => {
+    const port = fakeItemsPort([watched('running low')])
+    renderWith(port, flour)
+    await click(markAtHomeButton())
+    expect(port.stateHistory(id('flour'))).toEqual(['enough'])
+    expect(screen.getByRole('status')).toHaveTextContent(/^flour marked as at home/)
+  })
+
+  it('does not offer "Have it" on an Item that is enough', () => {
+    renderWith(fakeItemsPort([watched('enough')]), flour)
+    expect(noMarkAtHomeButton()).toBeNull()
+  })
+
   it('does not offer it when the Item is already out', () => {
     renderWith(fakeItemsPort([watched('out')]), flour)
     expect(noMarkOutButton()).toBeNull()
