@@ -21,6 +21,7 @@ import { useUniqueId } from 'household-ui/ui/useUniqueId.ts'
 import Add from '~icons/material-symbols/add'
 import ArrowDownward from '~icons/material-symbols/arrow-downward'
 import ArrowUpward from '~icons/material-symbols/arrow-upward'
+import ExpandMore from '~icons/material-symbols/expand-more'
 import Delete from '~icons/material-symbols/delete'
 import { SAVED_OFFLINE_MESSAGE, useOnline } from '../connectivity/connectivity.tsx'
 import type { ItemsPort, WatchedItem } from '../items/items-port.ts'
@@ -364,7 +365,10 @@ function IngredientRow({ ingredient, open, onToggle, fieldProps, items, position
     <div class="row-card" role="group" aria-label={row}>
       <RowCardHeader label={row} first={position === 1} last={last} onMove={onMove} onRemove={onRemove}>
         <button type="button" class="row-card-summary" aria-expanded={open} onClick={() => onToggle(!open)}>
-          {open ? title : [title, amount, ingredient.prepNote.trim(), word].filter((part) => part !== '').join(' · ')}
+          <span class="row-card-summary-text">{open ? title : [title, amount, ingredient.prepNote.trim(), word].filter((part) => part !== '').join(' · ')}</span>
+          <span class="row-card-chevron" data-open={open}>
+            <Icon symbol={ExpandMore} />
+          </span>
         </button>
       </RowCardHeader>
       {open && (

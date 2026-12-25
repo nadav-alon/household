@@ -1747,6 +1747,15 @@ describe('RecipeEditor collapsed Ingredients', () => {
     expect(screen.getByRole('button', { name: 'Oil · 1 tbsp' })).toBeInTheDocument()
   })
 
+  it('shows a chevron on each summary, turned over while the card is open', () => {
+    renderSaved()
+    const toggle = screen.getByRole('button', { name: 'Salt' })
+    const chevron = toggle.querySelector('.row-card-chevron')
+    expect(chevron).toHaveAttribute('data-open', 'false')
+    fireEvent.click(toggle)
+    expect(chevron).toHaveAttribute('data-open', 'true')
+  })
+
   it('says a link to a deleted Item is broken, on the summary', () => {
     const broken: RecipeEntry = { id: entry.id, recipe: { ...entry.recipe, ingredients: [{ name: 'Eggs', itemId: core.itemId('gone') }] } }
     render(<RecipeEditor store={fakeRecipeStore([broken])} itemsPort={itemsPort()} entry={broken} />)
