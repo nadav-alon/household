@@ -223,6 +223,7 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
         ))}
         <TextField
           label="ml per serving (optional)"
+          aria-describedby="ml-hint"
           type="number"
           inputMode="decimal"
           step="any"
@@ -239,6 +240,7 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
             setDraft({ ...draft, mlPerServing: value })
           }}
         />
+        <p id="ml-hint">Counts toward Hydration when logged.</p>
         <LookupNote status={lookup} />
         {itemOptions.length > 0 && (
           <>
