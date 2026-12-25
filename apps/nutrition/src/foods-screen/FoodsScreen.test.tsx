@@ -565,7 +565,21 @@ describe('FoodsScreen Item link', () => {
     const schnitzelId = await foods.add(schnitzel)
     return { foods, rice, schnitzelId }
   }
-  const optionNames = () => within(screen.getByLabelText('Item')).getAllByRole('option').map((option) => option.textContent)
+  const optionNames = () => within(screen.getByLabelText('Catalogue item')).getAllByRole('option').map((option) => option.textContent)
+
+  it('hides the field when there is no Item to link, rather than showing a dead control', async () => {
+    const foods = fakeFoods()
+    renderInAppBar(<Foods foods={foods} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
+    expect(screen.queryByLabelText('Catalogue item')).not.toBeInTheDocument()
+  })
+
+  it('explains the field', async () => {
+    const { foods } = await withItems()
+    renderInAppBar(<Foods foods={foods} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
+    expect(screen.getByLabelText('Catalogue item')).toHaveAccessibleDescription('Link this food to an item in your Catalogue.')
+  })
 
   it('offers the live Items no other Food has, and none', async () => {
     const { foods, rice } = await withItems()
@@ -581,14 +595,14 @@ describe('FoodsScreen Item link', () => {
     renderInAppBar(<Foods foods={foods} />)
     fireEvent.click(await screen.findByRole('button', { name: /Canteen schnitzel/ }))
     expect(optionNames()).toEqual(['None', 'Beans', 'Rice'])
-    expect(screen.getByLabelText('Item')).toHaveValue(rice)
+    expect(screen.getByLabelText('Catalogue item')).toHaveValue(rice)
   })
 
   it('links the Food on save, and the list shows the Item', async () => {
     const { foods, rice, schnitzelId } = await withItems()
     renderInAppBar(<Foods foods={foods} />)
     fireEvent.click(await screen.findByRole('button', { name: /Canteen schnitzel/ }))
-    fireEvent.change(screen.getByLabelText('Item'), { target: { value: rice } })
+    fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: rice } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByRole('listitem')).toHaveTextContent('Work canteen · 620 kcal · 34 g protein · Rice')
     expect((await listed(foods))[0]).toMatchObject({ id: schnitzelId, itemId: rice })
@@ -600,7 +614,7 @@ describe('FoodsScreen Item link', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
     fill('Name', 'Rice bowl')
     for (const label of ['Calories (kcal)', 'Protein (g)', 'Carbs (g)', 'Fat (g)']) fill(label, '1')
-    fireEvent.change(screen.getByLabelText('Item'), { target: { value: rice } })
+    fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: rice } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await screen.findAllByRole('listitem')
     expect((await listed(foods)).find((food) => food.name === 'Rice bowl')?.itemId).toBe(rice)
@@ -611,7 +625,7 @@ describe('FoodsScreen Item link', () => {
     await foods.edit(schnitzelId, { itemId: rice })
     renderInAppBar(<Foods foods={foods} />)
     fireEvent.click(await screen.findByRole('button', { name: /Canteen schnitzel/ }))
-    fireEvent.change(screen.getByLabelText('Item'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByRole('listitem')).not.toHaveTextContent('Rice')
     expect((await listed(foods))[0]?.itemId).toBeUndefined()
@@ -621,7 +635,7 @@ describe('FoodsScreen Item link', () => {
     const { foods, rice } = await withItems()
     renderInAppBar(<Foods foods={foods} />)
     fireEvent.click(await screen.findByRole('button', { name: /Canteen schnitzel/ }))
-    fireEvent.change(screen.getByLabelText('Item'), { target: { value: rice } })
+    fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: rice } })
     fireEvent.click(screen.getByRole('button', { name: /back/i }))
     expect(discardDialog()).toBeInTheDocument()
   })
@@ -648,7 +662,7 @@ describe('FoodsScreen new Food prefilled from a barcode', () => {
   it("fills the name, serving label and Nutrition from the picked Item's first barcode, marked Estimated", async () => {
     const lookUp = vi.fn(known)
     const { item } = await openNewForm(lookUp, [BARCODE, core.barcode('7290000000002')])
-    fireEvent.change(screen.getByLabelText('Item'), { target: { value: item } })
+    fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: item } })
     await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('Yotvata PRO'))
     expect(lookUp).toHaveBeenCalledTimes(1)
     expect(lookUp).toHaveBeenCalledWith(BARCODE)
@@ -664,7 +678,7 @@ describe('FoodsScreen new Food prefilled from a barcode', () => {
   it('keeps what the Member typed while the lookup was still out', async () => {
     let answer: (found: Awaited<ReturnType<ProductLookup>>) => void = () => {}
     const { item } = await openNewForm(() => new Promise((resolve) => (answer = resolve)))
-    fireEvent.change(screen.getByLabelText('Item'), { target: { value: item } })
+    fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: item } })
     fill('Name', 'My shake')
     fill('Calories (kcal)', '99')
     answer({ name: 'Yotvata PRO', perServing: { kcal: '120', proteinG: '25', carbsG: '3', fatG: '1.5' } })
@@ -675,7 +689,7 @@ describe('FoodsScreen new Food prefilled from a barcode', () => {
 
   it('leaves the serving label at the package quantity, still Estimated, when the lookup gives a per-package result', async () => {
     const { item } = await openNewForm(async () => ({ name: 'Tahini', servingLabel: '454 g', perServing: { kcal: '2700', proteinG: '80', carbsG: '90', fatG: '240' } }))
-    fireEvent.change(screen.getByLabelText('Item'), { target: { value: item } })
+    fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: item } })
     await waitFor(() => expect(screen.getByLabelText('Serving label (optional)')).toHaveValue('454 g'))
     expect(screen.getByLabelText('Calories (kcal)')).toHaveValue(2700)
     expect(screen.getByLabelText('Estimated')).toBeChecked()
@@ -695,14 +709,14 @@ describe('FoodsScreen new Food prefilled from a barcode', () => {
       const second = foods.addItem('Milk', [other])
       renderInAppBar(<Foods foods={foods} lookUpProduct={lookUp} />)
       fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
-      fireEvent.change(screen.getByLabelText('Item'), { target: { value: first } })
+      fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: first } })
       await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('Yotvata PRO'))
       return { first, second }
     }
 
     it('replaces what the first lookup filled with the second Item\'s product', async () => {
       const { second } = await pickFirst()
-      fireEvent.change(screen.getByLabelText('Item'), { target: { value: second } })
+      fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: second } })
       await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('Tnuva milk'))
       expect(screen.getByLabelText('Serving label (optional)')).toHaveValue('')
       expect(screen.getByLabelText('Calories (kcal)')).toHaveValue(60)
@@ -712,14 +726,14 @@ describe('FoodsScreen new Food prefilled from a barcode', () => {
     it('keeps what the Member changed after the first lookup', async () => {
       const { second } = await pickFirst()
       fill('Name', 'My shake')
-      fireEvent.change(screen.getByLabelText('Item'), { target: { value: second } })
+      fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: second } })
       await waitFor(() => expect(screen.getByLabelText('Calories (kcal)')).toHaveValue(60))
       expect(screen.getByLabelText('Name')).toHaveValue('My shake')
     })
 
     it('takes back what the lookup filled, and its note, when None is picked', async () => {
       await pickFirst()
-      fireEvent.change(screen.getByLabelText('Item'), { target: { value: '' } })
+      fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: '' } })
       await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue(''))
       expect(screen.getByLabelText('Calories (kcal)')).toHaveValue(null)
       expect(screen.getByLabelText('Estimated')).not.toBeChecked()
@@ -730,7 +744,7 @@ describe('FoodsScreen new Food prefilled from a barcode', () => {
   it('does not look anything up for an Item without a barcode', async () => {
     const lookUp = vi.fn(known)
     const { item } = await openNewForm(lookUp, [])
-    fireEvent.change(screen.getByLabelText('Item'), { target: { value: item } })
+    fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: item } })
     expect(lookUp).not.toHaveBeenCalled()
     expect(screen.queryByText(/Open Food Facts/)).toBeNull()
   })
@@ -739,7 +753,7 @@ describe('FoodsScreen new Food prefilled from a barcode', () => {
 describe('FoodsScreen new Food when the barcode lookup finds nothing', () => {
   async function pickItem(lookUpProduct: ProductLookup) {
     const { item } = await openNewForm(lookUpProduct)
-    fireEvent.change(screen.getByLabelText('Item'), { target: { value: item } })
+    fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: item } })
   }
 
   it('leaves the fields empty with a note when the barcode is not known', async () => {
@@ -766,7 +780,7 @@ describe('FoodsScreen editing a Food with an Item picked', () => {
     await foods.add(schnitzel)
     renderInAppBar(<Foods foods={foods} lookUpProduct={lookUp} />)
     fireEvent.click(await screen.findByRole('button', { name: /Canteen schnitzel/ }))
-    fireEvent.change(screen.getByLabelText('Item'), { target: { value: item } })
+    fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: item } })
     await act(async () => {})
     expect(lookUp).not.toHaveBeenCalled()
     expect(screen.getByLabelText('Name')).toHaveValue('Canteen schnitzel')
