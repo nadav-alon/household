@@ -373,7 +373,7 @@ export function RecipeView({ recipeId, recipe, items, foods = recipes.NO_FOODS, 
   const host = recipe.sourceUrl === undefined ? undefined : sourceHost(recipe.sourceUrl)
 
   return (
-    <TopAppBar title={recipe.title}>
+    <TopAppBar title={recipe.title} contentWidth>
       <article class="screen recipe-view" ref={articleRef}>
         {titleClamped && (
           <p class="recipe-title" aria-hidden="true">

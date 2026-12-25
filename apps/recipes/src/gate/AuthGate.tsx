@@ -91,7 +91,7 @@ export function AuthGate({ client, children }: AuthGateProps) {
 
     case 'signed-out':
       return (
-        <TopAppBar title="Sign in">
+        <TopAppBar title="Sign in" contentWidth>
           <main class="screen sign-in">
             <p>Recipes: what you can cook from what's at home.</p>
             <Button variant="filled" onClick={() => void auth.signIn()}>

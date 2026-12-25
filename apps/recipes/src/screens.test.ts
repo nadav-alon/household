@@ -432,3 +432,13 @@ describe('an Ingredient state action in the trailing cluster', () => {
     expect(rule('\\.trailing-cluster > button\\.ui-button')).toMatch(/min-height:\s*48px/)
   })
 })
+
+describe('top app bar on desktop', () => {
+  it('holds every screen bar\'s content to the centred column, so the actions sit over the content they act on', () => {
+    const bars = readdirSync('src', { recursive: true, encoding: 'utf8' })
+      .filter((file) => /\.tsx$/.test(file) && !/\.test\.tsx$/.test(file))
+      .flatMap((file) => [...readFileSync(join('src', file), 'utf8').matchAll(/<TopAppBar\b[^>]*>/g)].map((match) => `${file}: ${match[0]}`))
+    expect(bars.length).toBeGreaterThan(0)
+    expect(bars.filter((bar) => !/\bcontentWidth\b/.test(bar))).toEqual([])
+  })
+})

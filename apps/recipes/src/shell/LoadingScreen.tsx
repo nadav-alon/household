@@ -13,7 +13,7 @@ export function LoadingScreen({
   children?: ComponentChildren
 }) {
   return (
-    <TopAppBar title={title}>
+    <TopAppBar title={title} contentWidth>
       {children}
       <main class="screen screen--loading">
         <ProgressIndicator variant="circular" label={label} />

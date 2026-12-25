@@ -265,7 +265,7 @@ function RecipeLoading({ label, title = 'Recipe' }: { label: string; title?: str
 
 function LoadFailed({ onRetry }: { onRetry: () => void }) {
   return (
-    <TopAppBar title="Recipe">
+    <TopAppBar title="Recipe" contentWidth>
       <BackButton fallback={HOME_HREF} />
       <main class="screen">
         <AlertBanner message="The Recipe could not be loaded." action={{ label: 'Retry', onAction: onRetry }} />
@@ -276,7 +276,7 @@ function LoadFailed({ onRetry }: { onRetry: () => void }) {
 
 function RecipeNotFound() {
   return (
-    <TopAppBar title="Recipe not found">
+    <TopAppBar title="Recipe not found" contentWidth>
       <BackButton fallback={HOME_HREF} />
       <main class="screen">
         <AlertBanner message="This Recipe does not exist." />
