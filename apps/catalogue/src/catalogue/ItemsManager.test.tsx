@@ -2979,21 +2979,36 @@ describe('Tags in the Item dialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
   }
 
-  it('creates a Tag for a new name and attaches it', async () => {
-    const { publishTags } = renderWithTags([])
-    createTag.mockImplementation(() => {
-      publishTags([sweet])
-      return Promise.resolve(sweet.id)
-    })
+  it('creates a Tag for a new name only when the Item is saved, and attaches it', async () => {
+    renderWithTags([])
+    createTag.mockResolvedValue(sweet.id)
     openEdit()
 
     addTag('  sweet ')
 
     expect(await screen.findByRole('button', { name: 'Remove Tag sweet' })).toBeInTheDocument()
-    expect(createTag).toHaveBeenCalledWith(fakeDb, 'sweet')
+    expect(createTag).not.toHaveBeenCalled()
     expect(screen.getByLabelText('Tags')).toHaveValue('')
     save()
-    expect(updateItem).toHaveBeenCalledWith(fakeDb, bandages, expect.objectContaining({ tagIds: [sweet.id] }), expect.anything())
+    await waitFor(() =>
+      expect(updateItem).toHaveBeenCalledWith(fakeDb, bandages, expect.objectContaining({ tagIds: [sweet.id] }), expect.anything()),
+    )
+    expect(createTag).toHaveBeenCalledWith(fakeDb, 'sweet')
+  })
+
+  it('creates no Tag when the dialog is discarded', async () => {
+    renderWithTags([])
+    openEdit()
+    addTag('eco')
+    expect(await screen.findByRole('button', { name: 'Remove Tag eco' })).toBeInTheDocument()
+    await waitFor(() => expect(history.state).toHaveProperty('ui-dialog'))
+
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(createTag).not.toHaveBeenCalled()
+    history.replaceState(null, '')
   })
 
   it('attaches the existing Tag when the name differs only by case, creating none', async () => {
@@ -3109,6 +3124,7 @@ describe('Tags in the Item dialog', () => {
     openEdit()
 
     addTag('x')
+    save()
 
     expect(await screen.findByText('Tag name must not be blank')).toBeInTheDocument()
   })
