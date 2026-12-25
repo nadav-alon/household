@@ -42,7 +42,7 @@ export interface ItemDialogProps {
   tags: readonly TagRecord[]
   /** The live Aisles; an id on the Item that names none of them is a deleted Aisle and shows no chip. */
   aisles: readonly AisleRecord[]
-  /** Creates a Category and resolves with its id; a rejection is shown in the dialog's Category prompt. */
+  /** Creates a Category and resolves with its id; called only when the Item is saved, and a rejection is shown in the dialog. */
   onCreateCategory: (name: string, defaultShopId: catalogue.ShopId) => Promise<catalogue.CategoryId>
   /** Creates a Tag named `name` and resolves with its id; called only when the Item is saved, and a rejection is shown in the dialog. */
   onCreateTag: (name: string) => Promise<catalogue.TagId>
@@ -66,6 +66,8 @@ const ITEM_FORM_ID = 'item-form'
 const NO_SHOP_OVERRIDE = ''
 /** The Category picker's value for "+ New Category"; never a Category id. */
 const NEW_CATEGORY = '+new'
+/** The Category picker's value for the Category the Member defined in the prompt, which is created on save; never a Category id. */
+const PENDING_CATEGORY = '+pending'
 
 interface ItemFormValues {
   name: string
@@ -91,16 +93,17 @@ function firstErrorField(errors: ItemFormErrors): keyof ItemFormErrors | undefin
   return ERROR_FIELDS.find((field) => errors[field] !== undefined)
 }
 
-function parseItemFormValues(values: ItemFormValues): { input: ItemInput } | { errors: ItemFormErrors } {
+/** The validated fields; `categoryId` is undefined only when `hasPendingCategory`, the Category then being one still to create. */
+function parseItemFormValues(values: ItemFormValues, hasPendingCategory = false): { input: Omit<ItemInput, 'categoryId'> & { categoryId?: catalogue.CategoryId } } | { errors: ItemFormErrors } {
   const trimmedName = values.name.trim()
   const necessity = catalogue.necessitySchema.safeParse(values.necessity)
   const categoryId = catalogue.isCategoryId(values.categoryId) ? values.categoryId : undefined
   const errors: ItemFormErrors = {}
   if (trimmedName.length === 0) errors.name = 'An Item needs a name.'
-  if (categoryId === undefined) errors.categoryId = 'Choose a Category.'
+  if (categoryId === undefined && !hasPendingCategory) errors.categoryId = 'Choose a Category.'
   if (!necessity.success) errors.necessity = 'Choose a Necessity.'
   // Narrows `categoryId` and `necessity`; `errors` is non-empty whenever either is missing.
-  if (Object.keys(errors).length > 0 || categoryId === undefined || !necessity.success) return { errors }
+  if (Object.keys(errors).length > 0 || !necessity.success) return { errors }
   const trimmedBrandNote = values.brandNote.trim()
   return {
     input: {
@@ -211,8 +214,10 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
   const [aisleError, setAisleError] = useState<string | null>(null)
   const [removedBarcodes, setRemovedBarcodes] = useState<core.Barcode[]>([])
   const [saveError, setSaveError] = useState<string | null>(null)
-  /** Why the prompt's last submit failed, and the prompt field it belongs to; `create` is a rejection from `onCreateCategory`. */
-  const [categoryError, setCategoryError] = useState<{ field: keyof CategoryDraft | 'create'; message: string } | null>(null)
+  /** Why the prompt's last submit failed, and the prompt field it belongs to. */
+  const [categoryError, setCategoryError] = useState<{ field: keyof CategoryDraft; message: string } | null>(null)
+  /** The Category the Member defined in the prompt, created only when the Item is saved so discarding leaves none behind; it is the Item's Category until another is chosen. */
+  const [pendingCategory, setPendingCategory] = useState<{ name: string; shopId: catalogue.ShopId } | null>(null)
   /** The "+ New Category" prompt: `null` while it is closed. */
   const [categoryDraft, setCategoryDraft] = useState<CategoryDraft | null>(null)
 
@@ -223,7 +228,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
     // Decided on the errors as they are when the update runs: a `set` after an await would otherwise read a stale `errors`.
     setErrors((current) => {
       if (!(field in current)) return current
-      const result = parseItemFormValues({ ...values, [field]: value })
+      const result = parseItemFormValues({ ...values, [field]: value }, pendingCategory !== null)
       if ('errors' in result && field in result.errors) return current
       const { [field]: _cleared, ...rest } = current
       return rest
@@ -234,11 +239,13 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
 
   function handleCategoryChange(event: JSX.TargetedEvent<HTMLSelectElement>) {
     const { value } = event.currentTarget
+    if (value === PENDING_CATEGORY) return
     if (value === NEW_CATEGORY) {
-      setCategoryDraft((current) => current ?? { name: '', shopId: '' })
+      setCategoryDraft((current) => current ?? pendingCategory ?? { name: '', shopId: '' })
       // Picking "+ New Category" is the answer to "Choose a Category.", so the error goes while the prompt is open.
       setErrors(({ categoryId: _cleared, ...rest }) => rest)
     } else {
+      setPendingCategory(null)
       set('categoryId', value)
       closeCategoryPrompt()
     }
@@ -265,20 +272,18 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
   function handleCategoryPromptKeyDown(event: JSX.TargetedKeyboardEvent<HTMLDivElement>) {
     if (event.key !== 'Enter' || event.target instanceof HTMLButtonElement) return
     event.preventDefault()
-    void handleCreateCategory()
+    handleCreateCategory()
   }
 
-  async function handleCreateCategory() {
+  /** Holds the prompt's Category as the Item's, to be created on save. */
+  function handleCreateCategory() {
     if (categoryDraft === null) return
     const valid = validateCategoryDraft(categoryDraft, shops)
     if ('error' in valid) return setCategoryError({ field: valid.field, message: valid.error })
-    setCategoryError(null)
-    try {
-      set('categoryId', await onCreateCategory(valid.name, valid.shopId))
-      closeCategoryPrompt()
-    } catch (err) {
-      setCategoryError({ field: 'create', message: err instanceof Error ? err.message : 'Could not add Category' })
-    }
+    setPendingCategory(valid)
+    set('categoryId', '')
+    setErrors(({ categoryId: _cleared, ...rest }) => rest)
+    closeCategoryPrompt()
   }
 
   /** Attaches the Tag `id` and empties the Tags field. */
@@ -354,7 +359,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
 
   async function handleSubmit(event: JSX.TargetedEvent<HTMLFormElement>) {
     event.preventDefault()
-    const result = parseItemFormValues(values)
+    const result = parseItemFormValues(values, pendingCategory !== null)
     if ('errors' in result) {
       setErrors(result.errors)
       focusField(firstErrorField(result.errors))
@@ -366,10 +371,12 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
       // Aisle text typed but never confirmed is resolved now, so Save keeps what the field shows.
       const wantedAisle = typedAisle === '' ? pendingAisleName : typedAisle
       const savedAisleId = wantedAisle === null ? aisleId : await resolveAisle(wantedAisle)
+      const categoryId = pendingCategory === null ? result.input.categoryId : await onCreateCategory(pendingCategory.name, pendingCategory.shopId)
+      if (categoryId === undefined) return
       const createdTagIds: catalogue.TagId[] = []
       for (const name of pendingTagNames) createdTagIds.push(findTagByName(tags, name)?.id ?? (await onCreateTag(name)))
       const savedTagIds = [...tagIds, ...createdTagIds.filter((id) => !tagIds.includes(id))]
-      const withTags = { ...result.input, tagIds: savedTagIds, ...(savedAisleId !== (item?.aisleId ?? null) ? { aisleId: savedAisleId } : {}) }
+      const withTags = { ...result.input, categoryId, tagIds: savedTagIds, ...(savedAisleId !== (item?.aisleId ?? null) ? { aisleId: savedAisleId } : {}) }
       const input = removedBarcodes.length > 0 ? { ...withTags, removedBarcodes } : withTags
       await onSave(item ? input : { ...input, state: values.state })
       onClose()
@@ -393,6 +400,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
     pendingAisleName !== null ||
     aisleText !== null ||
     removedBarcodes.length > 0 ||
+    pendingCategory !== null ||
     categoryDraft !== null
   useLayoutEffect(() => {
     onUnsavedEditsChange(hasUnsavedEdits)
@@ -419,18 +427,18 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
           value={values.brandNote}
           onInput={(event) => set('brandNote', event.currentTarget.value)}
         />
-        <Select name="categoryId" label="Category" error={errors.categoryId} value={categoryDraft === null ? values.categoryId : NEW_CATEGORY} onChange={handleCategoryChange}>
+        <Select name="categoryId" label="Category" error={errors.categoryId} value={categoryDraft !== null ? NEW_CATEGORY : pendingCategory !== null ? PENDING_CATEGORY : values.categoryId} onChange={handleCategoryChange}>
           <option value="">Choose a Category</option>
           {categories.map((category) => (
             <option key={category.id} value={category.id}>
               {category.name}
             </option>
           ))}
+          {pendingCategory !== null && <option value={PENDING_CATEGORY}>{pendingCategory.name}</option>}
           <option value={NEW_CATEGORY}>+ New Category</option>
         </Select>
         {categoryDraft !== null && (
           <div class="item-form__group" onKeyDown={handleCategoryPromptKeyDown}>
-            {categoryError?.field === 'create' && <p role="alert">{categoryError.message}</p>}
             <TextField
               label="New Category name"
               error={categoryError?.field === 'name' ? categoryError.message : undefined}

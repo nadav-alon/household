@@ -1461,31 +1461,47 @@ describe('adding a Category from the Item dialog', () => {
     expect(screen.getByLabelText('Default Shop')).toBeInTheDocument()
   })
 
-  it('creates the Category and selects it, keeping what was typed in the dialog', async () => {
-    const created: CategoryRecord = {
-      ...cleaning,
-      id: catalogue.categoryId('first-aid'),
-      name: 'First aid',
-      defaultShopId: pharmacy.id,
-    }
-    const { publishCategories } = renderWith([], [medicine], [pharmacy, grocery])
-    createCategory.mockImplementation(() => {
-      publishCategories([medicine, created])
-      return Promise.resolve(created.id)
-    })
+  it('holds the new Category as the selection and creates it only when the Item is saved', async () => {
+    const created: CategoryRecord = { ...cleaning, id: catalogue.categoryId('first-aid'), name: 'First aid', defaultShopId: pharmacy.id }
+    renderWith([], [medicine], [pharmacy, grocery])
+    createCategory.mockResolvedValue(created.id)
     openDialog()
     fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Plasters' } })
-
+    choose(screen.getByLabelText('Necessity'), 'essential')
     chooseNewCategory()
     fireEvent.input(screen.getByLabelText('New Category name'), { target: { value: 'First aid' } })
     choose(screen.getByLabelText('Default Shop'), pharmacy.id)
     fireEvent.click(screen.getByRole('button', { name: 'Create Category' }))
 
-    await waitFor(() => expect(dialogField('Category')).toHaveValue(created.id))
-    expect(createCategory).toHaveBeenCalledWith(fakeDb, 'First aid', pharmacy.id)
+    expect(createCategory).not.toHaveBeenCalled()
+    expect(dialogField('Category')).toHaveDisplayValue('First aid')
     expect(screen.getByLabelText('Name')).toHaveValue('Plasters')
     expect(screen.queryByLabelText('New Category name')).not.toBeInTheDocument()
     expect(screen.getByRole('dialog', { name: 'Add Item' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+    await waitFor(() => expect(createItem).toHaveBeenCalledWith(fakeDb, expect.objectContaining({ name: 'Plasters', categoryId: created.id })))
+    expect(createCategory).toHaveBeenCalledWith(fakeDb, 'First aid', pharmacy.id)
+  })
+
+  it('creates no Category when the dialog is discarded', async () => {
+    renderWith([], [medicine], [pharmacy])
+    openDialog()
+    fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Plasters' } })
+    choose(screen.getByLabelText('Necessity'), 'essential')
+    chooseNewCategory()
+    fireEvent.input(screen.getByLabelText('New Category name'), { target: { value: 'First aid' } })
+    choose(screen.getByLabelText('Default Shop'), pharmacy.id)
+    fireEvent.click(screen.getByRole('button', { name: 'Create Category' }))
+    await waitFor(() => expect(history.state).toHaveProperty('ui-dialog'))
+
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(createCategory).not.toHaveBeenCalled()
+    history.replaceState(null, '')
   })
 
   it('lays the new Category actions out side by side like the dialog action row, Cancel before Create', () => {
@@ -1536,13 +1552,8 @@ describe('adding a Category from the Item dialog', () => {
     expect(screen.getByLabelText('New Category name')).toHaveValue('First aid')
   })
 
-  it('creates the Category on Enter in the name field instead of submitting the Item', async () => {
-    const created: CategoryRecord = { ...cleaning, id: catalogue.categoryId('first-aid'), name: 'First aid' }
-    const { publishCategories } = renderWith([], [medicine], [pharmacy])
-    createCategory.mockImplementation(() => {
-      publishCategories([medicine, created])
-      return Promise.resolve(created.id)
-    })
+  it('holds the Category on Enter in the name field instead of submitting the Item', () => {
+    renderWith([], [medicine], [pharmacy])
     openDialog()
     chooseNewCategory()
     fireEvent.input(screen.getByLabelText('New Category name'), { target: { value: 'First aid' } })
@@ -1551,47 +1562,26 @@ describe('adding a Category from the Item dialog', () => {
     const notPrevented = fireEvent.keyDown(screen.getByLabelText('New Category name'), { key: 'Enter' })
 
     expect(notPrevented).toBe(false)
-    await waitFor(() => expect(dialogField('Category')).toHaveValue(created.id))
-    expect(createCategory).toHaveBeenCalledWith(fakeDb, 'First aid', pharmacy.id)
+    expect(dialogField('Category')).toHaveDisplayValue('First aid')
     expect(createItem).not.toHaveBeenCalled()
+    expect(createCategory).not.toHaveBeenCalled()
     expect(screen.getByRole('dialog', { name: 'Add Item' })).toBeInTheDocument()
   })
 
-  it('clears the Category error when the new Category is created after Add was pressed meanwhile', async () => {
-    const created: CategoryRecord = { ...cleaning, id: catalogue.categoryId('first-aid'), name: 'First aid' }
-    const { publishCategories } = renderWith([], [medicine], [pharmacy])
-    let resolveCreate: (id: typeof created.id) => void = () => {}
-    createCategory.mockReturnValue(new Promise<typeof created.id>((resolve) => (resolveCreate = resolve)))
+  it('clears the Category error once the new Category is held after Add was pressed', () => {
+    renderWith([], [medicine], [pharmacy])
     openDialog()
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    expect(dialogField('Category')).toHaveAccessibleDescription('Choose a Category.')
     chooseNewCategory()
     fireEvent.input(screen.getByLabelText('New Category name'), { target: { value: 'First aid' } })
     choose(screen.getByLabelText('Default Shop'), pharmacy.id)
+
     fireEvent.click(screen.getByRole('button', { name: 'Create Category' }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
-    expect(dialogField('Category')).toHaveAccessibleDescription('Choose a Category.')
-    act(() => publishCategories([medicine, created]))
-    resolveCreate(created.id)
-
-    await waitFor(() => expect(dialogField('Category')).toHaveValue(created.id))
     expect(dialogField('Category')).toBeValid()
   })
 
-  it('ends on the new Category when the snapshot listing it arrives after createCategory resolves', async () => {
-    const created: CategoryRecord = { ...cleaning, id: catalogue.categoryId('first-aid'), name: 'First aid' }
-    const { publishCategories } = renderWith([], [medicine], [pharmacy])
-    createCategory.mockResolvedValue(created.id)
-    openDialog()
-    chooseNewCategory()
-    fireEvent.input(screen.getByLabelText('New Category name'), { target: { value: 'First aid' } })
-    choose(screen.getByLabelText('Default Shop'), pharmacy.id)
-    fireEvent.click(screen.getByRole('button', { name: 'Create Category' }))
-    await waitFor(() => expect(screen.queryByLabelText('New Category name')).not.toBeInTheDocument())
-
-    act(() => publishCategories([medicine, created]))
-
-    expect(dialogField('Category')).toHaveValue(created.id)
-  })
 
   it('refuses a blank name on the name field, without calling createCategory', () => {
     renderWith([], [medicine], [pharmacy])
@@ -1667,37 +1657,24 @@ describe('adding a Category from the Item dialog', () => {
     expect(screen.getByLabelText('New Category name')).toHaveAccessibleDescription('A Category needs a name.')
   })
 
-  it('keeps a createCategory rejection while the fields are edited', async () => {
-    renderWith([], [medicine], [pharmacy, grocery])
-    createCategory.mockRejectedValue(new Error('Offline'))
-    openDialog()
-    chooseNewCategory()
-    fireEvent.input(screen.getByLabelText('New Category name'), { target: { value: 'First aid' } })
-    choose(screen.getByLabelText('Default Shop'), pharmacy.id)
-    fireEvent.click(screen.getByRole('button', { name: 'Create Category' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Offline')
 
-    fireEvent.input(screen.getByLabelText('New Category name'), { target: { value: 'Medicine' } })
-    choose(screen.getByLabelText('Default Shop'), grocery.id)
-
-    expect(screen.getByRole('alert')).toHaveTextContent('Offline')
-  })
-
-  it('shows a createCategory rejection and keeps the prompt and the Item fields', async () => {
+  it('shows a createCategory rejection on save and keeps the dialog and the Item fields', async () => {
     renderWith([], [medicine], [pharmacy])
     createCategory.mockRejectedValue(new Error('Offline'))
     openDialog()
     fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Plasters' } })
+    choose(screen.getByLabelText('Necessity'), 'essential')
     chooseNewCategory()
     fireEvent.input(screen.getByLabelText('New Category name'), { target: { value: 'First aid' } })
     choose(screen.getByLabelText('Default Shop'), pharmacy.id)
-
     fireEvent.click(screen.getByRole('button', { name: 'Create Category' }))
 
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+
     expect(await screen.findByRole('alert')).toHaveTextContent('Offline')
-    expect(screen.getByLabelText('New Category name')).toHaveValue('First aid')
-    expect(screen.getByLabelText('Default Shop')).toHaveValue(pharmacy.id)
+    expect(createItem).not.toHaveBeenCalled()
     expect(screen.getByLabelText('Name')).toHaveValue('Plasters')
+    expect(dialogField('Category')).toHaveDisplayValue('First aid')
   })
 
   it('says a Shop is needed first when there are no Shops', () => {
