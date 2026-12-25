@@ -395,7 +395,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
     <form id={ITEM_FORM_ID} ref={formRef} class="item-form" onSubmit={handleSubmit}>
       <div class="item-form__body">
         {saveError !== null && <p role="alert">{saveError}</p>}
-        <TextField autoFocus={item === undefined} name="name" label="Name" error={errors.name} value={values.name} onInput={(event) => set('name', event.currentTarget.value)} />
+        <TextField autoFocus={item === undefined || restoring} name="name" label="Name" error={errors.name} value={values.name} onInput={(event) => set('name', event.currentTarget.value)} />
         <TextField
           label="Brand note"
           value={values.brandNote}
