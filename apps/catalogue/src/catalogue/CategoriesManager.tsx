@@ -253,7 +253,7 @@ export function CategoriesManager({ db }: CategoriesManagerProps) {
               <Button variant="text" onClick={close}>
                 Cancel
               </Button>
-              <Button type="submit">Add</Button>
+              <Button variant="text" type="submit">Add</Button>
             </DialogActions>
           </form>
         )}
@@ -284,7 +284,7 @@ export function CategoriesManager({ db }: CategoriesManagerProps) {
               <Button variant="text" onClick={close}>
                 Cancel
               </Button>
-              <Button type="submit">Save</Button>
+              <Button variant="text" type="submit">Save</Button>
             </DialogActions>
           </form>
         )}

@@ -60,6 +60,17 @@ function renderWith(aisles: AisleRecord[]) {
 }
 
 describe('AislesManager', () => {
+  it('confirms Add Aisle and Edit Aisle with text buttons, as Shops does', () => {
+    renderWith([sweet])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Aisle' }))
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add' })).toHaveClass('ui-button--text')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sweet' }))
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' })).toHaveClass('ui-button--text')
+  })
+
   it('offers Add Aisle as an extended button with its label showing, as Shops does', () => {
     renderWith([sweet])
 

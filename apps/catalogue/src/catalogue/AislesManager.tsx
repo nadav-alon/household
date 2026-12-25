@@ -62,7 +62,7 @@ function AddAisleDialog({ db, aisles, onClose }: AddAisleDialogProps) {
             <Button variant="text" onClick={close}>
               Cancel
             </Button>
-            <Button type="submit">Add</Button>
+            <Button variant="text" type="submit">Add</Button>
           </DialogActions>
         </form>
       )}
@@ -161,7 +161,7 @@ export function AislesManager({ db }: AislesManagerProps) {
               <Button variant="text" onClick={close}>
                 Cancel
               </Button>
-              <Button type="submit">Save</Button>
+              <Button variant="text" type="submit">Save</Button>
             </DialogActions>
           </form>
         )}

@@ -87,6 +87,17 @@ function renderWith(categories: CategoryRecord[], shops: ShopRecord[]) {
 }
 
 describe('CategoriesManager', () => {
+  it('confirms Add Category and Edit Category with text buttons, as Shops does', () => {
+    renderWith([medicine], [pharmacy, grocery])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Category' }))
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add' })).toHaveClass('ui-button--text')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    openEditor('Medicine')
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' })).toHaveClass('ui-button--text')
+  })
+
   it('offers Add Category as an extended button with its label showing, as Shops does', () => {
     renderWith([medicine], [pharmacy, grocery])
 

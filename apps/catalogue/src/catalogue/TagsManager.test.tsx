@@ -63,6 +63,17 @@ function renderWith(tags: TagRecord[]) {
 }
 
 describe('TagsManager', () => {
+  it('confirms Add Tag and Edit Tag with text buttons, as Shops does', () => {
+    renderWith([sweet])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Tag' }))
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add' })).toHaveClass('ui-button--text')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sweet' }))
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' })).toHaveClass('ui-button--text')
+  })
+
   it('offers Add Tag as an extended button with its label showing, as Shops does', () => {
     renderWith([sweet])
 
