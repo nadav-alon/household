@@ -7,7 +7,7 @@ import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 import { ItemsManagerOnLiveCatalogue, watchers } from '../testing/itemsOnLiveCatalogue.tsx'
 import { ItemsManager } from './ItemsManager.tsx'
 import { LiveCatalogueProvider } from './liveCatalogue.tsx'
-import type { ItemRecord } from './items.ts'
+import { ITEM_NAME_TAKEN_MESSAGE, type ItemRecord } from './items.ts'
 import type { CategoryRecord } from './categories.ts'
 import type { ShopRecord } from './shops.ts'
 import type { AisleRecord } from './aisles.ts'
@@ -665,6 +665,31 @@ describe('adding an Item', () => {
 
     expect(screen.getByLabelText('Necessity')).toBeValid()
     expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('An Item needs a name.')
+  })
+
+  it('refuses a name another Item in the chosen Category has, in any case or spacing, without calling createItem', () => {
+    renderWith([bandages], [medicine, cleaning], [pharmacy, grocery])
+    openDialog()
+
+    fireEvent.input(screen.getByLabelText('Name'), { target: { value: ' bANDAGES ' } })
+    choose(dialogField('Category'), medicine.id)
+    choose(screen.getByLabelText('Necessity'), 'essential')
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+    expect(screen.getByLabelText('Name')).toHaveAccessibleDescription(ITEM_NAME_TAKEN_MESSAGE)
+    expect(createItem).not.toHaveBeenCalled()
+  })
+
+  it('accepts a name an Item in another Category has', () => {
+    renderWith([bandages], [medicine, cleaning], [pharmacy, grocery])
+    openDialog()
+
+    fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Bandages' } })
+    choose(dialogField('Category'), cleaning.id)
+    choose(screen.getByLabelText('Necessity'), 'essential')
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+    expect(createItem).toHaveBeenCalled()
   })
 
   it('refuses to add an Item without choosing a Necessity', () => {

@@ -259,6 +259,7 @@ export function ShoppingList({ db }: ShoppingListProps) {
       <ItemDialog
         open={newItemBarcode !== undefined}
         barcode={newItemBarcode?.value}
+        items={items ?? []}
         categories={categories}
         shops={shops}
         tags={tags}
@@ -275,6 +276,7 @@ export function ShoppingList({ db }: ShoppingListProps) {
         open={itemToRestore !== undefined}
         item={itemToRestore}
         restoring
+        items={items ?? []}
         categories={categories}
         shops={shops}
         tags={tags}

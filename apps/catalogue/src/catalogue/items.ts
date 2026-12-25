@@ -70,6 +70,15 @@ export function carriesAnyTag(item: ItemRecord, tagIds: readonly catalogue.TagId
   return item.tagIds.some((id) => tagIds.includes(id))
 }
 
+/** The refusal shown under the name field when another live Item in the Category already has the name. */
+export const ITEM_NAME_TAKEN_MESSAGE = 'An Item with this name already exists in this Category.'
+
+/** The live Item among `items` in Category `categoryId` named `name`, ignoring case and surrounding spaces; undefined when none is. */
+export function findItemByName(items: readonly ItemRecord[], categoryId: catalogue.CategoryId, name: string): ItemRecord | undefined {
+  const key = name.trim().toLowerCase()
+  return items.find((item) => item.categoryId === categoryId && item.name.trim().toLowerCase() === key)
+}
+
 export interface ItemInput {
   name: string
   brandNote?: string
