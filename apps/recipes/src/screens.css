@@ -415,9 +415,7 @@ main.screen.sign-in {
   list-style: none;
 }
 
-.cook-step {
-  padding: var(--md-sys-spacing-2);
-  border-radius: var(--md-sys-shape-corner-medium);
+.cook-steps .ui-list-row__headline {
   white-space: pre-line;
 }
 
