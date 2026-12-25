@@ -559,7 +559,7 @@ function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerP
         />
         {noMatch && (
           <p>
-            No Items match "{query.trim()}".{' '}
+            No Items match “{query.trim()}”.{' '}
             {handOff?.kind === 'save-first' && SAVE_FIRST_NOTE}
             {handOff?.kind === 'link' && <CatalogueHandOff href={handOff.href}>Add {name} to the Catalogue</CatalogueHandOff>}
           </p>

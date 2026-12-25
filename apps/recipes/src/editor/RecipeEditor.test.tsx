@@ -1158,7 +1158,7 @@ describe('RecipeEditor item picker with no match', () => {
     openPicker('Ingredient 1')
     fireEvent.input(search(), { target: { value: 'zzz' } })
     const message = screen.getByText(/No Items match/)
-    expect(message).toHaveTextContent('No Items match "zzz".')
+    expect(message).toHaveTextContent('No Items match “zzz”.')
     const caption = screen.getByText('All Items:')
     expect(listedItems()).toEqual(['Milk', 'Oat milk', 'Flour', 'Beef'])
     const list = within(screen.getByRole('dialog')).getByText('Flour').closest('ul')!
@@ -1211,7 +1211,7 @@ describe('RecipeEditor item picker with no match', () => {
     openPicker('Ingredient 1')
     fireEvent.input(search(), { target: { value: 'zzz' } })
     expect(screen.getByText(/No Items match/)).toBeInTheDocument()
-    expect(screen.getByText(/No Items match/)).toHaveTextContent(`No Items match "zzz". ${SAVE_FIRST}`)
+    expect(screen.getByText(/No Items match/)).toHaveTextContent(`No Items match “zzz”. ${SAVE_FIRST}`)
     expect(screen.queryByRole('link', { name: /Catalogue$/ })).toBeNull()
   })
 
@@ -1224,7 +1224,7 @@ describe('RecipeEditor item picker with no match', () => {
     expect(screen.queryByRole('link', { name: 'Add Ingredient 1 to Catalogue' })).toBeNull()
     openPicker('Ingredient 1')
     fireEvent.input(search(), { target: { value: 'zzz' } })
-    expect(screen.getByText(/No Items match/)).toHaveTextContent(`No Items match "zzz". ${SAVE_FIRST}`)
+    expect(screen.getByText(/No Items match/)).toHaveTextContent(`No Items match “zzz”. ${SAVE_FIRST}`)
     expect(screen.getAllByText(SAVE_FIRST)).toHaveLength(1)
     expect(screen.queryByRole('link', { name: /Catalogue$/ })).toBeNull()
   })
