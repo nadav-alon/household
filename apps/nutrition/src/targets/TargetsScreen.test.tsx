@@ -50,25 +50,25 @@ describe('TargetsScreen', () => {
     expect(screen.getByLabelText('Fat (g)')).toHaveValue(null)
   })
 
-  it('prefills the hydration Target in ml, and leaves it empty when unset', async () => {
+  it('prefills the hydration Target in litres, and leaves it empty when unset', async () => {
     const port = fakeTargetsPort()
     await port.write({ hydrationMl: nutrition.milliliters(2500) })
     const { unmount } = renderScreen({ port })
-    expect(await screen.findByLabelText('Hydration (ml)')).toHaveValue(2500)
+    expect(await screen.findByLabelText('Hydration (L)')).toHaveValue(2.5)
     unmount()
     renderScreen()
-    expect(await screen.findByLabelText('Hydration (ml)')).toHaveValue(null)
+    expect(await screen.findByLabelText('Hydration (L)')).toHaveValue(null)
   })
 
   it('saves the hydration Target with the other Targets, and clears it when emptied', async () => {
     const port = fakeTargetsPort()
     renderScreen({ port })
-    await screen.findByLabelText('Hydration (ml)')
+    await screen.findByLabelText('Hydration (L)')
     type('Protein (g)', '150')
-    type('Hydration (ml)', '2500')
+    type('Hydration (L)', '2.5')
     save()
     await waitFor(() => expect(stored(port)).toEqual({ proteinG: 150, hydrationMl: 2500 }))
-    type('Hydration (ml)', '')
+    type('Hydration (L)', '')
     save()
     await waitFor(() => expect(stored(port)).toEqual({ proteinG: 150 }))
   })
@@ -89,17 +89,17 @@ describe('TargetsScreen', () => {
     const port = fakeTargetsPort()
     const write = vi.spyOn(port, 'write')
     renderScreen({ port })
-    await screen.findByLabelText('Hydration (ml)')
-    type('Hydration (ml)', '0')
+    await screen.findByLabelText('Hydration (L)')
+    type('Hydration (L)', '0')
     save()
-    expect(screen.getByLabelText('Hydration (ml)')).toBeInvalid()
+    expect(screen.getByLabelText('Hydration (L)')).toBeInvalid()
     expect(write).not.toHaveBeenCalled()
   })
 
   it('says once that every Target is optional, without repeating it on each label', async () => {
     renderScreen()
     expect(await screen.findByText('Every Target is optional: leave one empty for no Target.')).toBeInTheDocument()
-    for (const label of ['Calories (kcal)', 'Protein (g)', 'Carbs (g)', 'Fat (g)', 'Hydration (ml)']) {
+    for (const label of ['Calories (kcal)', 'Protein (g)', 'Carbs (g)', 'Fat (g)', 'Hydration (L)']) {
       expect(screen.getByLabelText(label)).toBeInTheDocument()
     }
     expect(screen.getByLabelText('Glass (ml)')).toBeInTheDocument()
@@ -114,7 +114,7 @@ describe('TargetsScreen', () => {
       expect(within(section).getByLabelText('Glass (ml)')).toBeInTheDocument()
       expect(within(section).getByLabelText('Bottle (ml)')).toBeInTheDocument()
       expect(within(section).getByText(/Glass and Bottle buttons on the Day/)).toBeInTheDocument()
-      expect(within(section).queryByLabelText('Hydration (ml)')).not.toBeInTheDocument()
+      expect(within(section).queryByLabelText('Hydration (L)')).not.toBeInTheDocument()
       expect(section.closest('form')).not.toBeNull()
     })
 
