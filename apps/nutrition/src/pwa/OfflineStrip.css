@@ -13,7 +13,7 @@
   border-radius: var(--md-sys-shape-corner-medium);
 }
 
-/* Body-medium, matching the kit's alert banner, which can sit right beside it. */
+/* Body-medium, matching the kit's alert banner. */
 .offline-strip p {
   flex: 1;
   margin: 0;
