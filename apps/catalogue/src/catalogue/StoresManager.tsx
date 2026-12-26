@@ -228,7 +228,11 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
         data-aisle-index={index}
         draggable
         aria-label={unplaced ? `${aisle.name}, not yet placed` : aisle.name}
-        onDragStart={() => setDragFrom(index)}
+        onDragStart={(event) => {
+          // A pen or a long press can start a native drag from the handle, which would cancel the pointer drag under way.
+          if (pointerDrag.current) event.preventDefault()
+          else setDragFrom(index)
+        }}
         onDragEnd={() => {
           setDragFrom(null)
           setDropTarget(null)
