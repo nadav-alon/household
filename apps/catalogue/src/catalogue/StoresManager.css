@@ -12,6 +12,7 @@
 
 /* The handle drags with pointer events, so a touch on it must not scroll the dialog. */
 .aisle-order-row__handle {
+  display: flex;
   touch-action: none;
 }
 

@@ -888,7 +888,7 @@ describe('ShopsManager aisle order', () => {
   it('drags a row by its handle with a touch pointer and saves the whole order on release', () => {
     const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id, produce.id] }, [bakery, dairy, produce])
     const rows = dialog.getAllByRole('listitem')
-    const handle = rows[2]!.children[0] as SVGElement
+    const handle = rows[2]!.children[0] as HTMLElement
     document.elementFromPoint = vi.fn(() => rows[0]!)
 
     fireEvent.pointerDown(handle, { pointerType: 'touch', pointerId: 1 })
@@ -904,7 +904,7 @@ describe('ShopsManager aisle order', () => {
   it('does not move a row when a touch drag is cancelled', () => {
     const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id] }, [bakery, dairy])
     const rows = dialog.getAllByRole('listitem')
-    const handle = rows[1]!.children[0] as SVGElement
+    const handle = rows[1]!.children[0] as HTMLElement
 
     fireEvent.pointerDown(handle, { pointerType: 'touch', pointerId: 1 })
     fireEvent.pointerCancel(handle, { pointerType: 'touch', pointerId: 1 })
@@ -916,7 +916,7 @@ describe('ShopsManager aisle order', () => {
   it('saves a mouse drag from the handle when the native drag cancels the pointer', () => {
     const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id] }, [bakery, dairy])
     const rows = dialog.getAllByRole('listitem')
-    const handle = rows[1]!.children[0] as SVGElement
+    const handle = rows[1]!.children[0] as HTMLElement
 
     fireEvent.pointerDown(handle, { pointerType: 'mouse', pointerId: 1 })
     fireEvent.dragStart(rows[1]!)
@@ -929,7 +929,7 @@ describe('ShopsManager aisle order', () => {
   it('refuses a native drag that starts during a pointer drag', () => {
     const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id] }, [bakery, dairy])
     const rows = dialog.getAllByRole('listitem')
-    const handle = rows[1]!.children[0] as SVGElement
+    const handle = rows[1]!.children[0] as HTMLElement
 
     fireEvent.pointerDown(handle, { pointerType: 'pen', pointerId: 1 })
 
@@ -940,7 +940,7 @@ describe('ShopsManager aisle order', () => {
   it('ignores a second pointer while one is dragging', () => {
     const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id, produce.id] }, [bakery, dairy, produce])
     const rows = dialog.getAllByRole('listitem')
-    const [first, second] = [rows[2]!.children[0] as SVGElement, rows[1]!.children[0] as SVGElement]
+    const [first, second] = [rows[2]!.children[0] as HTMLElement, rows[1]!.children[0] as HTMLElement]
     document.elementFromPoint = vi.fn(() => rows[0]!)
 
     fireEvent.pointerDown(first, { pointerType: 'touch', pointerId: 1 })
@@ -965,7 +965,7 @@ describe('ShopsManager aisle order', () => {
     renderWithShops([grocery], { stores: [{ ...osherAd, aisleOrder: [dairy.id, bakery.id, produce.id] }] })
     fireEvent.click(screen.getByRole('button', { name: `Order aisles of ${osherAd.name}` }))
     const dialog = within(screen.getByRole('dialog'))
-    const handleOf = (name: string) => dialog.getByRole('listitem', { name }).children[0] as SVGElement
+    const handleOf = (name: string) => dialog.getByRole('listitem', { name }).children[0] as HTMLElement
 
     fireEvent.pointerDown(handleOf('Bakery'), { pointerType: 'touch', pointerId: 1 })
     act(() => pushAisles([dairy, produce]))
@@ -985,8 +985,10 @@ describe('ShopsManager aisle order', () => {
 
     for (const row of dialog.getAllByRole('listitem')) {
       const [handle, name, moves] = Array.from(row.children)
-      expect(handle?.tagName.toLowerCase()).toBe('svg')
-      expect(handle).toHaveAttribute('aria-hidden', 'true')
+      expect(handle).toHaveClass('aisle-order-row__handle')
+      expect(handle?.children).toHaveLength(1)
+      expect(handle?.firstElementChild?.tagName.toLowerCase()).toBe('svg')
+      expect(handle?.firstElementChild).toHaveAttribute('aria-hidden', 'true')
       expect(name).toHaveTextContent(/^(Dairy|Bakery)$/)
       expect(moves).toHaveClass('aisle-order-row__moves')
       expect(within(moves as HTMLElement).getAllByRole('button')).toHaveLength(2)

@@ -200,25 +200,25 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
   /** Touch has no HTML5 drag from a handle, so the handle drags with pointer events; it captures the pointer and drops on the row or divider it is released over. */
   function dragHandleProps(id: catalogue.AisleId, index: number) {
     return {
-      onPointerDown: (event: JSX.TargetedPointerEvent<SVGSVGElement>) => {
+      onPointerDown: (event: JSX.TargetedPointerEvent<HTMLSpanElement>) => {
         if (event.pointerType === 'mouse' || pointerDrag.current !== null) return
         event.currentTarget.setPointerCapture?.(event.pointerId)
         pointerDrag.current = { pointerId: event.pointerId, handle: event.currentTarget }
         setDraggedId(id)
       },
-      onPointerMove: (event: JSX.TargetedPointerEvent<SVGSVGElement>) => {
+      onPointerMove: (event: JSX.TargetedPointerEvent<HTMLSpanElement>) => {
         if (pointerDrag.current?.pointerId !== event.pointerId) return
         const target = dropTargetAt(event.clientX, event.clientY)
         setDropTarget(typeof target === 'number' ? target : null)
       },
-      onPointerUp: (event: JSX.TargetedPointerEvent<SVGSVGElement>) => {
+      onPointerUp: (event: JSX.TargetedPointerEvent<HTMLSpanElement>) => {
         if (pointerDrag.current?.pointerId !== event.pointerId) return
         const target = dropTargetAt(event.clientX, event.clientY)
         if (target !== null) save(orderForDrop(index, target))
         endDrag()
       },
       /** A mouse drag from the handle cancels its pointer when the native drag starts, which must leave that drag running. */
-      onPointerCancel: (event: JSX.TargetedPointerEvent<SVGSVGElement>) => {
+      onPointerCancel: (event: JSX.TargetedPointerEvent<HTMLSpanElement>) => {
         if (pointerDrag.current?.pointerId === event.pointerId) endDrag()
       },
     }
@@ -250,7 +250,9 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
         onDragLeave={() => setDropTarget((current) => (current === index ? null : current))}
         {...dropHandlers(index)}
       >
-        <DragIndicatorIcon class="aisle-order-row__handle" width="1.5rem" height="1.5rem" aria-hidden="true" {...dragHandleProps(aisle.id, index)} />
+        <span class="aisle-order-row__handle" {...dragHandleProps(aisle.id, index)}>
+          <Icon symbol={DragIndicatorIcon} size="1.5rem" />
+        </span>
         <span class="aisle-order-row__name">{aisle.name}</span>
         <div class="aisle-order-row__moves">
           <IconButton symbol={ArrowUpwardIcon} label={`Move ${aisle.name} up`} disabled={index === 0 && !unplaced} onClick={() => move(aisle.id, 'up', orderAfterMovingUp(index))} />
