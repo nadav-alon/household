@@ -11,6 +11,7 @@ import { Select } from 'household-ui/ui/Select.tsx'
 import { createTag } from './tags.ts'
 import type { ShopRecord } from './shops.ts'
 import { AlertBanner } from './AlertBanner.tsx'
+import { alertLevel } from './alerts.ts'
 import { ItemDialog } from './ItemDialog.tsx'
 import { RestoreDeletedItemOffer } from '../scan/RestoreDeletedItemOffer.tsx'
 import { UnknownBarcodeChooser } from '../scan/UnknownBarcodeChooser.tsx'
@@ -310,11 +311,12 @@ interface ShoppingListRowProps {
 }
 
 function ShoppingListRow({ item, neededBy, onTick }: ShoppingListRowProps) {
+  const supportingTone = alertLevel(item.necessity, item.state) === 'now' ? ('urgent' as const) : undefined
   const flag =
     item.state === 'out'
-      ? { supporting: 'Out', supportingIcon: STATE_ICONS.out, supportingTone: 'urgent' as const }
+      ? { supporting: 'Out', supportingIcon: STATE_ICONS.out, supportingTone }
       : item.state === 'running low'
-        ? { supporting: 'Running low', supportingIcon: STATE_ICONS['running low'] }
+        ? { supporting: 'Running low', supportingIcon: STATE_ICONS['running low'], supportingTone }
         : {}
   return (
     <ListRow

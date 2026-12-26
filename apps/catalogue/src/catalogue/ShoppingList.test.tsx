@@ -327,20 +327,27 @@ describe('ShoppingList', () => {
     expect(row).not.toHaveTextContent('optional')
   })
 
-  it('flags an out Item as Out, in the urgent colour, so the banner\'s urgent Item is marked', () => {
+  it.each([
+    { necessity: 'essential', state: 'out', flag: 'Out', urgent: true },
+    { necessity: 'important', state: 'out', flag: 'Out', urgent: true },
+    { necessity: 'essential', state: 'running low', flag: 'Running low', urgent: true },
+    { necessity: 'important', state: 'running low', flag: 'Running low', urgent: false },
+    { necessity: 'optional', state: 'out', flag: 'Out', urgent: false },
+    { necessity: 'optional', state: 'running low', flag: 'Running low', urgent: false },
+  ] as const)('flags a $state Item whose Necessity is $necessity as $flag, in the urgent colour: $urgent', ({ necessity, state, flag, urgent }) => {
+    recipes = fakeRecipes([wantedRecipeNeeding('soap')])
     const soap: ItemRecord = {
       id: core.itemId('soap'),
       name: 'Dish soap',
-      state: 'out',
+      state,
       categoryId: cleaning.id,
-      necessity: 'essential',
+      necessity,
       tagIds: [],
     }
     renderWith([soap], [cleaning], [grocery])
 
-    const row = screen.getByText('Dish soap').closest('li')
-    expect(row).toHaveTextContent('Out')
-    expect(within(row as HTMLElement).getByText('Out').closest('.ui-list-row__supporting')).toHaveClass('ui-list-row__supporting--urgent')
+    const supporting = within(screen.getByText('Dish soap').closest('li')!).getByText(flag)
+    expect(supporting.classList.contains('ui-list-row__supporting--urgent')).toBe(urgent)
   })
 
   it('flags a running low Item whose Necessity is optional, needed by a Wanted Recipe, as running low only', () => {
