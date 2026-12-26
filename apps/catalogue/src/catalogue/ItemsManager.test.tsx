@@ -396,6 +396,8 @@ describe('ItemsManager', () => {
       expect(declaration(sheet, `.item-group__items .ui-list-row__${part}`, 'white-space')).toBe('nowrap')
       expect(declaration(sheet, `.item-group__items .ui-list-row__${part}`, 'text-overflow')).toBe('ellipsis')
       expect(declaration(sheet, `.item-group__items .ui-list-row__${part}`, 'overflow')).toBe('hidden')
+      // Without a width bound the span grows to its content and never cuts the text.
+      expect(declaration(sheet, `.item-group__items .ui-list-row__${part}`, 'max-width')).toBe('100%')
     }
   })
 
