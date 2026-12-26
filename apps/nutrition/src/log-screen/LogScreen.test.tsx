@@ -766,13 +766,30 @@ describe('LogScreen Quick Entry', () => {
     expect(entriesOn(log, TODAY)).toEqual([])
   })
 
-  it('keeps Save enabled and shows a message under Carbs and Fat when they are empty', async () => {
+  it('saves blank Protein, Carbs and Fat as 0', async () => {
     const { log, onDone } = await setup({ withRecents: false })
-    fillQuick('Apple', { ...apple, carbs: '', fat: '' })
-    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+    fillQuick('Apple', { kcal: '100', protein: '', carbs: '', fat: '' })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(screen.getAllByText('Enter a number, zero or more.')).toHaveLength(2)
-    expect(screen.getByLabelText('Name')).toBeInTheDocument()
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(screen.queryByText('Enter a number, zero or more.')).toBeNull()
+    expect(entriesOn(log, TODAY)).toEqual([expect.objectContaining({ name: 'Apple', nutrition: expect.objectContaining({ kcal: 100, proteinG: 0, carbsG: 0, fatG: 0 }) })])
+  })
+
+  it('lays Protein, Carbs and Fat out in one row, apart from Calories', async () => {
+    await setup({ withRecents: false })
+    fireEvent.click(screen.getByRole('button', { name: 'Quick entry' }))
+    const row = screen.getByLabelText('Protein (g)').closest('.macro-row')
+    expect(row).not.toBeNull()
+    expect(row).toContainElement(screen.getByLabelText('Carbs (g)'))
+    expect(row).toContainElement(screen.getByLabelText('Fat (g)'))
+    expect(row).not.toContainElement(screen.getByLabelText('Calories (kcal)'))
+  })
+
+  it('still requires Calories', async () => {
+    const { log, onDone } = await setup({ withRecents: false })
+    fillQuick('Apple', { kcal: '', protein: '', carbs: '', fat: '' })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.getAllByText('Enter a number, zero or more.')).toHaveLength(1)
     expect(onDone).not.toHaveBeenCalled()
     expect(entriesOn(log, TODAY)).toEqual([])
   })
@@ -783,7 +800,7 @@ describe('LogScreen Quick Entry', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(screen.getByText('Enter a name.')).toBeInTheDocument()
-    expect(screen.getAllByText('Enter a number, zero or more.')).toHaveLength(4)
+    expect(screen.getAllByText('Enter a number, zero or more.')).toHaveLength(1)
     expect(onDone).not.toHaveBeenCalled()
   })
 
@@ -1097,7 +1114,7 @@ describe('LogScreen opened from an estimate link', () => {
     expect(screen.getByLabelText('Estimated')).not.toBeChecked()
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(screen.getAllByText('Enter a number, zero or more.')).toHaveLength(4)
+    expect(screen.getAllByText('Enter a number, zero or more.')).toHaveLength(1)
     expect(onDone).not.toHaveBeenCalled()
     expect(entriesOn(log, TODAY)).toEqual([])
     fireEvent.input(screen.getByLabelText('Calories (kcal)'), { target: { value: '500' } })

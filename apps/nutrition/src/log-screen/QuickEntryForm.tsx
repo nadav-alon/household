@@ -10,7 +10,7 @@ import { useFocusFirstInvalid } from '../use-focus-first-invalid.ts'
 import { errorMessage } from '../error-message.ts'
 import { findSameFood, type FoodFields, type Foods, type SavedFood } from '../foods/foods.ts'
 import { MACRO_ERROR, NAME_ERROR } from '../food-field-errors.ts'
-import { MACROS, type MacroKey } from '../macros.ts'
+import { MACROS, type Macro, type MacroKey } from '../macros.ts'
 import { parseMlPerServing } from '../ml-per-serving.ts'
 import type { ProductLookup } from '../open-food-facts/open-food-facts.ts'
 import { LookupNote, type LookupStatus } from '../open-food-facts/LookupNote.tsx'
@@ -20,9 +20,9 @@ import { logPicked, showLogged, type LogStepProps, type Picked } from './log-pic
 
 type MacroText = Record<MacroKey, string>
 
-/** The message for a macro's text, or undefined when it is a number of zero or more. */
-function macroError(text: string): string | undefined {
-  if (text.trim() === '') return MACRO_ERROR
+/** The message for a macro's text, or undefined when it is a number of zero or more; a blank one is fine unless it is required. */
+function macroError(text: string, required: boolean): string | undefined {
+  if (text.trim() === '') return required ? MACRO_ERROR : undefined
   const value = Number(text)
   if (!Number.isFinite(value) || value < 0) return MACRO_ERROR
   return undefined
@@ -156,10 +156,10 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
   const trimmedName = name.trim()
   const nameError = trimmedName === '' ? NAME_ERROR : undefined
   const macroErrors: Record<MacroKey, string | undefined> = {
-    kcal: macroError(macroText.kcal),
-    proteinG: macroError(macroText.proteinG),
-    carbsG: macroError(macroText.carbsG),
-    fatG: macroError(macroText.fatG),
+    kcal: macroError(macroText.kcal, true),
+    proteinG: macroError(macroText.proteinG, false),
+    carbsG: macroError(macroText.carbsG, false),
+    fatG: macroError(macroText.fatG, false),
   }
   const ml = parseMlPerServing(mlText, mlBadInput)
   const mlError = 'error' in ml ? ml.error : undefined
@@ -245,6 +245,22 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
     }
   }
 
+  const macroField = ({ key, fieldLabel }: Macro) => (
+    <TextField
+      key={key}
+      label={fieldLabel}
+      type="number"
+      inputMode="decimal"
+      step="any"
+      value={macroText[key]}
+      onInput={(event) => {
+        touch(key)
+        setMacroText({ ...macroText, [key]: event.currentTarget.value })
+      }}
+      error={shows(key) ? macroErrors[key] : undefined}
+    />
+  )
+
   return (
     <main class="screen log-quick">
       <BackArrow onClick={() => leave(onBack)} />
@@ -259,21 +275,8 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
           }}
           error={shows('name') ? nameError : undefined}
         />
-        {MACROS.map(({ key, fieldLabel }) => (
-          <TextField
-            key={key}
-            label={fieldLabel}
-            type="number"
-            inputMode="decimal"
-            step="any"
-            value={macroText[key]}
-            onInput={(event) => {
-              touch(key)
-              setMacroText({ ...macroText, [key]: event.currentTarget.value })
-            }}
-            error={shows(key) ? macroErrors[key] : undefined}
-          />
-        ))}
+        {macroField(MACROS[0])}
+        <div class="macro-row">{MACROS.slice(1).map(macroField)}</div>
         <TextField
           label="ml per Serving (optional)"
           type="number"
