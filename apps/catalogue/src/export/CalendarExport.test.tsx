@@ -331,6 +331,11 @@ describe('CalendarExport', () => {
     const link = screen.getByRole('link', { name: 'Pharmacy' })
     expect(link).toHaveAttribute('href', 'https://calendar.google.com/calendar/render?text=Pharmacy')
     expect(link).toHaveClass('ui-button', 'ui-button--text')
+    expect(link.closest('ul')).toHaveClass('calendar-export__links')
+    const list = (property: string) => declaration('src/export/CalendarExport.css', '.calendar-export__links', property)
+    expect(list('display')).toBe('flex')
+    expect(list('flex-direction')).toBe('column')
+    expect(list('gap')).toBe('var(--md-sys-spacing-2)')
   })
 
   it.each([

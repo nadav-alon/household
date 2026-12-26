@@ -199,7 +199,7 @@ export function CalendarExport({ groups: listGroups, recipesByItem }: CalendarEx
               {status.phase === "fallback" && (
                 <div role="status">
                   <p>Couldn't reach Google Calendar. Add these events yourself:</p>
-                  <ul>
+                  <ul class="calendar-export__links">
                     {status.links.map((link) => (
                       <li key={link.groupName}>
                         <a class={buttonClass("text")} href={link.url} target="_blank" rel="noreferrer">
