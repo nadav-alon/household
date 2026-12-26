@@ -1,4 +1,4 @@
-import { INGREDIENT_UNITS, type IngredientUnit } from "./recipe.ts";
+import { INGREDIENT_UNITS, type Ingredient, type IngredientUnit } from "./recipe.ts";
 
 /** How much of an Ingredient a reference uses: all of it, a share of it, or an exact amount. */
 export type ReferenceUse =
@@ -64,4 +64,77 @@ export function parseStep(step: string): StepPart[] {
   flush(step.length);
   if (plain !== "") parts.push({ kind: "text", text: plain });
   return parts;
+}
+
+/** Units of one kind convert between each other, in the factor to the kind's base unit. */
+const UNIT_KINDS: Readonly<Record<IngredientUnit, { readonly kind: string; readonly factor: number }>> = {
+  g: { kind: "mass", factor: 1 },
+  kg: { kind: "mass", factor: 1000 },
+  ml: { kind: "volume", factor: 1 },
+  l: { kind: "volume", factor: 1000 },
+  tsp: { kind: "spoon", factor: 1 },
+  tbsp: { kind: "spoon", factor: 3 },
+  cup: { kind: "cup", factor: 1 },
+  piece: { kind: "piece", factor: 1 },
+};
+
+/** Whether two units measure the same kind of thing, so one converts to the other. */
+export function sameKind(a: IngredientUnit, b: IngredientUnit): boolean {
+  return UNIT_KINDS[a].kind === UNIT_KINDS[b].kind;
+}
+
+/** What a reference amounts to: the Ingredient's name, and its amount when it has a quantity. */
+export interface ReferenceAmount {
+  readonly name: string;
+  readonly quantity?: number;
+  readonly unit?: IngredientUnit;
+}
+
+/**
+ * The amount a reference uses of `ingredient`: all of it, a share of it, or an exact amount converted
+ * to the Ingredient's unit. An Ingredient with no quantity gives its name alone. `undefined` for an
+ * exact amount in a unit of another kind.
+ */
+export function referenceAmount(ingredient: Ingredient, use: ReferenceUse): ReferenceAmount | undefined {
+  const { name, quantity, unit } = ingredient;
+  if (quantity === undefined) return { name };
+  const amount = (value: number): ReferenceAmount => (unit === undefined ? { name, quantity: value } : { name, quantity: value, unit });
+  switch (use.kind) {
+    case "all":
+      return amount(quantity);
+    case "share":
+      return amount((quantity * use.numerator) / use.denominator);
+    case "exact": {
+      if (unit === undefined || !sameKind(unit, use.unit)) return undefined;
+      return amount((use.quantity * UNIT_KINDS[use.unit].factor) / UNIT_KINDS[unit].factor);
+    }
+  }
+}
+
+const FRACTIONS: ReadonlyArray<readonly [number, string]> = [
+  [1 / 4, "¼"],
+  [1 / 3, "⅓"],
+  [1 / 2, "½"],
+  [2 / 3, "⅔"],
+  [3 / 4, "¾"],
+];
+
+function formatCount(value: number): string {
+  const whole = Math.floor(value);
+  const rest = value - whole;
+  if (rest < 0.02) return String(whole);
+  if (rest > 0.98) return String(whole + 1);
+  const fraction = FRACTIONS.find(([size]) => Math.abs(size - rest) < 0.02);
+  if (fraction !== undefined) return `${whole === 0 ? "" : whole}${fraction[1]}`;
+  return String(Math.round(value * 100) / 100);
+}
+
+/** An amount as shown: whole grams and ml, spoons, cups and pieces as ½, ⅓, ¼; the name alone when there is no quantity. */
+export function formatAmount(amount: ReferenceAmount): string {
+  const { name, quantity, unit } = amount;
+  if (quantity === undefined) return name;
+  if (unit === undefined) return `${formatCount(quantity)} ${name}`;
+  if (unit === "g" || unit === "ml") return `${Math.round(quantity)} ${unit} ${name}`;
+  if (unit === "kg" || unit === "l") return `${Math.round(quantity * 100) / 100} ${unit} ${name}`;
+  return `${formatCount(quantity)} ${unit} ${name}`;
 }
