@@ -12,6 +12,7 @@ import { fakeRecipes } from './recipes/fake-recipes.ts'
 import { fakeGoogleHealth, type FakeGoogleHealth } from './google-health/fake-google-health.ts'
 import { fakeLogStore, type FakeLogStore } from './log/fake-log-store.ts'
 import { servings } from './log/servings.ts'
+import { fakeSyncPort } from './pwa/fake-sync-port.ts'
 import { fakeSettingsPort } from './settings/fake-settings-port.ts'
 import { fakeWaterLog } from './water/fake-water-log.ts'
 import { fakeTargetsPort } from './targets/fake-targets-port.ts'
@@ -21,7 +22,7 @@ import { chooseInDiscardDialog, discardDialog, noDialogOpen } from './test/disca
 const today = dayOf(new Date())
 
 function ports(): AppPorts {
-  return { log: fakeLogStore(), foods: fakeFoods(), items: fakeItems(), recipes: fakeRecipes(), targets: fakeTargetsPort(), settings: fakeSettingsPort(), water: fakeWaterLog(), googleHealth: fakeGoogleHealth(), lookUpProduct: async () => undefined }
+  return { log: fakeLogStore(), foods: fakeFoods(), items: fakeItems(), recipes: fakeRecipes(), targets: fakeTargetsPort(), settings: fakeSettingsPort(), water: fakeWaterLog(), googleHealth: fakeGoogleHealth(), lookUpProduct: async () => undefined, sync: fakeSyncPort() }
 }
 
 afterEach(() => {
@@ -32,6 +33,17 @@ afterEach(() => {
 beforeEach(() => {
   location.hash = ''
   resetSnackbar()
+})
+
+describe('App offline', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('says so while the device is offline', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    render(<App {...ports()} />)
+
+    expect(screen.getByText('Offline. Changes will sync when you reconnect.')).toBeInTheDocument()
+  })
 })
 
 describe('App refused writes', () => {
