@@ -24,7 +24,7 @@ export function MlPerServingField({ value, error, onInput }: MlPerServingFieldPr
           onInput(typed, typed === '' && validity.badInput)
         }}
       />
-      <p id="ml-hint">Counts toward Hydration when logged.</p>
+      <p id="ml-hint" class="field-hint">Counts toward Hydration when logged.</p>
     </>
   )
 }

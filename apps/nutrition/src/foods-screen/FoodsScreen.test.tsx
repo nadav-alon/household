@@ -188,6 +188,18 @@ describe('FoodsScreen add', () => {
     expect(await listed(foods)).toEqual([expect.objectContaining({ name: 'Cola', mlPerServing: 330 })])
   })
 
+  it('styles a field hint as supporting text under its field', async () => {
+    renderInAppBar(<Foods foods={fakeFoods()} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
+    expect(screen.getByText('Counts toward Hydration when logged.')).toHaveClass('field-hint')
+    const rule = cssRule('.stack .field-hint')
+    expect(rule).toContain('margin: calc(var(--md-sys-spacing-1) - var(--md-sys-spacing-4))')
+    expect(rule).toContain('color: var(--md-sys-color-on-surface-variant)')
+    for (const property of ['size', 'line-height', 'weight', 'tracking']) {
+      expect(rule).toContain(`var(--md-sys-typescale-body-medium-${property})`)
+    }
+  })
+
   it('says ml per Serving is what counts a Food toward Hydration', async () => {
     renderInAppBar(<Foods foods={fakeFoods()} />)
     fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))

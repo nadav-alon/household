@@ -253,7 +253,7 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
                 </option>
               ))}
             </Select>
-            <p id="food-item-hint">Link this food to an item in your Catalogue.</p>
+            <p id="food-item-hint" class="field-hint">Link this food to an item in your Catalogue.</p>
           </>
         )}
         <Checkbox label="Estimated" checked={draft.estimated} onChange={(event) => {
