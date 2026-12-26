@@ -29,6 +29,7 @@ import { useRoute } from './use-route.ts'
 import { addItemLink } from './catalogue-add-item-link.ts'
 import { guardedExit } from './exit-guard.ts'
 import { url } from './url.ts'
+import { OfflineStrip } from './pwa/OfflineStrip.tsx'
 import Restaurant from '~icons/material-symbols/restaurant'
 import Target from '~icons/material-symbols/target'
 import Today from '~icons/material-symbols/today'
@@ -65,6 +66,7 @@ export function App({ log: store, foods, items, recipes, targets, settings, wate
     <TopAppBar title={titleOf(route, now)}>
       <AccountAction />
       <Navigation destinations={destinations} active={activeDestination(route)} onSelect={(key) => guardedExit(() => go(routeFor(key, today)))} />
+      <OfflineStrip />
       {route.name === 'day' && (
         <DayScreen
           log={log}
