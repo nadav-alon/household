@@ -22,6 +22,7 @@ import {
 } from 'firebase/firestore'
 import { catalogue, core } from 'data-platform'
 import type { CategoryRecord } from './categories.ts'
+import { sameName } from './names.ts'
 import type { ShopRecord } from './shops.ts'
 import type { TagRecord } from './tags.ts'
 import { reportFailure, reportWriteRejection } from './writeRejections.ts'
@@ -75,8 +76,7 @@ export const ITEM_NAME_TAKEN_MESSAGE = 'An Item with this name already exists in
 
 /** The live Item among `items` in Category `categoryId` named `name`, ignoring case and surrounding spaces; undefined when none is. */
 export function findItemByName(items: readonly ItemRecord[], categoryId: catalogue.CategoryId, name: string): ItemRecord | undefined {
-  const key = name.trim().toLowerCase()
-  return items.find((item) => item.categoryId === categoryId && item.name.trim().toLowerCase() === key)
+  return items.find((item) => item.categoryId === categoryId && sameName(item.name, name))
 }
 
 export interface ItemInput {
