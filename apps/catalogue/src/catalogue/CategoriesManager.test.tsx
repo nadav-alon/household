@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
 import { CategoriesManager } from './CategoriesManager.tsx'
 import { type CategoryRecord } from './categories.ts'
-import type { ShopRecord } from './shops.ts'
+import { SHOP_NAME_TAKEN_MESSAGE, type ShopRecord } from './shops.ts'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 import { actionLabels, keepEditing } from '../testing/dialog.ts'
 import { resetHash } from '../testing/hash.ts'
@@ -210,6 +210,17 @@ describe('CategoriesManager', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create Shop' }))
 
     expect(screen.getByLabelText('New Shop name')).toHaveAccessibleDescription('A Shop needs a name.')
+    expect(createShop).not.toHaveBeenCalled()
+  })
+
+  it('refuses a new Shop name another Shop has, in any case or spacing, without creating a Shop', () => {
+    renderWith([], [grocery])
+    fireEvent.click(screen.getByRole('button', { name: 'Add Category' }))
+    choose(screen.getByLabelText('Default Shop'), '+new')
+    fireEvent.input(screen.getByLabelText('New Shop name'), { target: { value: ' gROCERY ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create Shop' }))
+
+    expect(screen.getByLabelText('New Shop name')).toHaveAccessibleDescription(SHOP_NAME_TAKEN_MESSAGE)
     expect(createShop).not.toHaveBeenCalled()
   })
 
