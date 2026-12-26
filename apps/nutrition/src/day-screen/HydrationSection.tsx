@@ -1,5 +1,5 @@
 import { nutrition } from 'data-platform'
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { TextField } from 'household-ui/ui/TextField.tsx'
@@ -42,8 +42,8 @@ export function HydrationSection({ water, settings, now, day, targetMl, drinksMl
   const [asking, setAsking] = useState(false)
   const [otherText, setOtherText] = useState('')
   const formRef = useRef<HTMLFormElement>(null)
-  useEffect(() => {
-    if (asking) formRef.current?.querySelector('input')?.focus()
+  useLayoutEffect(() => {
+    if (asking) formRef.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus()
   }, [asking])
   const otherMl = nutrition.isMilliliters(Number(otherText)) && otherText.trim() !== '' ? nutrition.milliliters(Number(otherText)) : undefined
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -116,7 +116,7 @@ export function HydrationSection({ water, settings, now, day, targetMl, drinksMl
         <div class="hydration-presets">
           <Button variant="tonal" onClick={() => void tryLogWater(sizes.glassMl)}>{`Glass ${sizes.glassMl} ml`}</Button>
           <Button variant="tonal" onClick={() => void tryLogWater(sizes.bottleMl)}>{`Bottle ${sizes.bottleMl} ml`}</Button>
-          <Button variant="tonal" onClick={() => setAsking(!asking)}>Other</Button>
+          <Button variant="tonal" aria-expanded={asking} onClick={() => setAsking((open) => !open)}>Other</Button>
         </div>
       )}
       {asking ? (
@@ -134,6 +134,7 @@ export function HydrationSection({ water, settings, now, day, targetMl, drinksMl
           }}
         >
           <TextField
+            data-autofocus
             label="Amount (ml)"
             type="number"
             inputMode="decimal"

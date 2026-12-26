@@ -875,19 +875,26 @@ describe('DayScreen hydration, Other amount', () => {
     expect(await screen.findByRole('button', { name: 'Hydration 0.33 L' })).toBeInTheDocument()
   })
 
-  it('focuses the amount field, with a numeric keyboard, when Other opens it', async () => {
+  it('focuses the amount field when Other opens it', async () => {
     render(<Harness />)
     fireEvent.click(await screen.findByRole('button', { name: 'Other' }))
-    const field = screen.getByLabelText('Amount (ml)')
-    expect(field).toHaveFocus()
-    expect(field).toHaveAttribute('inputmode', 'decimal')
+    expect(screen.getByLabelText('Amount (ml)')).toHaveFocus()
+  })
+
+  it('gives the amount field a numeric keyboard', async () => {
+    render(<Harness />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Other' }))
+    expect(screen.getByLabelText('Amount (ml)')).toHaveAttribute('inputmode', 'decimal')
   })
 
   it('closes the amount field when Other is tapped again', async () => {
     render(<Harness />)
     const other = await screen.findByRole('button', { name: 'Other' })
+    expect(other).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(other)
+    expect(other).toHaveAttribute('aria-expanded', 'true')
     fireEvent.click(other)
+    expect(other).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByLabelText('Amount (ml)')).toBeNull()
   })
 
