@@ -288,7 +288,7 @@ export function DayScreen({ log, targets, water, settings, now, day: viewed, onD
           </div>
           {hydration}
           {entries.length === 0 ? (
-            <p>Nothing logged this day.</p>
+            <p class="supporting-text">Nothing logged this day.</p>
           ) : (
             nutrition.MEAL_TYPES.map((mealType) => {
               const group = entries.filter((entry) => entry.mealType === mealType)

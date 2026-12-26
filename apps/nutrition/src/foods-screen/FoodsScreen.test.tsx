@@ -54,7 +54,7 @@ describe('FoodsScreen list', () => {
 
   it('says so when there are no Foods', async () => {
     renderInAppBar(<Foods foods={fakeFoods()} />)
-    expect(await screen.findByText('No Foods yet.')).toBeInTheDocument()
+    expect(await screen.findByText('No Foods yet.')).toHaveClass('supporting-text')
   })
 
   it('shows a listing failure', async () => {
@@ -105,7 +105,7 @@ describe('FoodsScreen search', () => {
   it('says so when nothing matches', async () => {
     await searched('pizza')
     expect(screen.queryByRole('listitem')).toBeNull()
-    expect(screen.getByText('No Foods match.')).toBeInTheDocument()
+    expect(screen.getByText('No Foods match.')).toHaveClass('supporting-text')
   })
 })
 

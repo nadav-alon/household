@@ -391,8 +391,8 @@ body:has(.ui-snackbar:not(:empty)) .log-screen {
   border-block-start: 1px solid var(--md-sys-color-outline-variant);
 }
 
-/* A switch's note: supporting text, body-medium in on-surface-variant, directly under the switch label. */
-.switch-note {
+/* Supporting text (a switch's note, a section's explanation, an empty state): body-medium in on-surface-variant, so it does not compete with content. */
+.supporting-text {
   color: var(--md-sys-color-on-surface-variant);
   font-size: var(--md-sys-typescale-body-medium-size);
   line-height: var(--md-sys-typescale-body-medium-line-height);
