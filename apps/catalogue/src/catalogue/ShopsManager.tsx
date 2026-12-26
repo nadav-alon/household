@@ -33,6 +33,7 @@ import {
   shopUsage,
   type ShopRecord,
 } from './shops.ts'
+import { reportFailure } from './writeRejections.ts'
 
 const SETTINGS = route('/settings')
 
@@ -94,6 +95,8 @@ interface EditShopDialogProps {
   db: Firestore
   /** The live Shops, for refusing a name another Shop has. */
   shops: readonly ShopRecord[]
+  /** Brings back a Shop this dialog deleted; pressed from the snackbar, after the dialog has closed. */
+  onUndoDelete: (shop: ShopRecord) => void
   /** The Shop as it was when the dialog opened; seeds the draft name. */
   opened: ShopRecord
   /** The Shop as watchShops last reported it; drives everything that must stay current. Undefined once it has left the live list. */
@@ -104,7 +107,7 @@ interface EditShopDialogProps {
 }
 
 /** Owns its draft name and error, so each opening starts from the Shop's name at that moment; mount it only while open. */
-function EditShopDialog({ db, shops, opened, live, usage, onClose }: EditShopDialogProps) {
+function EditShopDialog({ db, shops, onUndoDelete, opened, live, usage, onClose }: EditShopDialogProps) {
   const shop = live ?? opened
   const deletingHere = useRef(false)
   const [name, setName] = useState(opened.name)
@@ -150,7 +153,7 @@ function EditShopDialog({ db, shops, opened, live, usage, onClose }: EditShopDia
       await deleteShop(db, shop)
       showSnackbar({
         text: `Deleted ${shop.name}`,
-        action: { label: 'Undo', onAction: () => void restoreShop(db, shop) },
+        action: { label: 'Undo', onAction: () => onUndoDelete(shop) },
       })
       onClose()
     } catch {
@@ -191,6 +194,9 @@ function EditShopDialog({ db, shops, opened, live, usage, onClose }: EditShopDia
 
 export function ShopsManager({ db }: ShopsManagerProps) {
   const [shops, setShops] = useState<ShopRecord[]>([])
+  // Undo outlives the render that deleted the Shop, so it reads the Shops as they are when it is pressed.
+  const shopsRef = useRef(shops)
+  shopsRef.current = shops
   const [stores, setStores] = useState<StoreRecord[]>([])
   const [adding, setAdding] = useState(false)
   const [opened, setOpened] = useState<ShopRecord | null>(null)
@@ -200,6 +206,16 @@ export function ShopsManager({ db }: ShopsManagerProps) {
   const { categories, items } = useCatalogue()
 
   const live = opened === null ? undefined : shops.find((shop) => shop.id === opened.id)
+
+  /** Refused, like a taken name in the dialogs, when another Shop has taken the name since the deletion. */
+  function undoDelete(shop: ShopRecord) {
+    const others = shopsRef.current.filter((other) => other.id !== shop.id)
+    if (findShopByName(others, shop.name) !== undefined) {
+      reportFailure(`Could not restore ${shop.name}`, new Error(SHOP_NAME_TAKEN_MESSAGE))
+      return
+    }
+    void restoreShop(db, shop)
+  }
 
   return (
     <section>
@@ -220,7 +236,7 @@ export function ShopsManager({ db }: ShopsManagerProps) {
       <Fab extended symbol={AddIcon} label="Add Shop" onClick={() => setAdding(true)} />
       {adding && <AddShopDialog db={db} shops={shops} onClose={() => setAdding(false)} />}
       {opened !== null && (
-        <EditShopDialog db={db} shops={shops} opened={opened} live={live} usage={opened === null || !categories.loaded || !items.loaded ? undefined : shopUsage(opened.id, categories.records, items.records)} onClose={() => setOpened(null)} />
+        <EditShopDialog db={db} shops={shops} onUndoDelete={undoDelete} opened={opened} live={live} usage={opened === null || !categories.loaded || !items.loaded ? undefined : shopUsage(opened.id, categories.records, items.records)} onClose={() => setOpened(null)} />
       )}
     </section>
   )
