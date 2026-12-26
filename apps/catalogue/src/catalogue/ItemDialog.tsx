@@ -288,14 +288,18 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
     setTagError(null)
   }
 
+  /** The id of the live Tag named `name`, creating it when there is none. */
+  async function resolveTag(name: string): Promise<catalogue.TagId> {
+    return findTagByName(tags, name)?.id ?? (await onCreateTag(name))
+  }
+
   /** Attaches the live Tag named `tagName`, ignoring case and surrounding spaces, creating it when there is none. */
   async function handleAddTag() {
     const name = tagName.trim()
     if (name === '') return
     setTagError(null)
     try {
-      const id = findTagByName(tags, name)?.id ?? (await onCreateTag(name))
-      attachTag(id)
+      attachTag(await resolveTag(name))
     } catch (err) {
       setTagError(err instanceof Error ? err.message : 'Could not add Tag')
     }
@@ -359,7 +363,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
       const savedAisleId = typedAisle === '' ? aisleId : await resolveAisle(typedAisle)
       // Likewise a Tag typed but never added is attached now.
       const typedTag = tagName.trim()
-      const savedTagIds = typedTag === '' ? tagIds : withTag(tagIds, findTagByName(tags, typedTag)?.id ?? (await onCreateTag(typedTag)))
+      const savedTagIds = typedTag === '' ? tagIds : withTag(tagIds, await resolveTag(typedTag))
       const withTags = { ...result.input, tagIds: savedTagIds, ...(savedAisleId !== (item?.aisleId ?? null) ? { aisleId: savedAisleId } : {}) }
       const input = removedBarcodes.length > 0 ? { ...withTags, removedBarcodes } : withTags
       await onSave(item ? input : { ...input, state: values.state })
