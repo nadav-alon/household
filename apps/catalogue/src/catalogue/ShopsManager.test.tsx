@@ -790,6 +790,14 @@ describe('ShopsManager aisle order', () => {
   const aisle = (id: string): AisleRecord => ({ id: catalogue.aisleId(id), name: id })
   const [dairy, bakery, produce] = ['Dairy', 'Bakery', 'Produce'].map(aisle)
 
+  /** Puts `element` under every pointer position; jsdom has no `elementFromPoint` of its own. */
+  const pointAt = (element: Element) => {
+    document.elementFromPoint = vi.fn(() => element)
+  }
+  afterEach(() => {
+    Reflect.deleteProperty(document, 'elementFromPoint')
+  })
+
   function openOrder(store: StoreRecord, aisles: AisleRecord[]) {
     watchAisles.mockImplementation((_db: unknown, cb: (aisles: AisleRecord[]) => void) => {
       cb(aisles)
@@ -885,13 +893,131 @@ describe('ShopsManager aisle order', () => {
     expect(setAisleOrder).toHaveBeenCalledWith(fakeDb, { ...osherAd, aisleOrder: [dairy.id, bakery.id, produce.id] }, [produce.id, dairy.id, bakery.id])
   })
 
+  it('drags a row by its handle with a touch pointer and saves the whole order on release', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id, produce.id] }, [bakery, dairy, produce])
+    const rows = dialog.getAllByRole('listitem')
+    const handle = rows[2]!.children[0] as HTMLElement
+    pointAt(rows[0]!)
+
+    fireEvent.pointerDown(handle, { pointerType: 'touch', pointerId: 1 })
+    expect(rows[2]).toHaveClass('aisle-order-row--dragging')
+    fireEvent.pointerMove(handle, { pointerType: 'touch', pointerId: 1, clientX: 5, clientY: 5 })
+    expect(rows[0]).toHaveClass('aisle-order-row--drop-target')
+    fireEvent.pointerUp(handle, { pointerType: 'touch', pointerId: 1, clientX: 5, clientY: 5 })
+
+    expect(setAisleOrder).toHaveBeenCalledWith(fakeDb, expect.anything(), [produce.id, dairy.id, bakery.id])
+    expect(rows[2]).not.toHaveClass('aisle-order-row--dragging')
+  })
+
+  it('does not move a row when a touch drag is cancelled', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id] }, [bakery, dairy])
+    const rows = dialog.getAllByRole('listitem')
+    const handle = rows[1]!.children[0] as HTMLElement
+
+    fireEvent.pointerDown(handle, { pointerType: 'touch', pointerId: 1 })
+    fireEvent.pointerCancel(handle, { pointerType: 'touch', pointerId: 1 })
+
+    expect(setAisleOrder).not.toHaveBeenCalled()
+    expect(rows[1]).not.toHaveClass('aisle-order-row--dragging')
+  })
+
+  it('saves a mouse drag from the handle when the native drag cancels the pointer', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id] }, [bakery, dairy])
+    const rows = dialog.getAllByRole('listitem')
+    const handle = rows[1]!.children[0] as HTMLElement
+
+    fireEvent.pointerDown(handle, { pointerType: 'mouse', pointerId: 1 })
+    fireEvent.dragStart(rows[1]!)
+    fireEvent.pointerCancel(handle, { pointerType: 'mouse', pointerId: 1 })
+    fireEvent.drop(rows[0]!)
+
+    expect(setAisleOrder).toHaveBeenCalledWith(fakeDb, expect.anything(), [bakery.id, dairy.id])
+  })
+
+  it('refuses a native drag that starts during a pointer drag', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id] }, [bakery, dairy])
+    const rows = dialog.getAllByRole('listitem')
+    const handle = rows[1]!.children[0] as HTMLElement
+
+    fireEvent.pointerDown(handle, { pointerType: 'pen', pointerId: 1 })
+
+    expect(fireEvent.dragStart(rows[1]!)).toBe(false)
+    expect(rows[1]).toHaveClass('aisle-order-row--dragging')
+  })
+
+  it('ignores a second pointer while one is dragging', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id, produce.id] }, [bakery, dairy, produce])
+    const rows = dialog.getAllByRole('listitem')
+    const [first, second] = [rows[2]!.children[0] as HTMLElement, rows[1]!.children[0] as HTMLElement]
+    pointAt(rows[0]!)
+
+    fireEvent.pointerDown(first, { pointerType: 'touch', pointerId: 1 })
+    fireEvent.pointerDown(second, { pointerType: 'touch', pointerId: 2 })
+    fireEvent.pointerUp(second, { pointerType: 'touch', pointerId: 2 })
+    expect(rows[2]).toHaveClass('aisle-order-row--dragging')
+    expect(setAisleOrder).not.toHaveBeenCalled()
+
+    fireEvent.pointerUp(first, { pointerType: 'touch', pointerId: 1 })
+
+    expect(setAisleOrder).toHaveBeenCalledTimes(1)
+    expect(setAisleOrder).toHaveBeenCalledWith(fakeDb, expect.anything(), [produce.id, dairy.id, bakery.id])
+  })
+
+  it('ends a touch drag when the dragged Aisle is deleted, and lets the next one start', () => {
+    let pushAisles: (aisles: AisleRecord[]) => void = () => {}
+    watchAisles.mockImplementation((_db: unknown, cb: (aisles: AisleRecord[]) => void) => {
+      pushAisles = cb
+      cb([bakery, dairy, produce])
+      return unsubscribe
+    })
+    renderWithShops([grocery], { stores: [{ ...osherAd, aisleOrder: [dairy.id, bakery.id, produce.id] }] })
+    fireEvent.click(screen.getByRole('button', { name: `Order aisles of ${osherAd.name}` }))
+    const dialog = within(screen.getByRole('dialog'))
+    const handleOf = (name: string) => dialog.getByRole('listitem', { name }).children[0] as HTMLElement
+
+    fireEvent.pointerDown(handleOf('Bakery'), { pointerType: 'touch', pointerId: 1 })
+    act(() => pushAisles([dairy, produce]))
+
+    for (const row of dialog.getAllByRole('listitem')) expect(row).not.toHaveClass('aisle-order-row--dragging')
+
+    fireEvent.pointerDown(handleOf('Produce'), { pointerType: 'touch', pointerId: 2 })
+    expect(dialog.getByRole('listitem', { name: 'Produce' })).toHaveClass('aisle-order-row--dragging')
+  })
+
+  it('places an Aisle that a touch drag releases on the "Not yet placed" divider', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id] }, [bakery, dairy, produce])
+    const handle = dialog.getByRole('listitem', { name: 'Produce, not yet placed' }).children[0] as HTMLElement
+    pointAt(dialog.getByRole('heading', { name: 'Not yet placed' }))
+
+    fireEvent.pointerDown(handle, { pointerType: 'touch', pointerId: 1 })
+    fireEvent.pointerUp(handle, { pointerType: 'touch', pointerId: 1 })
+
+    expect(setAisleOrder).toHaveBeenCalledWith(fakeDb, expect.anything(), [dairy.id, produce.id])
+  })
+
+  it('leaves a mouse on the handle to the native drag', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id] }, [bakery, dairy])
+    const rows = dialog.getAllByRole('listitem')
+
+    fireEvent.pointerDown(rows[1]!.children[0] as HTMLElement, { pointerType: 'mouse', pointerId: 1 })
+
+    expect(rows[1]).not.toHaveClass('aisle-order-row--dragging')
+    expect(fireEvent.dragStart(rows[1]!)).toBe(true)
+  })
+
+  it('stops the handle scrolling on touch', () => {
+    expect(declaration('src/catalogue/StoresManager.css', '.aisle-order-row__handle', 'touch-action')).toBe('none')
+  })
+
   it('gives every row a drag handle before the name and its move buttons in a trailing container', () => {
     const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id] }, [bakery, dairy])
 
     for (const row of dialog.getAllByRole('listitem')) {
       const [handle, name, moves] = Array.from(row.children)
-      expect(handle?.tagName.toLowerCase()).toBe('svg')
-      expect(handle).toHaveAttribute('aria-hidden', 'true')
+      expect(handle).toHaveClass('aisle-order-row__handle')
+      expect(handle?.children).toHaveLength(1)
+      expect(handle?.firstElementChild?.tagName.toLowerCase()).toBe('svg')
+      expect(handle?.firstElementChild).toHaveAttribute('aria-hidden', 'true')
       expect(name).toHaveTextContent(/^(Dairy|Bakery)$/)
       expect(moves).toHaveClass('aisle-order-row__moves')
       expect(within(moves as HTMLElement).getAllByRole('button')).toHaveLength(2)
