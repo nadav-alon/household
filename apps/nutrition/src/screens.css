@@ -15,7 +15,7 @@
   min-width: 0;
   margin: 0 auto;
   padding: var(--md-sys-spacing-4);
-  /* Inline margins follow the kit's column padding (24dp from 840px), so the FAB and top app bar share the content edge. */
+  /* Inline padding is the kit's column padding (24dp from 840px), which the FAB is also placed by, so both meet the content edge. */
   padding-inline: var(--shell-column-padding);
   overflow-wrap: anywhere;
 }
