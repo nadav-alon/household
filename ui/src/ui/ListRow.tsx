@@ -9,10 +9,6 @@ interface ListRowBaseProps {
   /** Content pinned to the row's start, such as a selection Checkbox. It sits outside the row's link, label or text button, so operating it never activates the row. */
   leading?: ComponentChildren
   supporting?: string
-  /** A decorative icon before the supporting text; it and the text then take the tertiary colour, as for a state such as "Running low". Ignored without `supporting`. */
-  supportingIcon?: IconSymbol
-  /** `'urgent'` sets the icon and supporting text in the error colour instead of the tertiary one. Applies only with `supportingIcon`. */
-  supportingTone?: 'urgent'
   /** Content pinned to the row's end, such as a status. */
   trailing?: ComponentChildren
   /** Below 600px, drops the trailing slot under the text so a wide control never squeezes the headline. */
@@ -23,7 +19,20 @@ interface ListRowBaseProps {
   destructive?: boolean
 }
 
+type SupportingIconProps =
+  | {
+      /** A decorative icon before the supporting text; it and the text then take the tertiary colour, as for a state such as "Running low". Ignored without `supporting`. */
+      supportingIcon: IconSymbol
+      /** `'urgent'` sets the icon and supporting text in the error colour instead of the tertiary one. */
+      supportingTone?: 'urgent'
+    }
+  | {
+      supportingIcon?: IconSymbol
+      supportingTone?: never
+    }
+
 export type ListRowProps = ListRowBaseProps &
+  SupportingIconProps &
   (
     | {
         /** Makes the whole row a native link to this href; `trailing` is then decoration inside the link, and `onFollow` handles the click. */
@@ -67,7 +76,7 @@ export function ListRow({ headline, leading, supporting, supportingIcon, support
         {headline}
       </span>
       {supporting ? (
-        <span class={`ui-list-row__supporting${supportingIcon ? ' ui-list-row__supporting--with-icon' : ''}${supportingIcon && supportingTone === 'urgent' ? ' ui-list-row__supporting--urgent' : ''}`} id={supportingId}>
+        <span class={`ui-list-row__supporting${supportingIcon ? ' ui-list-row__supporting--with-icon' : ''}${supportingTone === 'urgent' ? ' ui-list-row__supporting--urgent' : ''}`} id={supportingId}>
           {supportingIcon ? <Icon symbol={supportingIcon} size="1.125rem" /> : null}
           {supporting}
         </span>
