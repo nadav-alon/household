@@ -190,3 +190,58 @@ export function ingredientUses(recipe: Pick<Recipe, "ingredients" | "prepSteps" 
   }
   return uses;
 }
+
+/** What is wrong with a Recipe's references; `name` is the Ingredient's or the reference's name. */
+export type StepReferenceProblem =
+  | { readonly kind: "never-referred"; readonly name: string }
+  | { readonly kind: "shares-do-not-add-up"; readonly name: string; readonly total: number }
+  | { readonly kind: "unknown-name"; readonly name: string; readonly place: StepPlace }
+  | { readonly kind: "shared-name"; readonly name: string }
+  | { readonly kind: "unit-of-another-kind"; readonly name: string; readonly place: StepPlace };
+
+const WHOLE_TOLERANCE = 1e-9;
+
+/**
+ * The Recipe's reference problems: an Ingredient never referred to, shares that do not add up to the
+ * whole (exact shares, so display rounding never triggers it; an Ingredient with no quantity skips
+ * it), a reference to a name no Ingredient has, a name two Ingredients share, and an exact amount in a
+ * unit of another kind. This is separate from the Recipe schema, which accepts any Step text.
+ */
+export function stepReferenceProblems(recipe: Pick<Recipe, "ingredients" | "prepSteps" | "steps">): StepReferenceProblem[] {
+  const problems: StepReferenceProblem[] = [];
+  const sharedNames = new Set<string>();
+  for (const { name } of recipe.ingredients) {
+    if (namedIngredients(recipe, name).length > 1 && !sharedNames.has(name)) {
+      sharedNames.add(name);
+      problems.push({ kind: "shared-name", name });
+    }
+  }
+  const shares = new Map<string, number>();
+  for (const { list, position, reference } of referencesOf(recipe)) {
+    const place = { list, position };
+    const named = namedIngredients(recipe, reference.name);
+    if (named.length === 0) {
+      problems.push({ kind: "unknown-name", name: reference.name, place });
+      continue;
+    }
+    const ingredient = named[0];
+    if (named.length > 1 || ingredient === undefined) continue;
+    shares.set(ingredient.name, shares.get(ingredient.name) ?? 0);
+    const amount = referenceAmount(ingredient, reference.use);
+    if (amount === undefined) {
+      problems.push({ kind: "unit-of-another-kind", name: ingredient.name, place });
+    } else if (ingredient.quantity !== undefined && amount.quantity !== undefined) {
+      shares.set(ingredient.name, (shares.get(ingredient.name) ?? 0) + amount.quantity / ingredient.quantity);
+    }
+  }
+  for (const ingredient of recipe.ingredients) {
+    if (sharedNames.has(ingredient.name)) continue;
+    const total = shares.get(ingredient.name);
+    if (total === undefined) {
+      problems.push({ kind: "never-referred", name: ingredient.name });
+    } else if (ingredient.quantity !== undefined && Math.abs(total - 1) > WHOLE_TOLERANCE) {
+      problems.push({ kind: "shares-do-not-add-up", name: ingredient.name, total });
+    }
+  }
+  return problems;
+}

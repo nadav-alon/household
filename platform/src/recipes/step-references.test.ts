@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatAmount, ingredientUses, parseStep, referenceAmount } from "./step-references.ts";
+import type { Ingredient } from "./recipe.ts";
+import { formatAmount, ingredientUses, parseStep, referenceAmount, stepReferenceProblems } from "./step-references.ts";
 
 test("parseStep splits a Step into text and the three kinds of reference", () => {
   const parts = parseStep("Mix {flour}, add {sugar: 1/2} and {salt: 60 g} well");
@@ -74,4 +75,42 @@ test("ingredientUses lists every use of one Ingredient in order with its amount"
 test("ingredientUses gives nothing for a name two Ingredients share", () => {
   const recipe = { ingredients: [{ name: "oil" }, { name: "oil" }], prepSteps: [], steps: ["Heat {oil}"] };
   assert.deepEqual(ingredientUses(recipe, 0), []);
+});
+
+const flourAndSalt = [{ name: "flour", quantity: 120, unit: "g" as const }, { name: "salt" }];
+const problems = (steps: string[], ingredients: Ingredient[] = flourAndSalt, prepSteps: string[] = []) =>
+  stepReferenceProblems({ ingredients, prepSteps, steps });
+
+test("stepReferenceProblems is empty when every Ingredient is used and shares add up", () => {
+  assert.deepEqual(problems(["Mix {flour: 1/3}", "Add {flour: 80 g} and {salt}"]), []);
+  assert.deepEqual(problems(["{flour} {salt}"]), []);
+});
+
+test("stepReferenceProblems names an Ingredient never referred to, even one with no quantity", () => {
+  assert.deepEqual(problems(["Mix {flour}"]), [{ kind: "never-referred", name: "salt" }]);
+  assert.deepEqual(problems(["Mix flour and salt"]).map((problem) => problem.name), ["flour", "salt"]);
+});
+
+test("stepReferenceProblems flags shares that do not add up, in exact shares", () => {
+  assert.deepEqual(problems(["{flour: 1/2} {salt}"]), [{ kind: "shares-do-not-add-up", name: "flour", total: 0.5 }]);
+  assert.deepEqual(problems(["{flour: 1/2}", "{flour: 1/2} {flour: 1/4} {salt}"]).map((problem) => problem.kind), ["shares-do-not-add-up"]);
+  assert.deepEqual(problems(["{flour: 1/3}", "{flour: 1/3}", "{flour: 1/3} {salt}"]), []);
+});
+
+test("stepReferenceProblems flags an unknown name, with where it is", () => {
+  assert.deepEqual(problems(["{flour} {salt}"], flourAndSalt, ["Chop {onion}"]), [
+    { kind: "unknown-name", name: "onion", place: { list: "prepSteps", position: 0 } },
+  ]);
+});
+
+test("stepReferenceProblems flags a name two Ingredients share, once, and does not also call it unreferred", () => {
+  const oils = [{ name: "oil" }, { name: "oil" }];
+  assert.deepEqual(problems(["Heat {oil}"], oils), [{ kind: "shared-name", name: "oil" }]);
+  assert.deepEqual(problems(["Heat"], oils), [{ kind: "shared-name", name: "oil" }]);
+});
+
+test("stepReferenceProblems flags an exact amount in a unit of another kind and leaves it out of the sum", () => {
+  assert.deepEqual(problems(["{flour: 2 tsp} {flour} {salt}"]), [
+    { kind: "unit-of-another-kind", name: "flour", place: { list: "steps", position: 0 } },
+  ]);
 });
