@@ -60,6 +60,23 @@ function renderWith(aisles: AisleRecord[]) {
 }
 
 describe('AislesManager', () => {
+  it('confirms Add Aisle and Edit Aisle with text buttons, as Shops does', () => {
+    renderWith([sweet])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Aisle' }))
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add' })).toHaveClass('ui-button--text')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sweet' }))
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' })).toHaveClass('ui-button--text')
+  })
+
+  it('offers Add Aisle as an extended button with its label showing, as Shops does', () => {
+    renderWith([sweet])
+
+    expect(screen.getByRole('button', { name: 'Add Aisle' })).toHaveClass('ui-fab--extended')
+  })
+
   it('says where to make an Aisle when there are none', () => {
     renderWith([])
 
@@ -130,7 +147,7 @@ describe('AislesManager', () => {
 
   it('renames an Aisle from its Edit dialog against the live Aisles and closes the dialog', async () => {
     renderWith([sweet, savoury])
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sweet' }))
     expect(screen.getByLabelText('Aisle name')).toHaveValue('Sweet')
     fireEvent.input(screen.getByLabelText('Aisle name'), { target: { value: 'Sugary' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -142,7 +159,7 @@ describe('AislesManager', () => {
   it('shows a refused rename as an error on the name field and keeps the dialog open', async () => {
     renameAisle.mockRejectedValue(new AisleNameTakenError(AISLE_NAME_TAKEN_MESSAGE))
     renderWith([sweet, savoury])
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sweet' }))
     fireEvent.input(screen.getByLabelText('Aisle name'), { target: { value: ' savoury ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -153,7 +170,7 @@ describe('AislesManager', () => {
 
   it('shows a plain sentence, and writes nothing, when the name is cleared', async () => {
     renderWith([sweet, savoury])
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sweet' }))
     fireEvent.input(screen.getByLabelText('Aisle name'), { target: { value: '  ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -165,7 +182,7 @@ describe('AislesManager', () => {
   describe('closing the Edit dialog', () => {
     it('asks before Cancel discards an edited name, and stays open when Keep editing is chosen', () => {
       renderWith([sweet])
-      fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Sweet' }))
       fireEvent.input(screen.getByLabelText('Aisle name'), { target: { value: 'Sugary' } })
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
@@ -176,7 +193,7 @@ describe('AislesManager', () => {
 
     it('closes without asking when the name is unchanged', () => {
       renderWith([sweet])
-      fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Sweet' }))
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
       expect(screen.queryByText('Discard changes?')).toBeNull()
@@ -185,7 +202,7 @@ describe('AislesManager', () => {
 
     it('discards an edited name from Cancel once Discard is chosen', () => {
       renderWith([sweet])
-      fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Sweet' }))
       fireEvent.input(screen.getByLabelText('Aisle name'), { target: { value: 'Sugary' } })
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
       fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
@@ -195,7 +212,7 @@ describe('AislesManager', () => {
 
     it('asks on Escape over an edit, and stays open when Keep editing is chosen', () => {
       renderWith([sweet])
-      fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Sweet' }))
       fireEvent.input(screen.getByLabelText('Aisle name'), { target: { value: 'Sugary' } })
       fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
 
@@ -205,7 +222,7 @@ describe('AislesManager', () => {
 
     it('saves an edit without asking', async () => {
       renderWith([sweet])
-      fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Sweet' }))
       fireEvent.input(screen.getByLabelText('Aisle name'), { target: { value: 'Sugary' } })
       fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -215,7 +232,7 @@ describe('AislesManager', () => {
 
     it('deletes over an edit without asking', async () => {
       renderWith([sweet])
-      fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Sweet' }))
       fireEvent.input(screen.getByLabelText('Aisle name'), { target: { value: 'Sugary' } })
       fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
 
@@ -226,7 +243,7 @@ describe('AislesManager', () => {
 
   it('deletes an Aisle even while Items carry it, offering Undo that restores it against the live Aisles', async () => {
     renderWith([sweet, savoury])
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sweet' }))
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -246,7 +263,7 @@ describe('AislesManager', () => {
     expect(document.activeElement).toBe(screen.getByLabelText('New Aisle name'))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sweet' }))
     expect(document.activeElement).toBe(screen.getByLabelText('Aisle name'))
   })
 })

@@ -62,7 +62,7 @@ function AddTagDialog({ db, tags, onClose }: AddTagDialogProps) {
             <Button variant="text" onClick={close}>
               Cancel
             </Button>
-            <Button type="submit">Add</Button>
+            <Button variant="text" type="submit">Add</Button>
           </DialogActions>
         </form>
       )}
@@ -134,11 +134,7 @@ export function TagsManager({ db }: TagsManagerProps) {
           <ListRow
             key={tag.id}
             headline={tag.name}
-            control={
-              <Button variant="text" aria-label={`Edit ${tag.name}`} onClick={() => openEdit(tag)}>
-                Edit
-              </Button>
-            }
+            onActivate={() => openEdit(tag)}
           />
         ))}
       </ul>
@@ -165,12 +161,12 @@ export function TagsManager({ db }: TagsManagerProps) {
               <Button variant="text" onClick={close}>
                 Cancel
               </Button>
-              <Button type="submit">Save</Button>
+              <Button variant="text" type="submit">Save</Button>
             </DialogActions>
           </form>
         )}
       </Dialog>
-      <Fab symbol={AddIcon} label="Add Tag" onClick={() => setAdding(true)} />
+      <Fab extended symbol={AddIcon} label="Add Tag" onClick={() => setAdding(true)} />
       {adding && <AddTagDialog db={db} tags={tags} onClose={() => setAdding(false)} />}
     </section>
   )

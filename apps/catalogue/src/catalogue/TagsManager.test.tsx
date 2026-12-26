@@ -63,6 +63,23 @@ function renderWith(tags: TagRecord[]) {
 }
 
 describe('TagsManager', () => {
+  it('confirms Add Tag and Edit Tag with text buttons, as Shops does', () => {
+    renderWith([sweet])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Tag' }))
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add' })).toHaveClass('ui-button--text')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sweet' }))
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' })).toHaveClass('ui-button--text')
+  })
+
+  it('offers Add Tag as an extended button with its label showing, as Shops does', () => {
+    renderWith([sweet])
+
+    expect(screen.getByRole('button', { name: 'Add Tag' })).toHaveClass('ui-fab--extended')
+  })
+
   it('says where to make a Tag when there are none', () => {
     renderWith([])
 
@@ -165,7 +182,7 @@ describe('TagsManager', () => {
 
   it('renames a Tag from its Edit dialog against the live Tags and closes the dialog', async () => {
     renderWith([sweet, savoury])
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sweet' }))
     expect(screen.getByLabelText('Tag name')).toHaveValue('Sweet')
     fireEvent.input(screen.getByLabelText('Tag name'), { target: { value: 'Sugary' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -177,7 +194,7 @@ describe('TagsManager', () => {
   it('shows a refused rename as an error on the name field and keeps the dialog open', async () => {
     renameTag.mockRejectedValue(new TagNameTakenError(TAG_NAME_TAKEN_MESSAGE))
     renderWith([sweet, savoury])
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sweet' }))
     fireEvent.input(screen.getByLabelText('Tag name'), { target: { value: ' savoury ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -188,7 +205,7 @@ describe('TagsManager', () => {
 
   it('shows a plain sentence, and writes nothing, when the name is cleared', async () => {
     renderWith([sweet, savoury])
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sweet' }))
     fireEvent.input(screen.getByLabelText('Tag name'), { target: { value: '  ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -200,7 +217,7 @@ describe('TagsManager', () => {
   describe('closing the Edit dialog', () => {
     it('asks before Cancel discards an edited name, and stays open when Keep editing is chosen', () => {
       renderWith([sweet])
-      fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Sweet' }))
       fireEvent.input(screen.getByLabelText('Tag name'), { target: { value: 'Sugary' } })
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
@@ -211,7 +228,7 @@ describe('TagsManager', () => {
 
     it('closes without asking when the name is unchanged', () => {
       renderWith([sweet])
-      fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Sweet' }))
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
       expect(screen.queryByText('Discard changes?')).toBeNull()
@@ -220,7 +237,7 @@ describe('TagsManager', () => {
 
     it('discards an edited name from Cancel once Discard is chosen', () => {
       renderWith([sweet])
-      fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Sweet' }))
       fireEvent.input(screen.getByLabelText('Tag name'), { target: { value: 'Sugary' } })
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
       fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
@@ -230,7 +247,7 @@ describe('TagsManager', () => {
 
     it('asks on Escape over an edit, and stays open when Keep editing is chosen', () => {
       renderWith([sweet])
-      fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Sweet' }))
       fireEvent.input(screen.getByLabelText('Tag name'), { target: { value: 'Sugary' } })
       fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
 
@@ -240,7 +257,7 @@ describe('TagsManager', () => {
 
     it('saves an edit without asking', async () => {
       renderWith([sweet])
-      fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Sweet' }))
       fireEvent.input(screen.getByLabelText('Tag name'), { target: { value: 'Sugary' } })
       fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -250,7 +267,7 @@ describe('TagsManager', () => {
 
     it('deletes over an edit without asking', async () => {
       renderWith([sweet])
-      fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Sweet' }))
       fireEvent.input(screen.getByLabelText('Tag name'), { target: { value: 'Sugary' } })
       fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
 
@@ -261,7 +278,7 @@ describe('TagsManager', () => {
 
   it('deletes a Tag even while Items carry it, offering Undo that restores it against the live Tags', async () => {
     renderWith([sweet, savoury])
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sweet' }))
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -276,7 +293,7 @@ describe('TagsManager', () => {
 
   it('focuses the Name field when Edit Tag opens', () => {
     renderWith([sweet])
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Sweet' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sweet' }))
     expect(document.activeElement).toBe(screen.getByLabelText('Tag name'))
   })
 })
