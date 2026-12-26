@@ -94,26 +94,26 @@ function firstErrorField(errors: ItemFormErrors): keyof ItemFormErrors | undefin
   return ERROR_FIELDS.find((field) => errors[field] !== undefined)
 }
 
-/** The validated fields; `categoryId` is undefined only when `hasPendingCategory`, the Category then being one still to create. */
-function parseItemFormValues(values: ItemFormValues, hasPendingCategory = false): { input: Omit<ItemInput, 'categoryId'> & { categoryId?: catalogue.CategoryId } } | { errors: ItemFormErrors } {
+/** The validated fields and the Item's Category: the id of an existing one, or `pendingCategory`, one still to create. */
+function parseItemFormValues(values: ItemFormValues, pendingCategory: ValidCategoryDraft | null): { input: Omit<ItemInput, 'categoryId'>; category: catalogue.CategoryId | ValidCategoryDraft } | { errors: ItemFormErrors } {
   const trimmedName = values.name.trim()
   const necessity = catalogue.necessitySchema.safeParse(values.necessity)
-  const categoryId = catalogue.isCategoryId(values.categoryId) ? values.categoryId : undefined
+  const category = pendingCategory ?? (catalogue.isCategoryId(values.categoryId) ? values.categoryId : undefined)
   const errors: ItemFormErrors = {}
   if (trimmedName.length === 0) errors.name = 'An Item needs a name.'
-  if (categoryId === undefined && !hasPendingCategory) errors.categoryId = 'Choose a Category.'
+  if (category === undefined) errors.categoryId = 'Choose a Category.'
   if (!necessity.success) errors.necessity = 'Choose a Necessity.'
-  // Narrows `necessity`; `errors` is non-empty whenever it is invalid.
-  if (Object.keys(errors).length > 0 || !necessity.success) return { errors }
+  // Narrows `category` and `necessity`; `errors` is non-empty whenever either is missing.
+  if (Object.keys(errors).length > 0 || category === undefined || !necessity.success) return { errors }
   const trimmedBrandNote = values.brandNote.trim()
   return {
     input: {
       name: trimmedName,
       brandNote: trimmedBrandNote.length === 0 ? undefined : trimmedBrandNote,
-      categoryId,
       necessity: necessity.data,
       shopId: catalogue.isShopId(values.shopId) ? values.shopId : undefined,
     },
+    category,
   }
 }
 
@@ -239,7 +239,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
     // Decided on the errors as they are when the update runs, not on this render's copy.
     setErrors((current) => {
       if (!(field in current)) return current
-      const result = parseItemFormValues({ ...values, [field]: value }, pendingCategory !== null)
+      const result = parseItemFormValues({ ...values, [field]: value }, pendingCategory)
       if ('errors' in result && field in result.errors) return current
       const { [field]: _cleared, ...rest } = current
       return rest
@@ -384,7 +384,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
 
   async function handleSubmit(event: JSX.TargetedEvent<HTMLFormElement>) {
     event.preventDefault()
-    const result = parseItemFormValues(values, pendingCategory !== null)
+    const result = parseItemFormValues(values, pendingCategory)
     if ('errors' in result) {
       setErrors(result.errors)
       focusField(firstErrorField(result.errors))
@@ -412,14 +412,18 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
       } catch (err) {
         return rejectTagOnSave(err)
       }
-      const categoryId = pendingCategory === null ? result.input.categoryId : await onCreateCategory(pendingCategory.name, pendingCategory.shopId)
-      if (categoryId === undefined) return
-      const withTags = { ...result.input, categoryId, tagIds: savedTagIds, ...(savedAisleId !== (item?.aisleId ?? null) ? { aisleId: savedAisleId } : {}) }
-      const input = removedBarcodes.length > 0 ? { ...withTags, removedBarcodes } : withTags
-      await onSave(
-        item ? input : { ...input, state: values.state },
-        pendingCategory === null ? undefined : { id: categoryId, defaultShopId: pendingCategory.shopId },
-      )
+      const { category } = result
+      let categoryId: catalogue.CategoryId
+      let createdCategory: Pick<CategoryRecord, 'id' | 'defaultShopId'> | undefined
+      if (typeof category === 'string') {
+        categoryId = category
+      } else {
+        categoryId = await onCreateCategory(category.name, category.shopId)
+        createdCategory = { id: categoryId, defaultShopId: category.shopId }
+      }
+      const edited = { ...result.input, categoryId, tagIds: savedTagIds, ...(savedAisleId !== (item?.aisleId ?? null) ? { aisleId: savedAisleId } : {}) }
+      const input = removedBarcodes.length > 0 ? { ...edited, removedBarcodes } : edited
+      await onSave(item ? input : { ...input, state: values.state }, createdCategory)
       onClose()
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Could not save Item')
