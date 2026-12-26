@@ -34,6 +34,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
+    "test:e2e:baselines": "UPDATE_BASELINES=1 playwright test",
     "gallery": "vite build gallery --config vite.config.ts --emptyOutDir && vite preview gallery --config vite.config.ts"
   },
   "dependencies": {
