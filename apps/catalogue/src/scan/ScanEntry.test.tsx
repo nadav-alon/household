@@ -50,6 +50,8 @@ describe('ScanEntry', () => {
     vi.unstubAllGlobals()
     const onScan = renderEntry()
     fireEvent.click(screen.getByRole('button', { name: 'Scan barcode' }))
+    expect(screen.getByText("This browser can't scan. Type the number under the barcode.")).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Type barcode' })).toBeInTheDocument()
     expect(screen.queryByText('Point the camera at a barcode')).toBeNull()
     expect(screen.queryByText('Starting the camera…')).toBeNull()
     expect(document.querySelector('video')).toBeNull()
