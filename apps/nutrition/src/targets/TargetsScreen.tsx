@@ -29,11 +29,8 @@ interface TargetField {
   readonly fieldLabel: string
 }
 
-/** The Target fields, in order: the macros, then the daily hydration Target in ml. Every Target may be left empty, and its label says so. */
-const FIELDS: readonly TargetField[] = [...MACROS, { key: 'hydrationMl', fieldLabel: 'Hydration (ml)' }].map(({ key, fieldLabel }) => ({
-  key,
-  fieldLabel: `${fieldLabel} (optional)`,
-}))
+/** The Target fields, in order: the macros, then the daily hydration Target in litres, as the Day shows it, though it is stored in ml. Every Target may be left empty, which the form says once above them. */
+const FIELDS: readonly TargetField[] = [...MACROS, { key: 'hydrationMl', fieldLabel: 'Hydration (L)' }]
 
 /** A glass or bottle size the form edits, kept in Nutrition Settings rather than with the Targets. */
 type SizeKey = keyof WaterSizes
@@ -86,6 +83,17 @@ function validate(draft: Draft, badInput: BadInput): Errors {
   return errors
 }
 
+/** The text a Target's field shows: hydration in litres to at most two decimals, the rest as stored. */
+function targetText(key: TargetKey, value: unknown): string {
+  if (typeof value !== 'number') return ''
+  return key === 'hydrationMl' ? String(Number((value / 1000).toFixed(2))) : String(value)
+}
+
+/** The stored value for what a Target's field holds: hydration litres become whole ml, at least 1. */
+function targetValue(key: TargetKey, entered: number): number {
+  return key === 'hydrationMl' ? Math.max(1, Math.round(entered * 1000)) : entered
+}
+
 function setTarget<K extends TargetKey>(targets: Targets, key: K, value: number) {
   targets[key] = BRAND_TARGET[key](value)
 }
@@ -95,7 +103,7 @@ function toTargets(draft: Draft): Targets {
   const targets: Targets = {}
   for (const { key } of FIELDS) {
     const text = draft[key].trim()
-    if (text !== '') setTarget(targets, key, Number(text))
+    if (text !== '') setTarget(targets, key, targetValue(key, Number(text)))
   }
   return targets
 }
@@ -165,7 +173,7 @@ export function TargetsScreen({ targets: port, settings }: TargetsScreenProps) {
     return port.subscribe(
       (targets) => {
         setTargetsError(null)
-        follow(Object.fromEntries(FIELDS.map(({ key }) => [key, targets?.[key] === undefined ? '' : String(targets[key])])))
+        follow(Object.fromEntries(FIELDS.map(({ key }) => [key, targetText(key, targets?.[key])])))
         setTargetsLoaded(true)
       },
       (error) => setTargetsError(error.message),
@@ -250,6 +258,7 @@ export function TargetsScreen({ targets: port, settings }: TargetsScreenProps) {
   return (
     <main class="screen targets">
       <form class="stack" noValidate onSubmit={handleSubmit}>
+        <p>Every Target is optional: leave one empty for no Target.</p>
         {FIELDS.map(renderField)}
         <section class="stack" aria-labelledby={waterHeadingId}>
           <hr class="section-divider" />
