@@ -313,6 +313,12 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
     setTagError(err instanceof Error ? err.message : 'Could not add Tag')
   }
 
+  /** Shows why a Tag could not be saved under the Tags field, and moves focus there. */
+  function rejectTagOnSave(err: unknown) {
+    showTagError(err)
+    formRef.current?.querySelector<HTMLElement>('[name="tags"]')?.focus()
+  }
+
   /** Attaches the live Tag named `tagName`, ignoring case and surrounding spaces; with none, holds the name to create on save. */
   function handleAddTag() {
     const name = tagName.trim()
@@ -389,17 +395,22 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
     try {
       // Aisle text typed but never confirmed is resolved now, so Save keeps what the field shows.
       const wantedAisle = typedAisle === '' ? pendingAisleName : typedAisle
-      const savedAisleId = wantedAisle === null ? aisleId : await resolveAisle(wantedAisle)
-      // A Tag typed but never added is attached too, and every Tag no live one has is created now.
+      // A Tag typed but never added is attached too. Every Tag name is checked before anything is created,
+      // so one no Tag can have leaves nothing behind.
       const typedTag = tagName.trim()
-      const wantedTagNames = typedTag === '' ? pendingTagNames : withPendingTagName(pendingTagNames, typedTag)
+      let wantedTagNames: string[]
+      try {
+        wantedTagNames = typedTag === '' ? pendingTagNames : withPendingTagName(pendingTagNames, typedTag)
+        for (const name of wantedTagNames) findTagByName(tags, name)
+      } catch (err) {
+        return rejectTagOnSave(err)
+      }
+      const savedAisleId = wantedAisle === null ? aisleId : await resolveAisle(wantedAisle)
       let savedTagIds = tagIds
       try {
         for (const name of wantedTagNames) savedTagIds = withTag(savedTagIds, await resolveTag(name))
       } catch (err) {
-        showTagError(err)
-        formRef.current?.querySelector<HTMLElement>('[name="tags"]')?.focus()
-        return
+        return rejectTagOnSave(err)
       }
       const categoryId = pendingCategory === null ? result.input.categoryId : await onCreateCategory(pendingCategory.name, pendingCategory.shopId)
       if (categoryId === undefined) return

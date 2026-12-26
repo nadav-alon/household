@@ -3011,6 +3011,25 @@ describe('Tags in the Item dialog', () => {
     history.replaceState(null, '')
   })
 
+  it.each([
+    ['with no pending Tag', []],
+    ['beside a pending Tag', ['eco']],
+  ])('reports a typed name no Tag can have under Tags, creating nothing, %s', async (_case, pending) => {
+    renderWithTags([])
+    openEdit()
+    fireEvent.input(screen.getByLabelText('Aisle'), { target: { value: 'Frozen' } })
+    for (const name of pending) addTag(name)
+    fireEvent.input(screen.getByLabelText('Tags'), { target: { value: '.' } })
+
+    save()
+
+    await waitFor(() => expect(screen.getByLabelText('Tags')).toHaveAccessibleDescription(/Tag name has no key/))
+    expect(screen.getByLabelText('Tags')).toHaveFocus()
+    expect(createAisle).not.toHaveBeenCalled()
+    expect(createTag).not.toHaveBeenCalled()
+    expect(updateItem).not.toHaveBeenCalled()
+  })
+
   it('attaches a Tag typed but never confirmed when saving', async () => {
     const { publishTags } = renderWithTags([sweet])
     createTag.mockImplementation(() => {
