@@ -238,31 +238,6 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
             value={draft.sourceUrl}
             onInput={(e) => change({ sourceUrl: e.currentTarget.value })}
           />
-          <EditorSection heading="Nutrition per Serving">
-            {NUTRITION_PARTS.map((part) => (
-              <TextField
-                key={part}
-                label={NUTRITION_LABELS[part]}
-                {...fieldProps(fieldId.nutrition(part))}
-                inputMode="decimal"
-                value={draft.nutrition[part]}
-                onInput={(e) => change({ nutrition: { ...draft.nutrition, [part]: e.currentTarget.value } })}
-              />
-            ))}
-            <Select
-              label="Nutrition kind"
-              {...fieldProps(fieldId.nutrition('kind'))}
-              value={draft.nutrition.kind}
-              onChange={(e) => change({ nutrition: { ...draft.nutrition, kind: recipes.RECIPE_NUTRITION_KINDS.find((k) => k === e.currentTarget.value) ?? '' } })}
-            >
-              <option value="">Not entered</option>
-              {recipes.RECIPE_NUTRITION_KINDS.map((kind) => (
-                <option key={kind} value={kind}>
-                  {NUTRITION_KIND_LABELS[kind]}
-                </option>
-              ))}
-            </Select>
-          </EditorSection>
           <EditorSection heading="Ingredients">
             <FieldError id="items-load-error" error={itemsFailed ? 'The Items could not be loaded, so Ingredients cannot be linked.' : undefined} />
             {draft.ingredients.map((ingredient, i) => (
@@ -299,6 +274,35 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
           <StepList label="Prep Step" heading="Prep Steps" steps={draft.prepSteps} idOf={fieldId.prepStep} fieldProps={fieldProps} onChange={(prepSteps) => change({ prepSteps })} onAddedKey={setAddedKey} />
           <StepList label="Step" heading="Steps" steps={draft.steps} idOf={fieldId.step} fieldProps={fieldProps} onChange={(steps) => change({ steps })} onAddedKey={setAddedKey} />
           <TextArea label="Notes" value={draft.notes} onInput={(e) => change({ notes: e.currentTarget.value })} />
+          <EditorSection heading="Nutrition per Serving">
+            <div class="nutrition-numbers">
+              {NUTRITION_PARTS.map((part) => (
+                <TextField
+                  key={part}
+                  label={NUTRITION_LABELS[part]}
+                  {...fieldProps(fieldId.nutrition(part))}
+                  inputMode="decimal"
+                  value={draft.nutrition[part]}
+                  onInput={(e) => change({ nutrition: { ...draft.nutrition, [part]: e.currentTarget.value } })}
+                />
+              ))}
+            </div>
+            {(draft.nutrition.kind !== '' || NUTRITION_PARTS.some((part) => draft.nutrition[part].trim() !== '')) && (
+              <Select
+                label="Nutrition kind"
+                {...fieldProps(fieldId.nutrition('kind'))}
+                value={draft.nutrition.kind}
+                onChange={(e) => change({ nutrition: { ...draft.nutrition, kind: recipes.RECIPE_NUTRITION_KINDS.find((k) => k === e.currentTarget.value) ?? '' } })}
+              >
+                <option value="">Not entered</option>
+                {recipes.RECIPE_NUTRITION_KINDS.map((kind) => (
+                  <option key={kind} value={kind}>
+                    {NUTRITION_KIND_LABELS[kind]}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </EditorSection>
           {entry && (
             <Button variant="text" destructive onClick={requestDelete}>
               Delete Recipe
