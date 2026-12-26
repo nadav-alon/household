@@ -475,7 +475,7 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
         onCreateCategory={(name, defaultShopId) => createCategory(db, name, defaultShopId)}
         onCreateTag={(name) => createTag(db, name)}
         onCreateAisle={(name) => createAisle(db, name)}
-        onSave={async (input) => {
+        onSave={async (input, createdCategory) => {
           if (dialog?.kind === 'restore' && editedItem) {
             await restoreItemWithEdit(db, editedItem, input)
             filterOnClose.current = editedItem.id
@@ -492,7 +492,7 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
           }
           if (!editedItem) return
           // Its reference counts move from the current record.
-          await updateItem(db, editedItem, input, categories)
+          await updateItem(db, editedItem, input, createdCategory === undefined ? categories : [...categories, createdCategory])
         }}
         onDelete={dialog?.kind === 'restore' ? undefined : handleDelete}
         onClose={closeDialog}

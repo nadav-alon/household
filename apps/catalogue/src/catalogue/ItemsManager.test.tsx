@@ -1485,6 +1485,29 @@ describe('adding a Category from the Item dialog', () => {
     expect(createCategory).toHaveBeenCalledWith(fakeDb, 'First aid', pharmacy.id)
   })
 
+  it('saves an edit into a new Category with that Category\'s default Shop known', async () => {
+    const created = catalogue.categoryId('first-aid')
+    renderWith([bandages], [medicine], [pharmacy])
+    createCategory.mockResolvedValue(created)
+    fireEvent.click(screen.getByText('Bandages'))
+    chooseNewCategory()
+    fireEvent.input(screen.getByLabelText('New Category name'), { target: { value: 'First aid' } })
+    choose(screen.getByLabelText('Default Shop'), pharmacy.id)
+    fireEvent.click(screen.getByRole('button', { name: 'Create Category' }))
+    choose(screen.getByLabelText('Shop override'), pharmacy.id)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() =>
+      expect(updateItem).toHaveBeenCalledWith(
+        fakeDb,
+        bandages,
+        expect.objectContaining({ categoryId: created, shopId: pharmacy.id }),
+        expect.arrayContaining([medicine, { id: created, defaultShopId: pharmacy.id }]),
+      ),
+    )
+  })
+
   it('creates no Category when the dialog is discarded', async () => {
     renderWith([], [medicine], [pharmacy])
     openDialog()

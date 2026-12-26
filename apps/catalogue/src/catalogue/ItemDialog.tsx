@@ -51,8 +51,9 @@ export interface ItemDialogProps {
   /**
    * Called with the validated fields, and the Item's Barcodes the Member removed, when they save; a rejection
    * is shown in the dialog and keeps it open. Only an added Item carries the `state` it starts at.
+   * `createdCategory` is the Category this save created, which `categories` as the caller last rendered it lacks.
    */
-  onSave: (input: ItemSave) => Promise<void>
+  onSave: (input: ItemSave, createdCategory?: Pick<CategoryRecord, 'id' | 'defaultShopId'>) => Promise<void>
   /**
    * Called when they delete the Item being edited, just before the dialog closes; the Delete button shows only when
    * editing and this is given, so a dialog restoring a deleted Item omits it.
@@ -399,7 +400,10 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
       if (categoryId === undefined) return
       const withTags = { ...result.input, categoryId, tagIds: savedTagIds, ...(savedAisleId !== (item?.aisleId ?? null) ? { aisleId: savedAisleId } : {}) }
       const input = removedBarcodes.length > 0 ? { ...withTags, removedBarcodes } : withTags
-      await onSave(item ? input : { ...input, state: values.state })
+      await onSave(
+        item ? input : { ...input, state: values.state },
+        pendingCategory === null ? undefined : { id: categoryId, defaultShopId: pendingCategory.shopId },
+      )
       onClose()
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Could not save Item')
