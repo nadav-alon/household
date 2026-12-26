@@ -1508,6 +1508,23 @@ describe('adding a Category from the Item dialog', () => {
     )
   })
 
+  it('creates no Category replaced by another before saving', async () => {
+    renderWith([], [medicine], [pharmacy])
+    openDialog()
+    fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Plasters' } })
+    choose(screen.getByLabelText('Necessity'), 'essential')
+    chooseNewCategory()
+    fireEvent.input(screen.getByLabelText('New Category name'), { target: { value: 'First aid' } })
+    choose(screen.getByLabelText('Default Shop'), pharmacy.id)
+    fireEvent.click(screen.getByRole('button', { name: 'Create Category' }))
+    choose(dialogField('Category'), medicine.id)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+    await waitFor(() => expect(createItem).toHaveBeenCalledWith(fakeDb, expect.objectContaining({ categoryId: medicine.id })))
+    expect(createCategory).not.toHaveBeenCalled()
+  })
+
   it('creates no Category when the dialog is discarded', async () => {
     renderWith([], [medicine], [pharmacy])
     openDialog()
@@ -3028,6 +3045,22 @@ describe('Tags in the Item dialog', () => {
     expect(createAisle).not.toHaveBeenCalled()
     expect(createTag).not.toHaveBeenCalled()
     expect(updateItem).not.toHaveBeenCalled()
+  })
+
+  it('creates no Tag or Aisle removed again before saving', async () => {
+    renderWithTags([])
+    openEdit()
+    addTag('eco')
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove Tag eco' }))
+    fireEvent.input(screen.getByLabelText('Aisle'), { target: { value: 'Frozen' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Set Aisle' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear Aisle' }))
+
+    save()
+
+    await waitFor(() => expect(updateItem).toHaveBeenCalledWith(fakeDb, bandages, expect.objectContaining({ tagIds: [] }), expect.anything()))
+    expect(createTag).not.toHaveBeenCalled()
+    expect(createAisle).not.toHaveBeenCalled()
   })
 
   it('attaches a Tag typed but never confirmed when saving', async () => {
