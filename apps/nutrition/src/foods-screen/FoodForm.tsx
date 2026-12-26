@@ -12,6 +12,7 @@ import { showDeletedWithUndo } from '../show-deleted-with-undo.ts'
 import { useLeaveGuard } from '../use-leave-guard.tsx'
 import { MACRO_ERROR, NAME_ERROR } from '../food-field-errors.ts'
 import { MACROS, type MacroKey } from '../macros.ts'
+import { MlPerServingField } from '../MlPerServingField.tsx'
 import { parseMlPerServing } from '../ml-per-serving.ts'
 import type { ProductLookup } from '../open-food-facts/open-food-facts.ts'
 import { LookupNote, type LookupStatus } from '../open-food-facts/LookupNote.tsx'
@@ -223,26 +224,19 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
             }}
           />
         ))}
-        <TextField
-          label="ml per serving (optional)"
-          aria-describedby="ml-hint"
-          type="number"
-          inputMode="decimal"
-          step="any"
+        <MlPerServingField
           value={draft.mlPerServing}
           error={errors.mlPerServing}
-          onInput={(event) => {
-            const { value, validity } = event.currentTarget
+          onInput={(value, unparsed) => {
             setBadInput((previous) => {
               const next = { ...previous }
-              if (value === '' && validity.badInput) next.mlPerServing = true
+              if (unparsed) next.mlPerServing = true
               else delete next.mlPerServing
               return next
             })
             setDraft({ ...draft, mlPerServing: value })
           }}
         />
-        <p id="ml-hint">Counts toward Hydration when logged.</p>
         <LookupNote status={lookup} />
         {itemOptions.length > 0 && (
           <>

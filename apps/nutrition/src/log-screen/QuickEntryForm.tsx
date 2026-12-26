@@ -11,6 +11,7 @@ import { errorMessage } from '../error-message.ts'
 import { findSameFood, type FoodFields, type Foods, type SavedFood } from '../foods/foods.ts'
 import { MACRO_ERROR, NAME_ERROR } from '../food-field-errors.ts'
 import { MACROS, type MacroKey } from '../macros.ts'
+import { MlPerServingField } from '../MlPerServingField.tsx'
 import { parseMlPerServing } from '../ml-per-serving.ts'
 import type { ProductLookup } from '../open-food-facts/open-food-facts.ts'
 import { LookupNote, type LookupStatus } from '../open-food-facts/LookupNote.tsx'
@@ -274,21 +275,14 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
             error={shows(key) ? macroErrors[key] : undefined}
           />
         ))}
-        <TextField
-          label="ml per serving (optional)"
-          aria-describedby="ml-hint"
-          type="number"
-          inputMode="decimal"
-          step="any"
+        <MlPerServingField
           value={mlText}
-          onInput={(event) => {
-            const { value, validity } = event.currentTarget
-            setMlBadInput(value === '' && validity.badInput)
+          error={saveTapped ? mlError : undefined}
+          onInput={(value, unparsed) => {
+            setMlBadInput(unparsed)
             setMlText(value)
           }}
-          error={saveTapped ? mlError : undefined}
         />
-        <p id="ml-hint">Counts toward Hydration when logged.</p>
         <LookupNote status={lookup} />
         <Checkbox label="Save as food" checked={saveAsFood} disabled={itemId !== undefined} onChange={(event) => setSaveAsFood(event.currentTarget.checked)} />
         {saveAsFood && (
