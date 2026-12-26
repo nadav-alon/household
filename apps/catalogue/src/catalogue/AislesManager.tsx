@@ -62,7 +62,7 @@ function AddAisleDialog({ db, aisles, onClose }: AddAisleDialogProps) {
             <Button variant="text" onClick={close}>
               Cancel
             </Button>
-            <Button type="submit">Add</Button>
+            <Button variant="text" type="submit">Add</Button>
           </DialogActions>
         </form>
       )}
@@ -134,11 +134,7 @@ export function AislesManager({ db }: AislesManagerProps) {
           <ListRow
             key={aisle.id}
             headline={aisle.name}
-            control={
-              <Button variant="text" aria-label={`Edit ${aisle.name}`} onClick={() => openEdit(aisle)}>
-                Edit
-              </Button>
-            }
+            onActivate={() => openEdit(aisle)}
           />
         ))}
       </ul>
@@ -165,12 +161,12 @@ export function AislesManager({ db }: AislesManagerProps) {
               <Button variant="text" onClick={close}>
                 Cancel
               </Button>
-              <Button type="submit">Save</Button>
+              <Button variant="text" type="submit">Save</Button>
             </DialogActions>
           </form>
         )}
       </Dialog>
-      <Fab symbol={AddIcon} label="Add Aisle" onClick={() => setAdding(true)} />
+      <Fab extended symbol={AddIcon} label="Add Aisle" onClick={() => setAdding(true)} />
       {adding && <AddAisleDialog db={db} aisles={aisles} onClose={() => setAdding(false)} />}
     </section>
   )

@@ -63,7 +63,9 @@ beforeEach(() => {
 })
 
 function openEditor(categoryName: string) {
-  fireEvent.click(screen.getByRole('button', { name: `Edit ${categoryName}` }))
+  // The row button's name also carries the Shop's, so find the row by its headline, matched whole.
+  const row = screen.getByText(categoryName, { selector: 'span' }).closest('li')!
+  fireEvent.click(within(row).getByRole('button'))
 }
 
 function renderWith(categories: CategoryRecord[], shops: ShopRecord[]) {
@@ -87,6 +89,23 @@ function renderWith(categories: CategoryRecord[], shops: ShopRecord[]) {
 }
 
 describe('CategoriesManager', () => {
+  it('confirms Add Category and Edit Category with text buttons, as Shops does', () => {
+    renderWith([medicine], [pharmacy, grocery])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Category' }))
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add' })).toHaveClass('ui-button--text')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    openEditor('Medicine')
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' })).toHaveClass('ui-button--text')
+  })
+
+  it('offers Add Category as an extended button with its label showing, as Shops does', () => {
+    renderWith([medicine], [pharmacy, grocery])
+
+    expect(screen.getByRole('button', { name: 'Add Category' })).toHaveClass('ui-fab--extended')
+  })
+
   it('has a back arrow in the top app bar’s leading slot that returns to Settings', () => {
     watchCategories.mockReturnValue(categoriesUnsubscribe)
     watchShops.mockReturnValue(shopsUnsubscribe)
