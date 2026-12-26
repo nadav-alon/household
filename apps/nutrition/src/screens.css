@@ -414,3 +414,13 @@ body:has(.ui-snackbar:not(:empty)) .log-screen {
 .log-quick .ui-field__control {
   scroll-margin-top: calc(var(--shell-top-bar-height) + var(--md-sys-spacing-4));
 }
+
+/* A field's hint: supporting text, body-medium in on-surface-variant, inset like the field's error and pulled up out of the column's gap to sit under its field. */
+.stack .field-hint {
+  margin: calc(var(--md-sys-spacing-1) - var(--md-sys-spacing-4)) var(--md-sys-spacing-4) 0;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+  font-weight: var(--md-sys-typescale-body-medium-weight);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
