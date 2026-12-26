@@ -176,7 +176,7 @@ Nutrition of one serving (`perServing`) with an optional label for it (`servingL
 `estimated` when the numbers are a guess rather than a label or source, optionally `itemId`, the
 Item it is made from (at most one live Food per Item, held by the claim `itemFoods/{itemId}` written with the link; every live linked Food holds its claim, enforced by the rules),
 and `mlPerServing`, the volume in ml of one serving when it is a drink (positive; absent means it is not
-one), and `gramsPerServing`, the mass in grams of one serving (positive; absent means it is not known).
+one), `gramsPerServing`, the mass in grams of one serving (positive; absent means it is not known), and `gramsPerTbsp`, the mass in grams of one level tablespoon (15 ml) (positive; absent means it is not known; a Log Entry does not copy it, and it does not make the Food a Drink).
 Soft-deletable and never
 hard-deleted. The Food form chooses only among the Items no other Food has, and the Food list shows the
 linked Item. Edited only in the nutrition app.
