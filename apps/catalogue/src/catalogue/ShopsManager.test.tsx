@@ -913,6 +913,19 @@ describe('ShopsManager aisle order', () => {
     expect(rows[1]).not.toHaveClass('aisle-order-row--dragging')
   })
 
+  it('saves a mouse drag from the handle when the native drag cancels the pointer', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id] }, [bakery, dairy])
+    const rows = dialog.getAllByRole('listitem')
+    const handle = rows[1]!.children[0] as SVGElement
+
+    fireEvent.pointerDown(handle, { pointerType: 'mouse', pointerId: 1 })
+    fireEvent.dragStart(rows[1]!)
+    fireEvent.pointerCancel(handle, { pointerType: 'mouse', pointerId: 1 })
+    fireEvent.drop(rows[0]!)
+
+    expect(setAisleOrder).toHaveBeenCalledWith(fakeDb, expect.anything(), [bakery.id, dairy.id])
+  })
+
   it('stops the handle scrolling on touch', () => {
     expect(declaration('src/catalogue/StoresManager.css', '.aisle-order-row__handle', 'touch-action')).toBe('none')
   })

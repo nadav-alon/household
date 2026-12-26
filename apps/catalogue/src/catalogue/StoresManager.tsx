@@ -204,7 +204,10 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
         else if (target !== null && target !== index) save(moveAisle(arranged, index, target))
         endPointerDrag()
       },
-      onPointerCancel: () => endPointerDrag(),
+      /** A mouse drag from the handle cancels its pointer when the native drag starts, which must leave that drag running. */
+      onPointerCancel: () => {
+        if (pointerDrag.current) endPointerDrag()
+      },
     }
   }
 
