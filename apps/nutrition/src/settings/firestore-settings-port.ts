@@ -16,7 +16,7 @@ export function firestoreSettingsPort(db: Firestore, uid: core.Uid): SettingsPor
           if (!snapshot.exists()) return onChange(false)
           const parsed = nutrition.nutritionSettingsSchema.safeParse(snapshot.data())
           if (parsed.success) onChange(parsed.data.googleHealthSync === true)
-          else onError(new Error(`Malformed Nutrition Settings document: ${parsed.error.message}`))
+          else onError(new Error(`Malformed nutrition settings document: ${parsed.error.message}`))
         },
         onError,
       )
@@ -26,7 +26,7 @@ export function firestoreSettingsPort(db: Firestore, uid: core.Uid): SettingsPor
         ref,
         (snapshot) => {
           const parsed = nutrition.nutritionSettingsSchema.safeParse(snapshot.exists() ? snapshot.data() : {})
-          if (!parsed.success) return onError(new Error(`Malformed Nutrition Settings document: ${parsed.error.message}`))
+          if (!parsed.success) return onError(new Error(`Malformed nutrition settings document: ${parsed.error.message}`))
           onChange({
             glassMl: parsed.data.glassMl ?? nutrition.DEFAULT_GLASS_ML,
             bottleMl: parsed.data.bottleMl ?? nutrition.DEFAULT_BOTTLE_ML,

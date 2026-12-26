@@ -25,7 +25,7 @@ export function RecipeServingsStep({ name, onSave, onBack }: RecipeServingsStepP
     <main class="screen log-recipe-servings">
       <BackArrow onClick={onBack} />
       <h2 class="screen-headline">{name}</h2>
-      <p>This Recipe has no Servings yet. How many does it make?</p>
+      <p>This recipe has no servings yet. How many does it make?</p>
       <form class="stack" onSubmit={submit}>
         <TextField
           label="Recipe servings"

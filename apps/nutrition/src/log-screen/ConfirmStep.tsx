@@ -41,7 +41,7 @@ export function ConfirmStep({ log, stock, picked, day, now, onSaved, onBack }: C
       <BackArrow onClick={onBack} />
       <h2 class="screen-headline">{picked.name}</h2>
       {picked.servingLabel !== undefined && <p>1 serving: {picked.servingLabel}</p>}
-      {eaten !== undefined && <NutritionGrid nutrition={eaten} label="Nutrition for these Servings" />}
+      {eaten !== undefined && <NutritionGrid nutrition={eaten} label="Nutrition for these servings" />}
       <form class="stack" onSubmit={handleSubmit}>
         {fields}
         {error !== null && <p role="alert">{error}</p>}

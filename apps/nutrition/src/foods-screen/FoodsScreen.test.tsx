@@ -54,7 +54,7 @@ describe('FoodsScreen list', () => {
 
   it('says so when there are no Foods', async () => {
     renderInAppBar(<Foods foods={fakeFoods()} />)
-    expect(await screen.findByText('No Foods yet.')).toBeInTheDocument()
+    expect(await screen.findByText('No foods yet.')).toBeInTheDocument()
   })
 
   it('shows a listing failure', async () => {
@@ -105,7 +105,7 @@ describe('FoodsScreen search', () => {
   it('says so when nothing matches', async () => {
     await searched('pizza')
     expect(screen.queryByRole('listitem')).toBeNull()
-    expect(screen.getByText('No Foods match.')).toBeInTheDocument()
+    expect(screen.getByText('No foods match.')).toBeInTheDocument()
   })
 })
 
@@ -182,7 +182,7 @@ describe('FoodsScreen add', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
     fill('Name', 'Cola')
     fillNutrition('139', '0', '35', '0')
-    fill('ml per Serving (optional)', '330')
+    fill('ml per serving (optional)', '330')
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await screen.findByRole('listitem')
     expect(await listed(foods)).toEqual([expect.objectContaining({ name: 'Cola', mlPerServing: 330 })])
@@ -221,9 +221,9 @@ describe('FoodsScreen add', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
     fill('Name', 'Cola')
     fillNutrition('139', '0', '35', '0')
-    fill('ml per Serving (optional)', '0')
+    fill('ml per serving (optional)', '0')
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(screen.getByLabelText('ml per Serving (optional)')).toBeInvalid()
+    expect(screen.getByLabelText('ml per serving (optional)')).toBeInvalid()
     expect(add).not.toHaveBeenCalled()
   })
 
@@ -324,13 +324,13 @@ describe('FoodsScreen edit', () => {
     await foods.add({ ...apple, name: 'Cola', mlPerServing: nutrition.milliliters(330) })
     renderInAppBar(<Foods foods={foods} />)
     fireEvent.click(await screen.findByRole('button', { name: /Cola/ }))
-    expect(screen.getByLabelText('ml per Serving (optional)')).toHaveValue(330)
-    fill('ml per Serving (optional)', '500')
+    expect(screen.getByLabelText('ml per serving (optional)')).toHaveValue(330)
+    fill('ml per serving (optional)', '500')
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await screen.findByRole('listitem')
     expect((await listed(foods))[0]?.mlPerServing).toBe(500)
     fireEvent.click(screen.getByRole('button', { name: /Cola/ }))
-    fill('ml per Serving (optional)', '')
+    fill('ml per serving (optional)', '')
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await screen.findByRole('listitem')
     expect((await listed(foods))[0]?.mlPerServing).toBeUndefined()
@@ -493,7 +493,7 @@ describe('FoodsScreen back arrow', () => {
 
   it('has one Back when the Food is no longer there', async () => {
     renderInAppBar(<FoodsScreen foods={fakeFoods()} form={'gone' as nutrition.FoodId} onOpenForm={() => {}} onCloseForm={() => {}} />)
-    await screen.findByText('That Food is no longer there.')
+    await screen.findByText('That food is no longer there.')
     expectOneBackInAppBar()
   })
 })

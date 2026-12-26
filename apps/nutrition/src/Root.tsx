@@ -31,7 +31,7 @@ export function Root() {
 
   if (proposed !== null) {
     return (
-      <CentredCard appName={APP_NAME} title="Switch Household?">
+      <CentredCard appName={APP_NAME} title="Switch household?">
         <p>
           This link carries the config of another Firebase project (<code>{proposed.projectId}</code>). Accepting it
           also repoints the Catalogue on this device.
@@ -46,7 +46,7 @@ export function Root() {
           Switch to {proposed.projectId}
         </Button>
         <Button variant="tonal" onClick={() => settle(config)}>
-          Keep the current Household
+          Keep the current household
         </Button>
       </CentredCard>
     )

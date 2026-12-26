@@ -222,7 +222,7 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
           />
         ))}
         <TextField
-          label="ml per Serving (optional)"
+          label="ml per serving (optional)"
           type="number"
           inputMode="decimal"
           step="any"

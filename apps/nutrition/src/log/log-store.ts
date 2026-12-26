@@ -118,5 +118,5 @@ export interface LogStore {
 /** Throws unless `entry` is fit to be logged: positive servings and a name. Both adapters refuse the same entries. */
 export function assertNewLogEntry(entry: NewLogEntry): void {
   servings(entry.servings)
-  if (entry.name === '') throw new Error('A Log Entry needs a name')
+  if (entry.name === '') throw new Error('A log entry needs a name')
 }
