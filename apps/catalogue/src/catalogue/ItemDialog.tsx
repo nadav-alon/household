@@ -188,6 +188,12 @@ function withTag(ids: catalogue.TagId[], id: catalogue.TagId): catalogue.TagId[]
   return ids.includes(id) ? ids : [...ids, id]
 }
 
+/** `names` with `name` added, unless one of them already names the same Tag. Throws on a name no Tag can have. */
+function withPendingTagName(names: string[], name: string): string[] {
+  const key = catalogue.tagNameKey(name)
+  return names.some((pending) => catalogue.tagNameKey(pending) === key) ? names : [...names, name]
+}
+
 function sameTagIds(a: catalogue.TagId[], b: catalogue.TagId[]) {
   return a.length === b.length && a.every((id) => b.includes(id))
 }
@@ -315,8 +321,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
     try {
       const existing = findTagByName(tags, name)
       if (existing !== undefined) return attachTag(existing.id)
-      const key = catalogue.tagNameKey(name)
-      setPendingTagNames((current) => (current.some((pending) => catalogue.tagNameKey(pending) === key) ? current : [...current, name]))
+      setPendingTagNames((current) => withPendingTagName(current, name))
       setTagName('')
     } catch (err) {
       showTagError(err)
@@ -387,7 +392,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
       const savedAisleId = wantedAisle === null ? aisleId : await resolveAisle(wantedAisle)
       // A Tag typed but never added is attached too, and every Tag no live one has is created now.
       const typedTag = tagName.trim()
-      const wantedTagNames = typedTag === '' || pendingTagNames.some((name) => catalogue.tagNameKey(name) === catalogue.tagNameKey(typedTag)) ? pendingTagNames : [...pendingTagNames, typedTag]
+      const wantedTagNames = typedTag === '' ? pendingTagNames : withPendingTagName(pendingTagNames, typedTag)
       let savedTagIds = tagIds
       try {
         for (const name of wantedTagNames) savedTagIds = withTag(savedTagIds, await resolveTag(name))
