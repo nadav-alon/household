@@ -44,7 +44,7 @@ export interface ItemDialogProps {
   aisles: readonly AisleRecord[]
   /** Creates a Category and resolves with its id; a rejection is shown in the dialog's Category prompt. */
   onCreateCategory: (name: string, defaultShopId: catalogue.ShopId) => Promise<catalogue.CategoryId>
-  /** Creates a Tag named `name` and resolves with its id; a rejection is shown under the Tags field. */
+  /** Creates a Tag named `name` and resolves with its id; a rejection is shown under the Tags field, and keeps the dialog open when it comes from saving. */
   onCreateTag: (name: string) => Promise<catalogue.TagId>
   /** Creates an Aisle named `name` and resolves with its id; a rejection is shown under the Aisle field. */
   onCreateAisle: (name: string) => Promise<catalogue.AisleId>
@@ -180,6 +180,10 @@ function openingCategoryId({ item, restoring, categories, initialCategoryId }: P
   return restoring && !isLiveReference(categories, item.categoryId) ? '' : item.categoryId
 }
 
+function withTag(ids: catalogue.TagId[], id: catalogue.TagId): catalogue.TagId[] {
+  return ids.includes(id) ? ids : [...ids, id]
+}
+
 function sameTagIds(a: catalogue.TagId[], b: catalogue.TagId[]) {
   return a.length === b.length && a.every((id) => b.includes(id))
 }
@@ -279,9 +283,18 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
 
   /** Attaches the Tag `id` and empties the Tags field. */
   function attachTag(id: catalogue.TagId) {
-    setTagIds((current) => (current.includes(id) ? current : [...current, id]))
+    setTagIds((current) => withTag(current, id))
     setTagName('')
     setTagError(null)
+  }
+
+  /** The id of the live Tag named `name`, creating it when there is none. */
+  async function resolveTag(name: string): Promise<catalogue.TagId> {
+    return findTagByName(tags, name)?.id ?? (await onCreateTag(name))
+  }
+
+  function showTagError(err: unknown) {
+    setTagError(err instanceof Error ? err.message : 'Could not add Tag')
   }
 
   /** Attaches the live Tag named `tagName`, ignoring case and surrounding spaces, creating it when there is none. */
@@ -290,10 +303,9 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
     if (name === '') return
     setTagError(null)
     try {
-      const id = findTagByName(tags, name)?.id ?? (await onCreateTag(name))
-      attachTag(id)
+      attachTag(await resolveTag(name))
     } catch (err) {
-      setTagError(err instanceof Error ? err.message : 'Could not add Tag')
+      showTagError(err)
     }
   }
 
@@ -353,8 +365,20 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
     try {
       // Aisle text typed but never confirmed is resolved now, so Save keeps what the field shows.
       const savedAisleId = typedAisle === '' ? aisleId : await resolveAisle(typedAisle)
-      const withTags = { ...result.input, tagIds, ...(savedAisleId !== (item?.aisleId ?? null) ? { aisleId: savedAisleId } : {}) }
-      const input = removedBarcodes.length > 0 ? { ...withTags, removedBarcodes } : withTags
+      // Likewise a Tag typed but never added is attached now.
+      const typedTag = tagName.trim()
+      let savedTagIds = tagIds
+      if (typedTag !== '') {
+        try {
+          savedTagIds = withTag(tagIds, await resolveTag(typedTag))
+        } catch (err) {
+          showTagError(err)
+          formRef.current?.querySelector<HTMLElement>('[name="tags"]')?.focus()
+          return
+        }
+      }
+      const edited = { ...result.input, tagIds: savedTagIds, ...(savedAisleId !== (item?.aisleId ?? null) ? { aisleId: savedAisleId } : {}) }
+      const input = removedBarcodes.length > 0 ? { ...edited, removedBarcodes } : edited
       await onSave(item ? input : { ...input, state: values.state })
       onClose()
     } catch (err) {
@@ -476,6 +500,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
           ))}
         </Select>
         <SuggestField
+          name="tags"
           label="Tags"
           error={tagError ?? undefined}
           value={tagName}
