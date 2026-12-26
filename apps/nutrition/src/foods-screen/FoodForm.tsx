@@ -43,7 +43,7 @@ export interface FoodFormProps {
   foods: Foods
   /** The Food being edited; without one the form adds a new Food. */
   food?: SavedFood
-  /** The live Items this Food may be linked to: those no other Food has. The Food's own Item is offered even when it is missing from here. */
+  /** The live Items this Food may be linked to: those no other Food has. The Food's own Item, and the one picked in the form, are offered even when missing from here. */
   items: readonly FoodItem[]
   /** Looks a barcode up; with it, a new Food's fields are prefilled from the first barcode of the Item the Member picks. */
   lookUpProduct?: ProductLookup
@@ -63,8 +63,10 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
     estimated: food?.estimated ?? false,
     itemId: food?.itemId ?? '',
   }
-  const itemOptions = food?.itemId === undefined || items.some((item) => item.id === food.itemId) ? items : [{ id: food.itemId, name: 'Unavailable item' }, ...items]
   const [draft, setDraft] = useState<Draft>(initial)
+  /** The Food's own link and the draft's that `items` does not hold: offered all the same, so the Member can see and clear them. */
+  const unavailable = [...new Set([initial.itemId, draft.itemId])].filter((id) => id !== '' && !items.some((item) => item.id === id))
+  const itemOptions: readonly (Omit<FoodItem, 'id'> & { id: string })[] = [...unavailable.map((id) => ({ id, name: 'Unavailable item' })), ...items]
   const [badInput, setBadInput] = useState<BadInput>({})
   const [errors, setErrors] = useState<Errors>({})
   const [saving, setSaving] = useState(false)

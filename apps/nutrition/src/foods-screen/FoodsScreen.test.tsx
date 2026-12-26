@@ -619,6 +619,29 @@ describe('FoodsScreen Item link', () => {
     expect(screen.getByLabelText('Catalogue item')).toHaveValue(rice)
   })
 
+  it('offers a linked Item that is unavailable, even with no other Item to link', async () => {
+    const foods = fakeFoods()
+    await foods.add({ ...schnitzel, itemId: core.itemId('gone') })
+    renderInAppBar(<Foods foods={foods} />)
+    fireEvent.click(await screen.findByRole('button', { name: /Canteen schnitzel/ }))
+    expect(optionNames()).toEqual(['None', 'Unavailable item'])
+    expect(screen.getByLabelText('Catalogue item')).toHaveValue('gone')
+  })
+
+  it('keeps a picked Item that stops being offered in view, so it can be cleared', async () => {
+    const foods = fakeFoods()
+    const rice = foods.addItem('Rice')
+    renderInAppBar(<Foods foods={foods} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
+    fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: rice } })
+    // Another device links the Item to a Food of its own.
+    await act(async () => void (await foods.add({ ...apple, itemId: rice })))
+    expect(optionNames()).toEqual(['None', 'Unavailable item'])
+    expect(screen.getByLabelText('Catalogue item')).toHaveValue(rice)
+    fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: '' } })
+    expect(screen.queryByLabelText('Catalogue item')).not.toBeInTheDocument()
+  })
+
   it('links the Food on save, and the list shows the Item', async () => {
     const { foods, rice, schnitzelId } = await withItems()
     renderInAppBar(<Foods foods={foods} />)
