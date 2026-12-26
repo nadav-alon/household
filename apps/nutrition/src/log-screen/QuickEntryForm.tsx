@@ -276,6 +276,7 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
         ))}
         <TextField
           label="ml per Serving (optional)"
+          aria-describedby="ml-hint"
           type="number"
           inputMode="decimal"
           step="any"
@@ -287,6 +288,7 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
           }}
           error={saveTapped ? mlError : undefined}
         />
+        <p id="ml-hint">Counts toward Hydration when logged.</p>
         <LookupNote status={lookup} />
         <Checkbox label="Save as Food" checked={saveAsFood} disabled={itemId !== undefined} onChange={(event) => setSaveAsFood(event.currentTarget.checked)} />
         {saveAsFood && (

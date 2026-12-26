@@ -223,6 +223,7 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
         ))}
         <TextField
           label="ml per Serving (optional)"
+          aria-describedby="ml-hint"
           type="number"
           inputMode="decimal"
           step="any"
@@ -239,15 +240,26 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
             setDraft({ ...draft, mlPerServing: value })
           }}
         />
+        <p id="ml-hint">Counts toward Hydration when logged.</p>
         <LookupNote status={lookup} />
-        <Select label="Item" value={draft.itemId} onChange={(event) => setDraft({ ...draft, itemId: event.currentTarget.value })}>
-          <option value="">None</option>
-          {itemOptions.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </Select>
+        {itemOptions.length > 0 && (
+          <>
+            <Select
+              label="Catalogue item"
+              aria-describedby="food-item-hint"
+              value={draft.itemId}
+              onChange={(event) => setDraft({ ...draft, itemId: event.currentTarget.value })}
+            >
+              <option value="">None</option>
+              {itemOptions.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </Select>
+            <p id="food-item-hint">Link this food to an item in your Catalogue.</p>
+          </>
+        )}
         <Checkbox label="Estimated" checked={draft.estimated} onChange={(event) => {
             estimatedTouched.current = true
             setDraft({ ...draft, estimated: event.currentTarget.checked })

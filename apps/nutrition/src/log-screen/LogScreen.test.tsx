@@ -686,6 +686,12 @@ describe('LogScreen Quick Entry', () => {
     expect(entriesOn(log, TODAY)).toEqual([])
   })
 
+  it('says ml per Serving is what counts a Food toward Hydration', async () => {
+    await setup({ withRecents: false })
+    fillQuick('Juice', apple)
+    expect(screen.getByLabelText('ml per Serving (optional)')).toHaveAccessibleDescription('Counts toward Hydration when logged.')
+  })
+
   it('blocks saving ml per Serving text the number input cannot parse', async () => {
     const { log, onDone } = await setup({ withRecents: false })
     fillQuick('Juice', apple)
