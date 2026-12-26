@@ -257,6 +257,15 @@ main.screen.sign-in p {
   cursor: pointer;
 }
 
+/* The Log button floats over the inline end of whatever rests behind it, so the rows with something trailing stop short of it;
+   the rest of the Day, the summary card above all, keeps its full width. 6rem covers the extended FAB labelled Log: its width follows
+   its content, so revisit this if the label, icon or FAB padding changes. The extra class outranks these rows' own padding. */
+.day-screen .day-slide .entry-list,
+.day-screen .day-slide .meal-heading,
+.day-screen .day-slide .hydration-toggle {
+  padding-inline-end: calc(6rem + var(--md-sys-spacing-4));
+}
+
 /* The Hydration section's heading, preset buttons and list sit 8dp apart. */
 .day-screen .hydration {
   display: flex;

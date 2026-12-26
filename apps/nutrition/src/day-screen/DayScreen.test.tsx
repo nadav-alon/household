@@ -12,7 +12,7 @@ import { fakeLogStore } from '../log/fake-log-store.ts'
 import { fakeTargetsPort } from '../targets/fake-targets-port.ts'
 import { fakeWaterLog } from '../water/fake-water-log.ts'
 import { fakeSettingsPort } from '../settings/fake-settings-port.ts'
-import { cssRule, cssRuleInMedia, hasRuleMatching, matchesWideRule } from '../test/css-rule.ts'
+import { cssRule, cssRuleInMedia, hasRuleMatching, matchesWideRule, selectorsDeclaring } from '../test/css-rule.ts'
 import { DayScreen, type DayScreenProps } from './DayScreen.tsx'
 
 // 2026-03-10 12:00 in America/New_York (the test time zone).
@@ -694,6 +694,25 @@ describe('DayScreen Log in reach', () => {
 
   it('leaves room under the last row for the FAB', () => {
     expect(cssRule('.screen:has(> .ui-fab)')).toContain('padding-block-end: calc(3.5rem + 2 * var(--md-sys-spacing-4))')
+  })
+
+  it('reserves inline-end space on the entry lists, meal heading and Hydration row, not on the whole Day', async () => {
+    const log = fakeLogStore()
+    await log.create(entry('Toast', 'breakfast', 8, 400))
+    const water = fakeWaterLog()
+    await water.create({ amountMl: nutrition.milliliters(250), drankAt: NOW })
+    const { container } = renderScreen({ log, water })
+    fireEvent.click(screen.getByRole('button', { name: /^Hydration/ }))
+    const reserved = selectorsDeclaring('padding-inline-end: calc(6rem + var(--md-sys-spacing-4))')
+    const isReserved = (element: Element) => reserved.some((selector) => element.matches(selector))
+    const lists = container.querySelectorAll('.entry-list')
+    expect(lists).toHaveLength(2)
+    for (const row of [...lists, container.querySelector('.meal-heading')!, container.querySelector('.hydration-toggle')!]) {
+      expect(isReserved(row)).toBe(true)
+    }
+    for (const whole of ['.day-slide', '.day-summary', '.day-nav']) {
+      expect(isReserved(container.querySelector(whole)!)).toBe(false)
+    }
   })
 
   it('leaves the Today shortcut where it is on wide windows', () => {
