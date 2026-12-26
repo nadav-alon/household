@@ -1,4 +1,4 @@
-import { INGREDIENT_UNITS, type Ingredient, type IngredientUnit } from "./recipe.ts";
+import { INGREDIENT_UNITS, type Ingredient, type IngredientUnit, type Recipe } from "./recipe.ts";
 
 /** How much of an Ingredient a reference uses: all of it, a share of it, or an exact amount. */
 export type ReferenceUse =
@@ -137,4 +137,56 @@ export function formatAmount(amount: ReferenceAmount): string {
   if (unit === "g" || unit === "ml") return `${Math.round(quantity)} ${unit} ${name}`;
   if (unit === "kg" || unit === "l") return `${Math.round(quantity * 100) / 100} ${unit} ${name}`;
   return `${formatCount(quantity)} ${unit} ${name}`;
+}
+
+/** Where a reference sits: the Recipe's Prep Steps or Steps, and the position in that list. */
+export interface StepPlace {
+  readonly list: "prepSteps" | "steps";
+  readonly position: number;
+}
+
+/** One use of an Ingredient: where, as written, and the amount it works out to. */
+export interface IngredientUse {
+  readonly place: StepPlace;
+  readonly use: ReferenceUse;
+  readonly amount: ReferenceAmount;
+}
+
+interface PlacedReference extends StepPlace {
+  readonly reference: StepReference;
+}
+
+/** Every reference in the Recipe, Prep Steps first, in reading order. */
+function referencesOf(recipe: Pick<Recipe, "prepSteps" | "steps">): PlacedReference[] {
+  const placed: PlacedReference[] = [];
+  for (const list of ["prepSteps", "steps"] as const) {
+    recipe[list].forEach((step, position) => {
+      for (const part of parseStep(step)) {
+        if (part.kind === "reference") placed.push({ list, position, reference: part.reference });
+      }
+    });
+  }
+  return placed;
+}
+
+/** The Ingredients of the Recipe that `name` names; one means it can be referred to. */
+function namedIngredients(recipe: Pick<Recipe, "ingredients">, name: string): Ingredient[] {
+  return recipe.ingredients.filter((ingredient) => ingredient.name === name);
+}
+
+/**
+ * Every use of the Recipe's Ingredient at `position`, in order, Prep Steps first, with its amount. An
+ * Ingredient whose name another shares cannot be referred to, so it has none; nor does an exact amount
+ * in a unit of another kind.
+ */
+export function ingredientUses(recipe: Pick<Recipe, "ingredients" | "prepSteps" | "steps">, position: number): IngredientUse[] {
+  const ingredient = recipe.ingredients[position];
+  if (ingredient === undefined || namedIngredients(recipe, ingredient.name).length !== 1) return [];
+  const uses: IngredientUse[] = [];
+  for (const { list, position: at, reference } of referencesOf(recipe)) {
+    if (reference.name !== ingredient.name) continue;
+    const amount = referenceAmount(ingredient, reference.use);
+    if (amount !== undefined) uses.push({ place: { list, position: at }, use: reference.use, amount });
+  }
+  return uses;
 }
