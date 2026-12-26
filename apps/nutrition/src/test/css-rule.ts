@@ -24,6 +24,14 @@ export function hasRuleMatching(pattern: RegExp): boolean {
   return [...css.matchAll(/([^{}]+)\{[^}]*\}/g)].some((rule) => pattern.test(rule[1]))
 }
 
+/** Every selector of every rule in screens.css whose declarations include `declaration`. */
+export function selectorsDeclaring(declaration: string): string[] {
+  const css = readFileSync('src/screens.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter((rule) => rule[2].includes(declaration))
+    .flatMap((rule) => rule[1].split(',').map((selector) => selector.trim()))
+}
+
 /** The declarations of the first rule whose selector is exactly `selector` inside the `@media <query>` block of screens.css. */
 export function cssRuleInMedia(query: string, selector: string): string {
   const css = readFileSync('src/screens.css', 'utf8')
