@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { Ingredient } from "./recipe.ts";
+import { recipeSchema, type Ingredient } from "./recipe.ts";
 import { formatAmount, ingredientUses, parseStep, referenceAmount, stepReferenceProblems } from "./step-references.ts";
 
 test("parseStep splits a Step into text and the three kinds of reference", () => {
@@ -113,4 +113,10 @@ test("stepReferenceProblems flags an exact amount in a unit of another kind and 
   assert.deepEqual(problems(["{flour: 2 tsp} {flour} {salt}"]), [
     { kind: "unit-of-another-kind", name: "flour", place: { list: "steps", position: 0 } },
   ]);
+});
+
+test("a Recipe whose Steps are plain text, or carry problems, still parses against the Recipe schema", () => {
+  const base = { title: "Bread", ingredients: [{ name: "flour", quantity: 120, unit: "g" }] };
+  assert.ok(recipeSchema.safeParse({ ...base, prepSteps: ["Sift the flour"], steps: ["Bake"] }).success);
+  assert.ok(recipeSchema.safeParse({ ...base, prepSteps: [], steps: ["{flour: 1/9} {onion} {flour: 2 ml}"] }).success);
 });
