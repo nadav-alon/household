@@ -17,6 +17,7 @@ import AddIcon from '~icons/material-symbols/add'
 import ArrowBackIcon from '~icons/material-symbols/arrow-back'
 import { ShopStores } from './StoresManager.tsx'
 import { useCatalogue } from './liveCatalogue.tsx'
+import { sameName } from './names.ts'
 import { watchStores, type StoreRecord } from './stores.ts'
 import {
   createShop,
@@ -127,8 +128,8 @@ function EditShopDialog({ db, shops, opened, live, usage, onClose }: EditShopDia
       setError(BLANK_NAME_MESSAGE)
       return
     }
-    const taken = findShopByName(shops, trimmedName)
-    if (taken !== undefined && taken.id !== shop.id) {
+    // A name the Shop already has is not checked: another Shop sharing it must not block the save.
+    if (!sameName(trimmedName, shop.name) && findShopByName(shops, trimmedName) !== undefined) {
       setError(SHOP_NAME_TAKEN_MESSAGE)
       return
     }

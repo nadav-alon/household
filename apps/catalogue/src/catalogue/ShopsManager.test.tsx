@@ -283,6 +283,16 @@ describe('ShopsManager', () => {
     expect(renameShop).not.toHaveBeenCalled()
   })
 
+  it('saves a Shop whose unchanged name another Shop already shares', () => {
+    const twin = { ...pharmacy, id: catalogue.shopId('pharmacy-2') }
+    renderWithShops([pharmacy, twin])
+    fireEvent.click(screen.getAllByRole('button', { name: /^Pharmacy/ })[1]!)
+    fireEvent.input(screen.getByLabelText('Shop name'), { target: { value: ' PHARMACY ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(renameShop).toHaveBeenCalledWith(fakeDb, twin, 'PHARMACY')
+  })
+
   it('lets a Shop keep its own name when only its case changes', () => {
     renderWithShops([pharmacy])
     openEditor('Pharmacy')
