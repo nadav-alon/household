@@ -166,15 +166,25 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
     })
   }
 
-  /** Drag-over and drop handlers for a drop target that saves `toOrder(index of the dragged row)`. */
-  function dropHandlers(toOrder: (from: number) => catalogue.AisleId[] | null) {
+  /** The order after the row at `from` is dropped on the row at index `target`, or on the "Not yet placed" divider; null when that changes nothing. */
+  function orderForDrop(from: number, target: number | 'end') {
+    return target === 'end' ? placeAisle(arranged, from) : moveAisle(arranged, from, target)
+  }
+
+  function endDrag() {
+    pointerDrag.current = null
+    setDraggedId(null)
+    setDropTarget(null)
+  }
+
+  /** Drag-over and drop handlers for the row at index `target`, or for the divider. */
+  function dropHandlers(target: number | 'end') {
     return {
       onDragOver: (event: JSX.TargetedDragEvent<HTMLElement>) => event.preventDefault(),
       onDrop: (event: JSX.TargetedDragEvent<HTMLElement>) => {
         event.preventDefault()
-        if (dragFrom !== null) save(toOrder(dragFrom))
-        setDraggedId(null)
-        setDropTarget(null)
+        if (dragFrom !== null) save(orderForDrop(dragFrom, target))
+        endDrag()
       },
     }
   }
@@ -204,26 +214,19 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
       onPointerUp: (event: JSX.TargetedPointerEvent<SVGSVGElement>) => {
         if (pointerDrag.current?.pointerId !== event.pointerId) return
         const target = dropTargetAt(event.clientX, event.clientY)
-        if (target === 'end') save(placeAisle(arranged, index))
-        else if (target !== null && target !== index) save(moveAisle(arranged, index, target))
-        endPointerDrag()
+        if (target !== null) save(orderForDrop(index, target))
+        endDrag()
       },
       /** A mouse drag from the handle cancels its pointer when the native drag starts, which must leave that drag running. */
       onPointerCancel: (event: JSX.TargetedPointerEvent<SVGSVGElement>) => {
-        if (pointerDrag.current?.pointerId === event.pointerId) endPointerDrag()
+        if (pointerDrag.current?.pointerId === event.pointerId) endDrag()
       },
     }
   }
 
-  function endPointerDrag() {
-    pointerDrag.current = null
-    setDraggedId(null)
-    setDropTarget(null)
-  }
-
   /** A handle removed mid-drag, as when its Aisle is deleted or moves between the two lists on another device, never gets the release, so the drag ends here. */
   useEffect(() => {
-    if (pointerDrag.current !== null && !pointerDrag.current.handle.isConnected) endPointerDrag()
+    if (pointerDrag.current !== null && !pointerDrag.current.handle.isConnected) endDrag()
   })
 
   function orderRow(aisle: AisleRecord, index: number) {
@@ -242,13 +245,10 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
           if (pointerDrag.current) event.preventDefault()
           else setDraggedId(aisle.id)
         }}
-        onDragEnd={() => {
-          setDraggedId(null)
-          setDropTarget(null)
-        }}
+        onDragEnd={endDrag}
         onDragEnter={() => setDropTarget(index)}
         onDragLeave={() => setDropTarget((current) => (current === index ? null : current))}
-        {...dropHandlers((from) => moveAisle(arranged, from, index))}
+        {...dropHandlers(index)}
       >
         <DragIndicatorIcon class="aisle-order-row__handle" width="1.5rem" height="1.5rem" aria-hidden="true" {...handleHandlers(aisle.id, index)} />
         <span class="aisle-order-row__name">{aisle.name}</span>
@@ -277,7 +277,7 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
             )}
             {orderList(placedRows, 0)}
             {unplacedRows.length > 0 && (
-              <div data-aisle-divider {...dropHandlers((from) => placeAisle(arranged, from))}>
+              <div data-aisle-divider {...dropHandlers('end')}>
                 <SectionHeading level={3} subhead>
                   Not yet placed
                 </SectionHeading>
