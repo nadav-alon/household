@@ -15,7 +15,7 @@ import {
   type CategoryDraft,
   type CategoryRecord,
 } from './categories.ts'
-import { createShop, shopName, watchShops, type ShopRecord } from './shops.ts'
+import { createShop, findShopByName, SHOP_NAME_TAKEN_MESSAGE, shopName, watchShops, type ShopRecord } from './shops.ts'
 import { BLANK_NAME_MESSAGE } from './ShopsManager.tsx'
 import { TopAppBarNavigation } from 'household-ui/shell/TopAppBar.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
@@ -92,6 +92,7 @@ function CategoryFields({ nameLabel, error, draft, shops, onChange, newShopName,
     if (newShopName === null) return
     const trimmedName = newShopName.trim()
     if (trimmedName.length === 0) return setShopError(BLANK_NAME_MESSAGE)
+    if (findShopByName(shops, trimmedName) !== undefined) return setShopError(SHOP_NAME_TAKEN_MESSAGE)
     try {
       const createdId = await onCreateShop(trimmedName)
       onChange((current) => ({ ...current, shopId: createdId }))
