@@ -611,7 +611,7 @@ describe('FoodsScreen Item link', () => {
     const { foods } = await withItems()
     renderInAppBar(<Foods foods={foods} />)
     fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
-    expect(screen.getByLabelText('Catalogue item')).toHaveAccessibleDescription('Link this Food to an Item in your Catalogue.')
+    expect(screen.getByLabelText('Catalogue item')).toHaveAccessibleDescription('Link this food to an item in your Catalogue.')
   })
 
   it('offers the live Items no other Food has, and none', async () => {
