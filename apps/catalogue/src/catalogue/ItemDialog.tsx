@@ -121,6 +121,11 @@ function confirmLabel(item: ItemDialogProps['item']): string {
   return item ? 'Save' : 'Add'
 }
 
+/** Whether the dialog opens with Name focused: when adding or restoring. Editing opens with no field focused. */
+function opensOnName(item: ItemDialogProps['item'], restoring: ItemDialogProps['restoring']): boolean {
+  return item === undefined || restoring === true
+}
+
 /** The form for an Item's name, brand note, Category, Necessity, Shop override and Tags, plus its State when adding, plus its Barcodes when editing or, when adding from a scan, the pending `barcode` shown read-only, in a dialog that starts from `item`, or empty, on each open. */
 export function ItemDialog({ open, item, restoring, initialName, initialState, initialCategoryId, barcode, items, categories, shops, tags, aisles, onCreateCategory, onCreateTag, onCreateAisle, onSave, onDelete, onClose }: ItemDialogProps) {
   const [hasUnsavedEdits, setHasUnsavedEdits] = useState(false)
@@ -134,6 +139,7 @@ export function ItemDialog({ open, item, restoring, initialName, initialState, i
           {confirmLabel(item)}
         </Button>
       }
+      focusTitle={!opensOnName(item, restoring)}
       title={restoring ? 'Restore Item' : item ? 'Edit Item' : 'Add Item'}
       onClose={onClose}
       hasUnsavedEdits={hasUnsavedEdits}
@@ -433,7 +439,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
     <form id={ITEM_FORM_ID} ref={formRef} class="item-form" onSubmit={handleSubmit}>
       <div class="item-form__body">
         {saveError !== null && <p role="alert">{saveError}</p>}
-        <TextField autoFocus={item === undefined || restoring} name="name" label="Name" error={errors.name} value={values.name} onInput={(event) => set('name', event.currentTarget.value)} />
+        <TextField autoFocus={opensOnName(item, restoring)} name="name" label="Name" error={errors.name} value={values.name} onInput={(event) => set('name', event.currentTarget.value)} />
         <TextField
           label="Brand note"
           value={values.brandNote}

@@ -7,6 +7,7 @@ import '../../src/ui/tokens.css'
 /** The page the Dialog's browser tests drive: a Dialog opened by a button, and a stand-in for an app's router that navigates with `pushState`. */
 function Harness() {
   const [open, setOpen] = useState(false)
+  const [focusTitle, setFocusTitle] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [closes, setCloses] = useState(0)
   const [route, setRoute] = useState(location.hash)
@@ -23,7 +24,15 @@ function Harness() {
       <p data-testid="route">{route}</p>
       <p data-testid="closes">{closes}</p>
       <button onClick={() => setOpen(true)}>Open</button>
-      <Dialog open={open} title="Edit" onClose={close} hasUnsavedEdits={dirty}>
+      <button
+        onClick={() => {
+          setFocusTitle(true)
+          setOpen(true)
+        }}
+      >
+        Open on title
+      </button>
+      <Dialog open={open} title="Edit" onClose={close} hasUnsavedEdits={dirty} focusTitle={focusTitle}>
         <label>
           <input type="checkbox" checked={dirty} onChange={(event) => setDirty(event.currentTarget.checked)} />
           Unsaved edits

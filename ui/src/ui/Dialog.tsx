@@ -27,6 +27,11 @@ export interface DialogProps {
    * and the main part of any `DialogActions` row hidden; from 600px up it is a basic dialog.
    */
   variant?: 'basic' | 'full-screen'
+  /**
+   * Opens with focus on the title, so no control has it and a phone raises no keyboard; an `autoFocus` control inside would compete.
+   * Without it the browser focuses the `autoFocus` control, or failing one the first focusable element.
+   */
+  focusTitle?: boolean
   /** Full-screen below 600px only: the confirming text button at the end of the header row, such as a submit button with `form=`. */
   confirm?: ComponentChildren
   /**
@@ -52,7 +57,7 @@ function isBackdropPoint(event: MouseEvent & { currentTarget: HTMLDialogElement 
  * Each dialog tags its entry with its own id and only pops an entry it still owns, and a dialog
  * opening while another's pop is in flight waits for that pop to land before pushing its own entry.
  */
-export function Dialog({ open, title, onClose, class: className, describedBy, variant = 'basic', confirm: confirmAction, hasUnsavedEdits, children }: DialogProps) {
+export function Dialog({ open, title, onClose, class: className, describedBy, variant = 'basic', confirm: confirmAction, hasUnsavedEdits, focusTitle, children }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const fullScreen = useMediaQuery(compactViewportQuery) && variant === 'full-screen'
   const titleId = useUniqueId()
@@ -191,7 +196,7 @@ export function Dialog({ open, title, onClose, class: className, describedBy, va
       >
         <div class="ui-dialog__header">
           {fullScreen && <IconButton symbol={CloseIcon} label="Close" onClick={requestClose} />}
-          <h2 class={['ui-dialog__title', fullScreen && 'ui-dialog__title--large'].filter(Boolean).join(' ')} id={titleId}>
+          <h2 class={['ui-dialog__title', fullScreen && 'ui-dialog__title--large'].filter(Boolean).join(' ')} id={titleId} tabIndex={focusTitle ? -1 : undefined} autoFocus={focusTitle}>
             {title}
           </h2>
           {fullScreen && confirmAction}

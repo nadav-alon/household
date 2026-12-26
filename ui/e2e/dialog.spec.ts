@@ -12,9 +12,19 @@ test.beforeEach(async ({ page }) => {
   await page.goto('./')
 })
 
+test('a dialog opens on its first control, or on its title with focusTitle', async ({ page }) => {
+  await page.getByRole('button', { name: 'Open', exact: true }).click()
+  await expect(page.getByLabel('Unsaved edits')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
+
+  await page.getByRole('button', { name: 'Open on title' }).click()
+  await expect(page.getByRole('heading', { name: 'Edit' })).toBeFocused()
+})
+
 test('Back closes an open dialog and pops the entry it pushed', async ({ page }) => {
   const before = await historyLength(page)
-  await page.getByRole('button', { name: 'Open' }).click()
+  await page.getByRole('button', { name: 'Open', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'Edit' })).toBeVisible()
   expect(await historyLength(page)).toBe(before + 1)
 
@@ -33,7 +43,7 @@ test('Back closes an open dialog and pops the entry it pushed', async ({ page })
 
 test('Escape closes an open dialog and pops the entry it pushed', async ({ page }) => {
   const before = await historyLength(page)
-  await page.getByRole('button', { name: 'Open' }).click()
+  await page.getByRole('button', { name: 'Open', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'Edit' })).toBeVisible()
 
   await page.keyboard.press('Escape')
@@ -48,7 +58,7 @@ test('Escape closes an open dialog and pops the entry it pushed', async ({ page 
 for (const way of ['Escape', 'Back'] as const) {
   test(`a dirty dialog asks before closing on ${way}, and declining keeps it open with Back still reaching it`, async ({ page }) => {
     const before = await historyLength(page)
-    await page.getByRole('button', { name: 'Open' }).click()
+    await page.getByRole('button', { name: 'Open', exact: true }).click()
     await page.getByLabel('Unsaved edits').check()
 
     if (way === 'Escape') await page.keyboard.press('Escape')
@@ -80,7 +90,7 @@ for (const way of ['Escape', 'Back'] as const) {
 }
 
 test('closing and navigating at once does not lose the navigation', async ({ page }) => {
-  await page.getByRole('button', { name: 'Open' }).click()
+  await page.getByRole('button', { name: 'Open', exact: true }).click()
   await page.getByRole('button', { name: 'Close and navigate' }).click()
   await expect(page.getByRole('dialog')).toBeHidden()
   await settled(page)
@@ -90,7 +100,7 @@ test('closing and navigating at once does not lose the navigation', async ({ pag
 
 test('navigating inside an open dialog leaves history as the dialog found it once it closes', async ({ page }) => {
   const before = await historyLength(page)
-  await page.getByRole('button', { name: 'Open' }).click()
+  await page.getByRole('button', { name: 'Open', exact: true }).click()
   await page.getByRole('button', { name: 'Navigate inside' }).click()
   await expect(page.getByTestId('route')).toHaveText('#/inner')
 
