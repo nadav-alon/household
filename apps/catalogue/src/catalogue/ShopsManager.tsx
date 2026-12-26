@@ -20,6 +20,8 @@ import { useCatalogue } from './liveCatalogue.tsx'
 import { watchStores, type StoreRecord } from './stores.ts'
 import {
   createShop,
+  findShopByName,
+  SHOP_NAME_TAKEN_MESSAGE,
   deleteShop,
   isShopInUse,
   renameShop,
@@ -42,11 +44,12 @@ export const SHOP_DELETED_MESSAGE = 'This Shop was deleted.'
 
 interface AddShopDialogProps {
   db: Firestore
+  shops: readonly ShopRecord[]
   onClose: () => void
 }
 
 /** Owns its draft name and error, so each opening starts blank; mount it only while open. */
-function AddShopDialog({ db, onClose }: AddShopDialogProps) {
+function AddShopDialog({ db, shops, onClose }: AddShopDialogProps) {
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
 
@@ -55,6 +58,10 @@ function AddShopDialog({ db, onClose }: AddShopDialogProps) {
     const trimmedName = name.trim()
     if (trimmedName.length === 0) {
       setError(BLANK_NAME_MESSAGE)
+      return
+    }
+    if (findShopByName(shops, trimmedName) !== undefined) {
+      setError(SHOP_NAME_TAKEN_MESSAGE)
       return
     }
     try {
@@ -84,6 +91,8 @@ function AddShopDialog({ db, onClose }: AddShopDialogProps) {
 
 interface EditShopDialogProps {
   db: Firestore
+  /** The live Shops, for refusing a name another Shop has. */
+  shops: readonly ShopRecord[]
   /** The Shop as it was when the dialog opened; seeds the draft name. */
   opened: ShopRecord
   /** The Shop as watchShops last reported it; drives everything that must stay current. Undefined once it has left the live list. */
@@ -94,7 +103,7 @@ interface EditShopDialogProps {
 }
 
 /** Owns its draft name and error, so each opening starts from the Shop's name at that moment; mount it only while open. */
-function EditShopDialog({ db, opened, live, usage, onClose }: EditShopDialogProps) {
+function EditShopDialog({ db, shops, opened, live, usage, onClose }: EditShopDialogProps) {
   const shop = live ?? opened
   const deletingHere = useRef(false)
   const [name, setName] = useState(opened.name)
@@ -116,6 +125,11 @@ function EditShopDialog({ db, opened, live, usage, onClose }: EditShopDialogProp
     const trimmedName = name.trim()
     if (trimmedName.length === 0) {
       setError(BLANK_NAME_MESSAGE)
+      return
+    }
+    const taken = findShopByName(shops, trimmedName)
+    if (taken !== undefined && taken.id !== shop.id) {
+      setError(SHOP_NAME_TAKEN_MESSAGE)
       return
     }
     try {
@@ -203,9 +217,9 @@ export function ShopsManager({ db }: ShopsManagerProps) {
         ))}
       </ul>
       <Fab extended symbol={AddIcon} label="Add Shop" onClick={() => setAdding(true)} />
-      {adding && <AddShopDialog db={db} onClose={() => setAdding(false)} />}
+      {adding && <AddShopDialog db={db} shops={shops} onClose={() => setAdding(false)} />}
       {opened !== null && (
-        <EditShopDialog db={db} opened={opened} live={live} usage={opened === null || !categories.loaded || !items.loaded ? undefined : shopUsage(opened.id, categories.records, items.records)} onClose={() => setOpened(null)} />
+        <EditShopDialog db={db} shops={shops} opened={opened} live={live} usage={opened === null || !categories.loaded || !items.loaded ? undefined : shopUsage(opened.id, categories.records, items.records)} onClose={() => setOpened(null)} />
       )}
     </section>
   )

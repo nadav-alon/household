@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { JSX } from 'preact'
 import { catalogue, core } from 'data-platform'
-import { isLiveReference, type ItemEdit, type ItemInput, type ItemRecord } from './items.ts'
+import { findItemByName, isLiveReference, ITEM_NAME_TAKEN_MESSAGE, type ItemEdit, type ItemInput, type ItemRecord } from './items.ts'
 import { findAisleByName, type AisleRecord } from './aisles.ts'
 import { findTagByName, type TagRecord } from './tags.ts'
 import { validateCategoryDraft, type CategoryDraft, type CategoryRecord } from './categories.ts'
@@ -36,6 +36,8 @@ export interface ItemDialogProps {
   initialCategoryId?: catalogue.CategoryId
   /** The scanned Barcode the new Item will carry, shown read-only; ignored when editing. */
   barcode?: core.Barcode
+  /** The live Items; a name another of them in the chosen Category has is refused. */
+  items: readonly ItemRecord[]
   categories: readonly CategoryRecord[]
   shops: readonly ShopRecord[]
   /** The live Tags; an id on the Item that names none of them is a deleted Tag and shows no chip. */
@@ -119,7 +121,7 @@ function confirmLabel(item: ItemDialogProps['item']): string {
 }
 
 /** The form for an Item's name, brand note, Category, Necessity, Shop override and Tags, plus its State when adding, plus its Barcodes when editing or, when adding from a scan, the pending `barcode` shown read-only, in a dialog that starts from `item`, or empty, on each open. */
-export function ItemDialog({ open, item, restoring, initialName, initialState, initialCategoryId, barcode, categories, shops, tags, aisles, onCreateCategory, onCreateTag, onCreateAisle, onSave, onDelete, onClose }: ItemDialogProps) {
+export function ItemDialog({ open, item, restoring, initialName, initialState, initialCategoryId, barcode, items, categories, shops, tags, aisles, onCreateCategory, onCreateTag, onCreateAisle, onSave, onDelete, onClose }: ItemDialogProps) {
   const [hasUnsavedEdits, setHasUnsavedEdits] = useState(false)
   return (
     <Dialog
@@ -144,6 +146,7 @@ export function ItemDialog({ open, item, restoring, initialName, initialState, i
             initialState={initialState}
             initialCategoryId={initialCategoryId}
             barcode={barcode}
+            items={items}
             categories={categories}
             shops={shops}
             tags={tags}
@@ -191,7 +194,7 @@ interface ItemFormProps extends Omit<ItemDialogProps, 'open'> {
   onUnsavedEditsChange: (hasUnsavedEdits: boolean) => void
 }
 
-function ItemForm({ item, restoring, initialName, initialState, initialCategoryId, barcode, categories, shops, tags, aisles, onCreateCategory, onCreateTag, onCreateAisle, onSave, onDelete, onClose, onCancel, onUnsavedEditsChange }: ItemFormProps) {
+function ItemForm({ item, restoring, initialName, initialState, initialCategoryId, barcode, items, categories, shops, tags, aisles, onCreateCategory, onCreateTag, onCreateAisle, onSave, onDelete, onClose, onCancel, onUnsavedEditsChange }: ItemFormProps) {
   const [opening] = useState(() => openingValues({ item, restoring, categories, shops, initialName, initialState, initialCategoryId }))
   const [values, setValues] = useState<ItemFormValues>(opening)
   const [errors, setErrors] = useState<ItemFormErrors>({})
@@ -346,6 +349,12 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
     if ('errors' in result) {
       setErrors(result.errors)
       focusField(firstErrorField(result.errors))
+      return
+    }
+    const taken = findItemByName(items, result.input.categoryId, result.input.name)
+    if (taken !== undefined && taken.id !== item?.id) {
+      setErrors({ name: ITEM_NAME_TAKEN_MESSAGE })
+      focusField('name')
       return
     }
     setErrors({})
