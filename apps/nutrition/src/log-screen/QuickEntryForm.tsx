@@ -6,7 +6,7 @@ import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
 import { TextField } from 'household-ui/ui/TextField.tsx'
 import type { EstimateLink } from '../estimate-link.ts'
 import { BackArrow } from '../BackArrow.tsx'
-import { focusFirstInvalid } from '../focus-first-invalid.ts'
+import { useFocusFirstInvalid } from '../use-focus-first-invalid.ts'
 import { errorMessage } from '../error-message.ts'
 import { findSameFood, type FoodFields, type Foods, type SavedFood } from '../foods/foods.ts'
 import { MACRO_ERROR, NAME_ERROR } from '../food-field-errors.ts'
@@ -107,12 +107,7 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
   /** Whether a field's message shows: every one does once Save is tapped, before that only those the Member has touched. */
   const shows = (field: 'name' | MacroKey) => saveTapped || touched.has(field)
   const [saving, setSaving] = useState(false)
-  const formRef = useRef<HTMLFormElement>(null)
-  /** How many Saves have failed validation, so each one moves the Member to the first invalid field once its messages have rendered. */
-  const [failedSaves, setFailedSaves] = useState(0)
-  useEffect(() => {
-    if (failedSaves > 0) focusFirstInvalid(formRef.current)
-  }, [failedSaves])
+  const { formRef, onSaveFailed } = useFocusFirstInvalid()
   const [error, setError] = useState<string | null>(null)
 
   /** What became of the barcode lookup: still asking, prefilled, or why the fields were left for typing. */
@@ -175,7 +170,7 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
     if (saving) return
     if (!valid) {
       setSaveTapped(true)
-      setFailedSaves((count) => count + 1)
+      onSaveFailed()
       return
     }
     const perServing = toNutrition(macroText)

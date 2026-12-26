@@ -4,7 +4,8 @@
  */
 export function focusFirstInvalid(form: HTMLFormElement | null): void {
   const field = form?.querySelector<HTMLElement>('[aria-invalid="true"]')
-  if (field === null || field === undefined) return
+  if (!field) return
   field.focus({ preventScroll: true })
+  // jsdom lacks scrollIntoView, so tests that fail a Save without stubbing it would throw without the guard.
   field.scrollIntoView?.({ block: 'start' })
 }
