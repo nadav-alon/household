@@ -86,6 +86,13 @@ describe('TargetsScreen', () => {
     await waitFor(() => expect(stored(port)).toEqual({ proteinG: 150, hydrationMl: ml }))
   })
 
+  it('accepts a decimal number of litres as a valid value of the field', async () => {
+    renderScreen()
+    const field = await screen.findByLabelText<HTMLInputElement>('Hydration (L)')
+    type('Hydration (L)', '2.5')
+    expect(field.checkValidity()).toBe(true)
+  })
+
   it('saves with every Target empty, which stores no Targets', async () => {
     const port = fakeTargetsPort()
     renderScreen({ port })

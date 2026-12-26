@@ -239,6 +239,7 @@ export function TargetsScreen({ targets: port, settings }: TargetsScreenProps) {
         label={fieldLabel}
         type="number"
         inputMode="decimal"
+        step="any"
         value={draft[key]}
         error={errors[key]}
         onInput={(event) => {
