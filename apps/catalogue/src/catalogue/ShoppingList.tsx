@@ -310,8 +310,12 @@ interface ShoppingListRowProps {
 }
 
 function ShoppingListRow({ item, neededBy, onTick }: ShoppingListRowProps) {
-  const runningLow = item.state === 'running low'
-  const flag = runningLow ? { supporting: 'Running low', supportingIcon: STATE_ICONS['running low'] } : {}
+  const flag =
+    item.state === 'out'
+      ? { supporting: 'Out', supportingIcon: STATE_ICONS.out, supportingTone: 'urgent' as const }
+      : item.state === 'running low'
+        ? { supporting: 'Running low', supportingIcon: STATE_ICONS['running low'] }
+        : {}
   return (
     <ListRow
       headline={item.name}

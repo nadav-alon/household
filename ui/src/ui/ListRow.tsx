@@ -11,6 +11,8 @@ interface ListRowBaseProps {
   supporting?: string
   /** A decorative icon before the supporting text; it and the text then take the tertiary colour, as for a state such as "Running low". Ignored without `supporting`. */
   supportingIcon?: IconSymbol
+  /** `'urgent'` sets the icon and supporting text in the error colour instead of the tertiary one. Applies only with `supportingIcon`. */
+  supportingTone?: 'urgent'
   /** Content pinned to the row's end, such as a status. */
   trailing?: ComponentChildren
   /** Below 600px, drops the trailing slot under the text so a wide control never squeezes the headline. */
@@ -55,7 +57,7 @@ export type ListRowProps = ListRowBaseProps &
   )
 
 /** A native `<li>`; render inside a `<ul>` or `<ol>`. */
-export function ListRow({ headline, leading, supporting, supportingIcon, trailing, control, muted = false, destructive = false, stackTrailing = false, onActivate, href, onFollow, 'aria-expanded': ariaExpanded, 'aria-controls': ariaControls }: ListRowProps) {
+export function ListRow({ headline, leading, supporting, supportingIcon, supportingTone, trailing, control, muted = false, destructive = false, stackTrailing = false, onActivate, href, onFollow, 'aria-expanded': ariaExpanded, 'aria-controls': ariaControls }: ListRowProps) {
   const id = useUniqueId()
   const headlineId = `${id}-headline`
   const supportingId = `${id}-supporting`
@@ -65,7 +67,7 @@ export function ListRow({ headline, leading, supporting, supportingIcon, trailin
         {headline}
       </span>
       {supporting ? (
-        <span class={`ui-list-row__supporting${supportingIcon ? ' ui-list-row__supporting--with-icon' : ''}`} id={supportingId}>
+        <span class={`ui-list-row__supporting${supportingIcon ? ' ui-list-row__supporting--with-icon' : ''}${supportingIcon && supportingTone === 'urgent' ? ' ui-list-row__supporting--urgent' : ''}`} id={supportingId}>
           {supportingIcon ? <Icon symbol={supportingIcon} size="1.125rem" /> : null}
           {supporting}
         </span>

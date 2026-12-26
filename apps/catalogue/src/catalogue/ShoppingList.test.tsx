@@ -327,6 +327,22 @@ describe('ShoppingList', () => {
     expect(row).not.toHaveTextContent('optional')
   })
 
+  it('flags an out Item as Out, in the urgent colour, so the banner\'s urgent Item is marked', () => {
+    const soap: ItemRecord = {
+      id: core.itemId('soap'),
+      name: 'Dish soap',
+      state: 'out',
+      categoryId: cleaning.id,
+      necessity: 'essential',
+      tagIds: [],
+    }
+    renderWith([soap], [cleaning], [grocery])
+
+    const row = screen.getByText('Dish soap').closest('li')
+    expect(row).toHaveTextContent('Out')
+    expect(within(row as HTMLElement).getByText('Out').closest('.ui-list-row__supporting')).toHaveClass('ui-list-row__supporting--urgent')
+  })
+
   it('flags a running low Item whose Necessity is optional, needed by a Wanted Recipe, as running low only', () => {
     recipes = fakeRecipes([wantedRecipeNeeding('candles')])
     const candles: ItemRecord = {
@@ -344,7 +360,7 @@ describe('ShoppingList', () => {
     expect(row).not.toHaveTextContent('optional')
   })
 
-  it('shows running low with an icon under an unmuted name, in a two-line 72dp row, and leaves an out row one line', () => {
+  it('shows running low with an icon under an unmuted name, in a two-line 72dp row, and flags an out row Out the same way', () => {
     const soap: ItemRecord = {
       id: core.itemId('soap'),
       name: 'Dish soap',
@@ -369,8 +385,8 @@ describe('ShoppingList', () => {
     expect(low.querySelector('.ui-list-row__supporting--with-icon svg')).not.toBeNull()
     expect(within(low).getByText('Running low')).toHaveClass('ui-list-row__supporting')
     const out = screen.getByText('Bandages').closest('li')!
-    expect(out).not.toHaveClass('ui-list-row--two-line')
-    expect(out.querySelector('.ui-list-row__supporting')).toBeNull()
+    expect(out).toHaveClass('ui-list-row--two-line')
+    expect(within(out).getByText('Out')).toHaveClass('ui-list-row__supporting')
   })
 
   it('does not flag an out Item as running low', () => {
@@ -1110,7 +1126,7 @@ describe('ShoppingList sorted by aisle', () => {
   }
 
   function rowNames() {
-    return screen.getAllByRole('checkbox').map((box) => box.closest('li')?.textContent)
+    return screen.getAllByRole('checkbox').map((box) => box.closest('li')?.querySelector('.ui-list-row__headline')?.textContent)
   }
 
   it('keeps name order with no Store dropdown while the toggle is off', () => {
@@ -1164,8 +1180,8 @@ describe('ShoppingList sorted by aisle', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sort by aisle' }))
 
     expect(headings()).toEqual([aisleB, aisleA, 'No aisle'])
-    expect(screen.getByRole('heading', { name: aisleA }).nextElementSibling?.textContent).toBe('Rice')
-    expect(screen.getByRole('heading', { name: 'No aisle' }).nextElementSibling?.textContent).toBe('Soap')
+    expect(screen.getByRole('heading', { name: aisleA }).nextElementSibling?.querySelector('.ui-list-row__headline')?.textContent).toBe('Rice')
+    expect(screen.getByRole('heading', { name: 'No aisle' }).nextElementSibling?.querySelector('.ui-list-row__headline')?.textContent).toBe('Soap')
   })
 
   const HINT = 'Add a Store and order its aisles in Settings → Shops'
