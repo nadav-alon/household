@@ -30,19 +30,23 @@ const DETECT_INTERVAL_MS = 150
 /**
  * A dialog (full-screen below 600dp) showing the rear camera until it reads one Barcode, or until one is typed. The camera
  * is released when a Barcode is read, when the camera fails, or whenever the dialog closes, whichever comes
- * first. Where the browser has no BarcodeDetector there is no camera: the dialog shows only the typed field.
+ * first. Where the browser has no BarcodeDetector there is no camera: the dialog says it can't scan and shows
+ * the typed field.
  */
 export function ScannerDialog({ open, onScan, onDenied, onUnavailable, onClose }: ScannerDialogProps) {
   const cameraAvailable = nativeBarcodeDetector() !== undefined
   return (
-    <Dialog open={open} title="Scan barcode" class="scan-dialog" variant="full-screen" onClose={onClose}>
+    <Dialog open={open} title={cameraAvailable ? 'Scan barcode' : 'Type barcode'} class="scan-dialog" variant="full-screen" onClose={onClose}>
       {(close) =>
         open && (
           <>
             {cameraAvailable ? (
               <CameraReader onScan={onScan} onDenied={onDenied} onUnavailable={onUnavailable} />
             ) : (
-              <TypedBarcodeForm onBarcode={onScan} />
+              <>
+                <p class="scan-hint">This browser can't scan. Type the number under the barcode.</p>
+                <TypedBarcodeForm onBarcode={onScan} />
+              </>
             )}
             <DialogActions>
               <Button variant="text" onClick={close}>
