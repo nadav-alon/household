@@ -790,6 +790,14 @@ describe('ShopsManager aisle order', () => {
   const aisle = (id: string): AisleRecord => ({ id: catalogue.aisleId(id), name: id })
   const [dairy, bakery, produce] = ['Dairy', 'Bakery', 'Produce'].map(aisle)
 
+  /** Puts `element` under every pointer position; jsdom has no `elementFromPoint` of its own. */
+  const pointAt = (element: Element) => {
+    document.elementFromPoint = vi.fn(() => element)
+  }
+  afterEach(() => {
+    Reflect.deleteProperty(document, 'elementFromPoint')
+  })
+
   function openOrder(store: StoreRecord, aisles: AisleRecord[]) {
     watchAisles.mockImplementation((_db: unknown, cb: (aisles: AisleRecord[]) => void) => {
       cb(aisles)
@@ -889,7 +897,7 @@ describe('ShopsManager aisle order', () => {
     const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id, produce.id] }, [bakery, dairy, produce])
     const rows = dialog.getAllByRole('listitem')
     const handle = rows[2]!.children[0] as HTMLElement
-    document.elementFromPoint = vi.fn(() => rows[0]!)
+    pointAt(rows[0]!)
 
     fireEvent.pointerDown(handle, { pointerType: 'touch', pointerId: 1 })
     expect(rows[2]).toHaveClass('aisle-order-row--dragging')
@@ -941,7 +949,7 @@ describe('ShopsManager aisle order', () => {
     const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id, produce.id] }, [bakery, dairy, produce])
     const rows = dialog.getAllByRole('listitem')
     const [first, second] = [rows[2]!.children[0] as HTMLElement, rows[1]!.children[0] as HTMLElement]
-    document.elementFromPoint = vi.fn(() => rows[0]!)
+    pointAt(rows[0]!)
 
     fireEvent.pointerDown(first, { pointerType: 'touch', pointerId: 1 })
     fireEvent.pointerDown(second, { pointerType: 'touch', pointerId: 2 })
@@ -974,6 +982,27 @@ describe('ShopsManager aisle order', () => {
 
     fireEvent.pointerDown(handleOf('Produce'), { pointerType: 'touch', pointerId: 2 })
     expect(dialog.getByRole('listitem', { name: 'Produce' })).toHaveClass('aisle-order-row--dragging')
+  })
+
+  it('places an Aisle that a touch drag releases on the "Not yet placed" divider', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id] }, [bakery, dairy, produce])
+    const handle = dialog.getByRole('listitem', { name: 'Produce, not yet placed' }).children[0] as HTMLElement
+    pointAt(dialog.getByRole('heading', { name: 'Not yet placed' }))
+
+    fireEvent.pointerDown(handle, { pointerType: 'touch', pointerId: 1 })
+    fireEvent.pointerUp(handle, { pointerType: 'touch', pointerId: 1 })
+
+    expect(setAisleOrder).toHaveBeenCalledWith(fakeDb, expect.anything(), [dairy.id, produce.id])
+  })
+
+  it('leaves a mouse on the handle to the native drag', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id] }, [bakery, dairy])
+    const rows = dialog.getAllByRole('listitem')
+
+    fireEvent.pointerDown(rows[1]!.children[0] as HTMLElement, { pointerType: 'mouse', pointerId: 1 })
+
+    expect(rows[1]).not.toHaveClass('aisle-order-row--dragging')
+    expect(fireEvent.dragStart(rows[1]!)).toBe(true)
   })
 
   it('stops the handle scrolling on touch', () => {
