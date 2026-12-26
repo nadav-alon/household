@@ -116,19 +116,25 @@ function parseItemFormValues(values: ItemFormValues): { input: ItemInput } | { e
   }
 }
 
-/** What confirms the dialog: Add for a new Item, Save when editing or restoring one. */
-function confirmLabel(item: ItemDialogProps['item']): string {
-  return item ? 'Save' : 'Add'
+/** What the dialog is doing: adding a new Item, editing one, or restoring a deleted one. */
+type ItemDialogMode = 'add' | 'edit' | 'restore'
+
+function itemDialogMode(item: ItemDialogProps['item'], restoring: ItemDialogProps['restoring']): ItemDialogMode {
+  if (restoring) return 'restore'
+  return item ? 'edit' : 'add'
 }
 
-/** Whether the dialog opens with Name focused: when adding or restoring. Editing opens with no field focused. */
-function opensOnName(item: ItemDialogProps['item'], restoring: ItemDialogProps['restoring']): boolean {
-  return item === undefined || restoring === true
+const TITLES: Record<ItemDialogMode, string> = { add: 'Add Item', edit: 'Edit Item', restore: 'Restore Item' }
+
+/** What confirms the dialog: Add for a new Item, Save when editing or restoring one. */
+function confirmLabel(mode: ItemDialogMode): string {
+  return mode === 'add' ? 'Add' : 'Save'
 }
 
 /** The form for an Item's name, brand note, Category, Necessity, Shop override and Tags, plus its State when adding, plus its Barcodes when editing or, when adding from a scan, the pending `barcode` shown read-only, in a dialog that starts from `item`, or empty, on each open. */
 export function ItemDialog({ open, item, restoring, initialName, initialState, initialCategoryId, barcode, items, categories, shops, tags, aisles, onCreateCategory, onCreateTag, onCreateAisle, onSave, onDelete, onClose }: ItemDialogProps) {
   const [hasUnsavedEdits, setHasUnsavedEdits] = useState(false)
+  const mode = itemDialogMode(item, restoring)
   return (
     <Dialog
       open={open}
@@ -136,11 +142,11 @@ export function ItemDialog({ open, item, restoring, initialName, initialState, i
       variant="full-screen"
       confirm={
         <Button variant="text" type="submit" form={ITEM_FORM_ID}>
-          {confirmLabel(item)}
+          {confirmLabel(mode)}
         </Button>
       }
-      focusTitle={!opensOnName(item, restoring)}
-      title={restoring ? 'Restore Item' : item ? 'Edit Item' : 'Add Item'}
+      focusTitle={mode === 'edit'}
+      title={TITLES[mode]}
       onClose={onClose}
       hasUnsavedEdits={hasUnsavedEdits}
     >
@@ -206,6 +212,7 @@ interface ItemFormProps extends Omit<ItemDialogProps, 'open'> {
 }
 
 function ItemForm({ item, restoring, initialName, initialState, initialCategoryId, barcode, items, categories, shops, tags, aisles, onCreateCategory, onCreateTag, onCreateAisle, onSave, onDelete, onClose, onCancel, onUnsavedEditsChange }: ItemFormProps) {
+  const mode = itemDialogMode(item, restoring)
   const [opening] = useState(() => openingValues({ item, restoring, categories, shops, initialName, initialState, initialCategoryId }))
   const [values, setValues] = useState<ItemFormValues>(opening)
   const [errors, setErrors] = useState<ItemFormErrors>({})
@@ -439,7 +446,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
     <form id={ITEM_FORM_ID} ref={formRef} class="item-form" onSubmit={handleSubmit}>
       <div class="item-form__body">
         {saveError !== null && <p role="alert">{saveError}</p>}
-        <TextField autoFocus={opensOnName(item, restoring)} name="name" label="Name" error={errors.name} value={values.name} onInput={(event) => set('name', event.currentTarget.value)} />
+        <TextField autoFocus={mode !== 'edit'} name="name" label="Name" error={errors.name} value={values.name} onInput={(event) => set('name', event.currentTarget.value)} />
         <TextField
           label="Brand note"
           value={values.brandNote}
@@ -600,7 +607,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
         <Button variant="text" onClick={onCancel}>
           Cancel
         </Button>
-        <Button variant="text" type="submit">{confirmLabel(item)}</Button>
+        <Button variant="text" type="submit">{confirmLabel(mode)}</Button>
       </DialogActions>
     </form>
   )
