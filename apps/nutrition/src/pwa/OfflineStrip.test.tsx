@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { act, render, screen } from '@testing-library/preact'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fakeSyncPort } from './fake-sync-port.ts'
@@ -74,5 +75,15 @@ describe('OfflineStrip', () => {
     await act(() => sync.finishSync())
 
     expect(screen.getByRole('status')).toHaveTextContent('Offline. Changes will sync when you reconnect.')
+  })
+})
+
+describe('OfflineStrip stylesheet', () => {
+  it('holds the strip to the centred content column', () => {
+    const rule = readFileSync('src/pwa/OfflineStrip.css', 'utf8').match(/^\.offline-strip \{([^}]*)\}/m)?.[1]
+
+    expect(rule).toContain('width: calc(100% - 2 * var(--md-sys-spacing-4));')
+    expect(rule).toContain('max-width: calc(var(--shell-content-width) - 2 * var(--md-sys-spacing-4));')
+    expect(rule).toContain('margin: 0 auto var(--md-sys-spacing-3);')
   })
 })
