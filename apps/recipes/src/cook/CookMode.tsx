@@ -164,31 +164,33 @@ export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: Coo
         {stage === 'gather' && <GatherList recipe={recipe} items={items} ticked={ticks.gather} onToggle={(i) => toggle('gather', i)} />}
         {stage === 'prep' && <StepsList steps={recipe.prepSteps} ticked={ticks.prep} onToggle={(i) => toggle('prep', i)} />}
         {stage === 'cook' && <StepsList steps={recipe.steps} ticked={ticks.cook} onToggle={(i) => toggle('cook', i)} />}
-        {stage === 'cook' && (
-          <Button
-            variant="filled"
-            onClick={() => {
-              // Making the Recipe un-Wants it. Online, Done finishes when the write settles; if the write fails, say so
-              // and stay, ticks kept, so Done can be tried again. Offline, Done finishes once the Recipe reads not
-              // Wanted; a write refused after that, once the connection returns, is no longer shown.
-              if (!isWanted(recipe)) return finishOnce()
-              setFailure(null)
-              setDonePending(true)
-              onSetWanted(false).then(finishOnce, (error: unknown) => {
-                if (finished.current) return
-                setDonePending(false)
-                setFailure(error instanceof Error ? error.message : String(error))
-              })
-            }}
-          >
-            Done
-          </Button>
-        )}
-        {next !== undefined && (
-          <Button variant="filled" onClick={() => setStage(next)}>
-            Next
-          </Button>
-        )}
+        <div class="cook-advance">
+          {stage === 'cook' && (
+            <Button
+              variant="filled"
+              onClick={() => {
+                // Making the Recipe un-Wants it. Online, Done finishes when the write settles; if the write fails, say so
+                // and stay, ticks kept, so Done can be tried again. Offline, Done finishes once the Recipe reads not
+                // Wanted; a write refused after that, once the connection returns, is no longer shown.
+                if (!isWanted(recipe)) return finishOnce()
+                setFailure(null)
+                setDonePending(true)
+                onSetWanted(false).then(finishOnce, (error: unknown) => {
+                  if (finished.current) return
+                  setDonePending(false)
+                  setFailure(error instanceof Error ? error.message : String(error))
+                })
+              }}
+            >
+              Done
+            </Button>
+          )}
+          {next !== undefined && (
+            <Button variant="filled" onClick={() => setStage(next)}>
+              Next
+            </Button>
+          )}
+        </div>
       </main>
     </TopAppBar>
   )
