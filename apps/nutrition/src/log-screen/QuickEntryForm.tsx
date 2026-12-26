@@ -6,6 +6,7 @@ import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
 import { TextField } from 'household-ui/ui/TextField.tsx'
 import type { EstimateLink } from '../estimate-link.ts'
 import { BackArrow } from '../BackArrow.tsx'
+import { useFocusFirstInvalid } from '../use-focus-first-invalid.ts'
 import { errorMessage } from '../error-message.ts'
 import { findSameFood, type FoodFields, type Foods, type SavedFood } from '../foods/foods.ts'
 import { MACRO_ERROR, NAME_ERROR } from '../food-field-errors.ts'
@@ -106,6 +107,7 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
   /** Whether a field's message shows: every one does once Save is tapped, before that only those the Member has touched. */
   const shows = (field: 'name' | MacroKey) => saveTapped || touched.has(field)
   const [saving, setSaving] = useState(false)
+  const { formRef, onSaveFailed } = useFocusFirstInvalid()
   const [error, setError] = useState<string | null>(null)
 
   /** What became of the barcode lookup: still asking, prefilled, or why the fields were left for typing. */
@@ -168,6 +170,7 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
     if (saving) return
     if (!valid) {
       setSaveTapped(true)
+      onSaveFailed()
       return
     }
     const perServing = toNutrition(macroText)
@@ -246,7 +249,7 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
     <main class="screen log-quick">
       <BackArrow onClick={() => leave(onBack)} />
       <h2 class="screen-headline">Quick entry</h2>
-      <form class="stack" onSubmit={handleSubmit}>
+      <form ref={formRef} class="stack" onSubmit={handleSubmit}>
         <TextField
           label="Name"
           value={name}

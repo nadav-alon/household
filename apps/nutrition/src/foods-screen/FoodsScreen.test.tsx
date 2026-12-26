@@ -3,7 +3,7 @@ import { core, nutrition } from 'data-platform'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
 import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { Foods as FoodsPort } from '../foods/foods.ts'
 import { fakeFoods } from '../foods/fake-foods.ts'
 import { apple, listed, schnitzel } from '../foods/foods.contract.ts'
@@ -197,6 +197,21 @@ describe('FoodsScreen add', () => {
     expect(screen.getByText('Enter a name.')).toBeInTheDocument()
     expect(screen.getAllByText('Enter a number, zero or more.')).toHaveLength(4)
     expect(add).not.toHaveBeenCalled()
+  })
+
+  it('scrolls the first invalid field into view and focuses it when Save fails', async () => {
+    const scrolled = vi.fn()
+    Element.prototype.scrollIntoView = scrolled
+    onTestFinished(() => {
+      delete (Element.prototype as Partial<Element>).scrollIntoView
+    })
+    renderInAppBar(<Foods foods={fakeFoods()} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    const name = screen.getByLabelText('Name')
+    await waitFor(() => expect(name).toHaveFocus())
+    expect(scrolled).toHaveBeenCalledOnce()
+    expect(scrolled.mock.contexts[0]).toBe(name)
   })
 
   it('blocks saving an ml per Serving that is not above zero', async () => {
