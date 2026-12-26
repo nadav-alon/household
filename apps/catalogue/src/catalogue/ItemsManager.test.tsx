@@ -826,6 +826,29 @@ describe('editing an Item', () => {
     expect(screen.getByLabelText('Shop override')).toHaveValue(grocery.id)
   })
 
+  it("refuses to rename an Item to another Item's name in its Category, without writing", () => {
+    const plasters = { ...bandages, id: core.itemId('plasters'), name: 'Plasters' }
+    renderWith([waterproofBandages, plasters], [medicine, cleaning], [pharmacy, grocery])
+    openRow('Plasters')
+
+    fireEvent.input(screen.getByLabelText('Name'), { target: { value: ' bandages ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(screen.getByLabelText('Name')).toHaveAccessibleDescription(ITEM_NAME_TAKEN_MESSAGE)
+    expect(updateItem).not.toHaveBeenCalled()
+  })
+
+  it('saves an edit that keeps its name and Category, even when another Item already shares them', async () => {
+    const twin = { ...bandages, id: core.itemId('bandages-2'), brandNote: 'the second one' }
+    renderWith([bandages, twin], [medicine, cleaning], [pharmacy, grocery])
+    fireEvent.click(screen.getByRole('button', { name: /the second one/ }))
+
+    choose(screen.getByLabelText('Necessity'), 'optional')
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(updateItem).toHaveBeenCalledWith(fakeDb, twin, expect.objectContaining({ necessity: 'optional' }), [medicine, cleaning]))
+  })
+
   it('clears the name error once a name is typed, without saving again', () => {
     renderWith([waterproofBandages], [medicine, cleaning], [pharmacy, grocery])
     openRow('Bandages')

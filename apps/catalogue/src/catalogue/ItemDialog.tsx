@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { JSX } from 'preact'
 import { catalogue, core } from 'data-platform'
 import { findItemByName, isLiveReference, ITEM_NAME_TAKEN_MESSAGE, type ItemEdit, type ItemInput, type ItemRecord } from './items.ts'
+import { sameName } from './names.ts'
 import { findAisleByName, type AisleRecord } from './aisles.ts'
 import { findTagByName, type TagRecord } from './tags.ts'
 import { validateCategoryDraft, type CategoryDraft, type CategoryRecord } from './categories.ts'
@@ -351,7 +352,9 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
       focusField(firstErrorField(result.errors))
       return
     }
-    const taken = findItemByName(items, result.input.categoryId, result.input.name)
+    // An edit that leaves the name and Category as they are is not checked: another Item sharing them must not block it.
+    const nameKept = item !== undefined && !restoring && item.categoryId === result.input.categoryId && sameName(item.name, result.input.name)
+    const taken = nameKept ? undefined : findItemByName(items, result.input.categoryId, result.input.name)
     if (taken !== undefined && taken.id !== item?.id) {
       setErrors({ name: ITEM_NAME_TAKEN_MESSAGE })
       focusField('name')
