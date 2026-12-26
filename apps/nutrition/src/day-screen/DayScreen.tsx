@@ -67,7 +67,7 @@ interface MacroBarProps {
   macro: (typeof MACROS)[number]
   eaten: number
   target: number | undefined
-  /** With no Target the row keeps to what was eaten, there being no headline above it. */
+  /** With no Target, the figure says "eaten": there is no headline above to say what the number is. */
   headlined?: boolean
 }
 
