@@ -994,3 +994,35 @@ describe('RecipeView Log link', () => {
     expect(screen.getByRole('button', { name: 'Save and log' })).toBeDisabled()
   })
 })
+
+describe('RecipeView with nothing to gather or do', () => {
+  it('says so and offers Edit Recipe instead of Cook', () => {
+    render(<RecipeView recipeId={rid} recipe={recipe()} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
+    expect(screen.getByText('No ingredients or steps yet')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit Recipe' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cook' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Resume cooking' })).toBeNull()
+  })
+
+  it('keeps Cook once the Recipe has a step', () => {
+    render(<RecipeView recipeId={rid} recipe={recipe({ steps: ['Mix'] })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
+    expect(screen.queryByText('No ingredients or steps yet')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Cook' })).toBeInTheDocument()
+  })
+})
+
+describe('RecipeView with nothing to gather or do', () => {
+  it('says so and offers Edit Recipe instead of Cook', () => {
+    render(<RecipeView recipeId={rid} recipe={recipe()} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
+    expect(screen.getByText('No ingredients or steps yet')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit Recipe' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cook' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Resume cooking' })).toBeNull()
+  })
+
+  it('keeps Cook once the Recipe has a step', () => {
+    render(<RecipeView recipeId={rid} recipe={recipe({ steps: ['Mix'] })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
+    expect(screen.queryByText('No ingredients or steps yet')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Cook' })).toBeInTheDocument()
+  })
+})

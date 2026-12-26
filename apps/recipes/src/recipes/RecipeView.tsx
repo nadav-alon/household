@@ -370,6 +370,7 @@ export function RecipeView({ recipeId, recipe, items, foods = recipes.NO_FOODS, 
 
   const shown = foods === null ? null : recipes.shownNutrition(recipe, items, foods)
   const resuming = hasTicks(readTicks(recipeId, recipe))
+  const empty = recipe.ingredients.length === 0 && recipe.prepSteps.length === 0 && recipe.steps.length === 0
   const host = recipe.sourceUrl === undefined ? undefined : sourceHost(recipe.sourceUrl)
 
   return (
@@ -387,9 +388,18 @@ export function RecipeView({ recipeId, recipe, items, foods = recipes.NO_FOODS, 
           </Button>
         </TopAppBarActions>
         {failure !== null && <AlertBanner message={failure} />}
-        <Button variant="filled" onClick={() => navigate(cookHref)}>
-          {resuming ? 'Resume cooking' : 'Cook'}
-        </Button>
+        {empty ? (
+          <section class="recipe-empty">
+            <p>No ingredients or steps yet</p>
+            <Button variant="tonal" onClick={() => navigate(editHref)}>
+              Edit Recipe
+            </Button>
+          </section>
+        ) : (
+          <Button variant="filled" onClick={() => navigate(cookHref)}>
+            {resuming ? 'Resume cooking' : 'Cook'}
+          </Button>
+        )}
         <Switch
           label="Want to make"
           checked={wanted}
