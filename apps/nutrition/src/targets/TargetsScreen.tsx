@@ -83,15 +83,29 @@ function validate(draft: Draft, badInput: BadInput): Errors {
   return errors
 }
 
+declare const litresBrand: unique symbol
+
+/** A volume in litres, as the hydration field takes it. */
+type Litres = number & { readonly [litresBrand]: true }
+
+function isLitres(value: number): value is Litres {
+  return Number.isFinite(value) && value > 0
+}
+
+function litres(value: number): Litres {
+  if (!isLitres(value)) throw new Error(`Not Litres: ${value}`)
+  return value
+}
+
 /** The text a Target's field shows: hydration in litres, unrounded so that saving it keeps the stored whole ml, the rest as stored. */
-function targetText(key: TargetKey, value: unknown): string {
+function targetText(key: TargetKey, value: Targets[TargetKey]): string {
   if (typeof value !== 'number') return ''
   return key === 'hydrationMl' ? String(value / 1000) : String(value)
 }
 
-/** The stored value for what a Target's field holds: hydration litres become whole ml, at least 1. */
-function targetValue(key: TargetKey, entered: number): number {
-  return key === 'hydrationMl' ? Math.max(1, Math.round(entered * 1000)) : entered
+/** The stored hydration Target for the litres entered: whole ml, at least 1. */
+function hydrationTarget(entered: Litres): nutrition.Milliliters {
+  return nutrition.milliliters(Math.max(1, Math.round(entered * 1000)))
 }
 
 function setTarget<K extends TargetKey>(targets: Targets, key: K, value: number) {
@@ -103,7 +117,9 @@ function toTargets(draft: Draft): Targets {
   const targets: Targets = {}
   for (const { key } of FIELDS) {
     const text = draft[key].trim()
-    if (text !== '') setTarget(targets, key, targetValue(key, Number(text)))
+    if (text === '') continue
+    if (key === 'hydrationMl') targets.hydrationMl = hydrationTarget(litres(Number(text)))
+    else setTarget(targets, key, Number(text))
   }
   return targets
 }
