@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseStep } from "./step-references.ts";
+import { formatAmount, parseStep, referenceAmount } from "./step-references.ts";
 
 test("parseStep splits a Step into text and the three kinds of reference", () => {
   const parts = parseStep("Mix {flour}, add {sugar: 1/2} and {salt: 60 g} well");
@@ -24,4 +24,35 @@ test("parseStep keeps text that is not a valid reference as plain text", () => {
     assert.equal(parts.every((part) => part.kind === "text"), true, step);
     assert.equal(parts.map((part) => (part.kind === "text" ? part.text : part.source)).join(""), step);
   }
+});
+
+const flour = { name: "flour", quantity: 120, unit: "g" } as const;
+const salt = { name: "salt" };
+
+test("referenceAmount works out all, a share and an exact amount", () => {
+  assert.deepEqual(referenceAmount(flour, { kind: "all" }), flour);
+  assert.deepEqual(referenceAmount(flour, { kind: "share", numerator: 1, denominator: 2 }), { ...flour, quantity: 60 });
+  assert.deepEqual(referenceAmount(flour, { kind: "exact", quantity: 0.03, unit: "kg" }), { ...flour, quantity: 30 });
+});
+
+test("referenceAmount converts only between units of the same kind", () => {
+  const oil = { name: "oil", quantity: 2, unit: "tbsp" } as const;
+  assert.deepEqual(referenceAmount(oil, { kind: "exact", quantity: 3, unit: "tsp" }), { ...oil, quantity: 1 });
+  assert.equal(referenceAmount(flour, { kind: "exact", quantity: 1, unit: "ml" }), undefined);
+  assert.equal(referenceAmount(oil, { kind: "exact", quantity: 1, unit: "cup" }), undefined);
+});
+
+test("an Ingredient with no quantity gives its name alone", () => {
+  assert.deepEqual(referenceAmount(salt, { kind: "share", numerator: 1, denominator: 2 }), { name: "salt" });
+  assert.equal(formatAmount({ name: "salt" }), "salt");
+});
+
+test("formatAmount rounds to whole grams and shows spoons as fractions", () => {
+  const third = referenceAmount({ name: "flour", quantity: 100, unit: "g" }, { kind: "share", numerator: 1, denominator: 3 });
+  assert.equal(third && formatAmount(third), "33 g flour");
+  const half = referenceAmount({ name: "salt", quantity: 1, unit: "tsp" }, { kind: "share", numerator: 1, denominator: 2 });
+  assert.equal(half && formatAmount(half), "½ tsp salt");
+  assert.equal(formatAmount({ name: "salt", quantity: 1 / 3, unit: "tsp" }), "⅓ tsp salt");
+  assert.equal(formatAmount({ name: "salt", quantity: 1.25, unit: "tsp" }), "1¼ tsp salt");
+  assert.equal(formatAmount({ name: "egg", quantity: 2 }), "2 egg");
 });
