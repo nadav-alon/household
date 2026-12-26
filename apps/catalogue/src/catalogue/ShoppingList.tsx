@@ -21,7 +21,7 @@ import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { FilterChip } from 'household-ui/ui/FilterChip.tsx'
 import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
-import { Button } from 'household-ui/ui/Button.tsx'
+import { Button, buttonClass } from 'household-ui/ui/Button.tsx'
 import { Icon } from 'household-ui/ui/Icon.tsx'
 import CheckIcon from '~icons/material-symbols/check'
 import { STATE_ICONS } from './stateIcons.ts'
@@ -183,7 +183,7 @@ export function ShoppingList({ db }: ShoppingListProps) {
       </div>
       {sortByAisle && noStorePlacesAnAisle && (
         <p class="shopping-list__sort-hint">
-          <a href={hashOf(SETTINGS_SHOPS)}>Add a Store and order its aisles in Settings → Shops</a>
+          <a class={buttonClass('text')} href={hashOf(SETTINGS_SHOPS)}>Add a Store and order its aisles in Settings → Shops</a>
         </p>
       )}
       <ScanEntry onScan={handleScan} />
