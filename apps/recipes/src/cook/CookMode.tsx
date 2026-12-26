@@ -41,11 +41,13 @@ export function stagesOf(recipe: recipes.Recipe): readonly Stage[] {
   return stages
 }
 
-function GatherList({ recipe, items, ticked, onToggle }: { recipe: recipes.Recipe; items: ItemsById; ticked: readonly number[]; onToggle: (index: number) => void }) {
-  const current = recipe.ingredients.findIndex((_, index) => !ticked.includes(index))
+/**
+ * Marks the first unticked row of a list as the current step and scrolls it into view when it changes.
+ * ListRow takes no class or ref, so the mark is set on the row's `<li>` after each render.
+ */
+function useCurrentRow(current: number) {
   const listRef = useRef<HTMLUListElement | null>(null)
   const scrolledTo = useRef<number | undefined>(undefined)
-  // ListRow takes no class or ref, so the current row is marked on its <li> after each render.
   useEffect(() => {
     const rows = listRef.current?.querySelectorAll(':scope > li') ?? []
     rows.forEach((row, index) => {
@@ -58,6 +60,11 @@ function GatherList({ recipe, items, ticked, onToggle }: { recipe: recipes.Recip
       rows[current]?.scrollIntoView?.({ block: 'center' })
     }
   })
+  return listRef
+}
+
+function GatherList({ recipe, items, ticked, onToggle }: { recipe: recipes.Recipe; items: ItemsById; ticked: readonly number[]; onToggle: (index: number) => void }) {
+  const listRef = useCurrentRow(recipe.ingredients.findIndex((_, index) => !ticked.includes(index)))
   return (
     <ul ref={listRef}>
       {recipe.ingredients.map((ingredient, index) => {
@@ -78,24 +85,13 @@ function GatherList({ recipe, items, ticked, onToggle }: { recipe: recipes.Recip
   )
 }
 
-/** A checklist of a stage's steps; the first unticked one is highlighted and scrolled to. */
+/** A checklist of a stage's steps, built from the same rows as Gather; the first unticked one is highlighted and scrolled to. */
 function StepsList({ steps, ticked, onToggle }: { steps: readonly string[]; ticked: readonly number[]; onToggle: (index: number) => void }) {
-  const current = steps.findIndex((_, index) => !ticked.includes(index))
-  const currentRef = useRef<HTMLLIElement | null>(null)
-  useEffect(() => {
-    currentRef.current?.scrollIntoView?.({ block: 'center' })
-  }, [current])
+  const listRef = useCurrentRow(steps.findIndex((_, index) => !ticked.includes(index)))
   return (
-    <ul class="cook-steps">
+    <ul ref={listRef} class="cook-steps">
       {steps.map((step, index) => (
-        <li
-          key={index}
-          class={index === current ? 'cook-step cook-step--current' : 'cook-step'}
-          aria-current={index === current ? 'step' : undefined}
-          ref={index === current ? currentRef : undefined}
-        >
-          <Checkbox label={step} checked={ticked.includes(index)} onChange={() => onToggle(index)} />
-        </li>
+        <ListRow key={index} headline={step} control={<Checkbox checked={ticked.includes(index)} onChange={() => onToggle(index)} />} />
       ))}
     </ul>
   )
