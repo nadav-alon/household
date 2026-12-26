@@ -180,6 +180,10 @@ function openingCategoryId({ item, restoring, categories, initialCategoryId }: P
   return restoring && !isLiveReference(categories, item.categoryId) ? '' : item.categoryId
 }
 
+function withTag(ids: catalogue.TagId[], id: catalogue.TagId): catalogue.TagId[] {
+  return ids.includes(id) ? ids : [...ids, id]
+}
+
 function sameTagIds(a: catalogue.TagId[], b: catalogue.TagId[]) {
   return a.length === b.length && a.every((id) => b.includes(id))
 }
@@ -279,7 +283,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
 
   /** Attaches the Tag `id` and empties the Tags field. */
   function attachTag(id: catalogue.TagId) {
-    setTagIds((current) => (current.includes(id) ? current : [...current, id]))
+    setTagIds((current) => withTag(current, id))
     setTagName('')
     setTagError(null)
   }
@@ -353,7 +357,10 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
     try {
       // Aisle text typed but never confirmed is resolved now, so Save keeps what the field shows.
       const savedAisleId = typedAisle === '' ? aisleId : await resolveAisle(typedAisle)
-      const withTags = { ...result.input, tagIds, ...(savedAisleId !== (item?.aisleId ?? null) ? { aisleId: savedAisleId } : {}) }
+      // Likewise a Tag typed but never added is attached now.
+      const typedTag = tagName.trim()
+      const savedTagIds = typedTag === '' ? tagIds : withTag(tagIds, findTagByName(tags, typedTag)?.id ?? (await onCreateTag(typedTag)))
+      const withTags = { ...result.input, tagIds: savedTagIds, ...(savedAisleId !== (item?.aisleId ?? null) ? { aisleId: savedAisleId } : {}) }
       const input = removedBarcodes.length > 0 ? { ...withTags, removedBarcodes } : withTags
       await onSave(item ? input : { ...input, state: values.state })
       onClose()
