@@ -226,8 +226,17 @@ function headingToggle(category: string) {
   return within(screen.getByRole('heading', { name: new RegExp(`^${category}`) })).getByRole('button')
 }
 
+/** Leaves the open dialog by Cancel, once its history entry has landed, and confirms Discard. */
+async function discardDialog() {
+  await waitFor(() => expect(history.state).toHaveProperty('ui-dialog'))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Discard' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+}
+
 afterEach(async () => {
   await teardownDialogs()
+  history.replaceState(null, '')
   vi.restoreAllMocks()
   resetPendingPop()
   resetHash()
@@ -1534,14 +1543,10 @@ describe('adding a Category from the Item dialog', () => {
     fireEvent.input(screen.getByLabelText('New Category name'), { target: { value: 'First aid' } })
     choose(screen.getByLabelText('Default Shop'), pharmacy.id)
     fireEvent.click(screen.getByRole('button', { name: 'Create Category' }))
-    await waitFor(() => expect(history.state).toHaveProperty('ui-dialog'))
 
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Discard' }))
+    await discardDialog()
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(createCategory).not.toHaveBeenCalled()
-    history.replaceState(null, '')
   })
 
   it('lays the new Category actions out side by side like the dialog action row, Cancel before Create', () => {
@@ -3018,14 +3023,10 @@ describe('Tags in the Item dialog', () => {
     openEdit()
     addTag('eco')
     expect(await screen.findByRole('button', { name: 'Remove Tag eco' })).toBeInTheDocument()
-    await waitFor(() => expect(history.state).toHaveProperty('ui-dialog'))
 
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Discard' }))
+    await discardDialog()
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(createTag).not.toHaveBeenCalled()
-    history.replaceState(null, '')
   })
 
   it.each([
@@ -3478,14 +3479,10 @@ describe('Aisle in the Item dialog', () => {
     openEdit()
     setAisle('Frozen')
     await waitFor(() => expect(screen.getByLabelText('Aisle')).toHaveValue('Frozen'))
-    await waitFor(() => expect(history.state).toHaveProperty('ui-dialog'))
 
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Discard' }))
+    await discardDialog()
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(createAisle).not.toHaveBeenCalled()
-    history.replaceState(null, '')
   })
 
   it('sets the existing Aisle whose name differs only by case, creating none', async () => {
