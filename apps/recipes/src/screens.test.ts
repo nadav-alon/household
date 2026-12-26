@@ -109,6 +109,19 @@ describe('Cook button on the Recipe view', () => {
   })
 })
 
+describe('Next and Done buttons on Cook mode', () => {
+  const block = /@media \(min-width: 600px\)\s*\{\s*\.cook-mode > \.ui-button--filled\s*\{[^}]*\}/.exec(css)?.[0] ?? ''
+
+  it('hug their label at the start of the column from 600px', () => {
+    expect(block).toMatch(/align-self:\s*flex-start/)
+  })
+
+  it('stay full width below 600px', () => {
+    const outsideMedia = css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')
+    expect(outsideMedia).not.toMatch(/\.cook-mode\s*>[^{}]*\{[^}]*align-self/)
+  })
+})
+
 describe('pre-Household cards', () => {
   it('wrap long text so a 360px screen does not scroll sideways', () => {
     expect(rule('\\.ui-centred-card')).toMatch(/overflow-wrap:\s*anywhere/)
