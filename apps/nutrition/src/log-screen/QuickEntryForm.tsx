@@ -272,7 +272,7 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
           />
         ))}
         <TextField
-          label="ml per Serving (optional)"
+          label="ml per serving (optional)"
           type="number"
           inputMode="decimal"
           step="any"

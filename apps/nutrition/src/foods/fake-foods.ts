@@ -27,7 +27,7 @@ export function fakeFoods(): FakeFoods {
   }
   const liveFood = (id: nutrition.FoodId) => {
     const food = saved.get(id)
-    if (food === undefined || deleted.has(id)) throw new Error(`No such Food: ${id}`)
+    if (food === undefined || deleted.has(id)) throw new Error(`No such food: ${id}`)
     return food
   }
 
@@ -75,7 +75,7 @@ export function fakeFoods(): FakeFoods {
       notify()
     },
     async restore(id) {
-      if (!saved.has(id)) throw new Error(`No such Food: ${id}`)
+      if (!saved.has(id)) throw new Error(`No such food: ${id}`)
       deleted.delete(id)
       notify()
     },

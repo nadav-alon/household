@@ -381,7 +381,7 @@ describe('LogScreen confirm step', () => {
   it('shows kcal and macros for the chosen Servings, following the Servings field', async () => {
     await setup()
     fireEvent.click(await screen.findByRole('button', { name: /^(?!Log ).*Schnitzel plate/ }))
-    const summary = screen.getByLabelText('Nutrition for these Servings')
+    const summary = screen.getByLabelText('Nutrition for these servings')
     expect(summary).toHaveClass('nutrition-grid')
     const facts = () =>
       [...summary.querySelectorAll('div')].map((row) => [row.querySelector('dt')?.textContent, row.querySelector('dd')?.textContent])
@@ -394,7 +394,7 @@ describe('LogScreen confirm step', () => {
     await setup()
     fireEvent.click(await screen.findByRole('button', { name: /^(?!Log ).*Schnitzel plate/ }))
     fireEvent.input(screen.getByLabelText('Eaten at'), { target: { value: '' } })
-    expect(within(screen.getByLabelText('Nutrition for these Servings')).getByText('500 kcal')).toBeInTheDocument()
+    expect(within(screen.getByLabelText('Nutrition for these servings')).getByText('500 kcal')).toBeInTheDocument()
   })
 
   it('logging an Estimated Food stores estimated on the entry', async () => {
@@ -630,7 +630,7 @@ function fillQuick(name: string, macros: { kcal: string; protein: string; carbs:
 
 /** Fills the Quick Entry's ml per Serving; `fillQuick` has opened the form. */
 function fillMl(value: string) {
-  fireEvent.input(screen.getByLabelText('ml per Serving (optional)'), { target: { value } })
+  fireEvent.input(screen.getByLabelText('ml per serving (optional)'), { target: { value } })
 }
 
 const apple = { kcal: '95', protein: '0.5', carbs: '25', fat: '0.3' }
@@ -689,7 +689,7 @@ describe('LogScreen Quick Entry', () => {
   it('blocks saving ml per Serving text the number input cannot parse', async () => {
     const { log, onDone } = await setup({ withRecents: false })
     fillQuick('Juice', apple)
-    const input = screen.getByLabelText('ml per Serving (optional)')
+    const input = screen.getByLabelText('ml per serving (optional)')
     Object.defineProperty(input, 'validity', { value: { badInput: true }, configurable: true })
     fireEvent.input(input, { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -701,7 +701,7 @@ describe('LogScreen Quick Entry', () => {
   it('asks before Back discards ml text the number input could not parse, with nothing else typed', async () => {
     await setup({ withRecents: false })
     fireEvent.click(screen.getByRole('button', { name: 'Quick entry' }))
-    const input = screen.getByLabelText('ml per Serving (optional)')
+    const input = screen.getByLabelText('ml per serving (optional)')
     Object.defineProperty(input, 'validity', { value: { badInput: true }, configurable: true })
     fireEvent.input(input, { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
@@ -1754,7 +1754,7 @@ describe('LogScreen scanning a barcode', () => {
     const item = items.seed('Protein drink', BARCODE)
     await foods.add({ ...schnitzelFields, name: 'Yotvata PRO', itemId: item })
     scan(BARCODE)
-    expect(screen.queryByText('No Catalogue Item has this barcode.')).toBeNull()
+    expect(screen.queryByText('No Catalogue item has this barcode.')).toBeNull()
     act(() => items.release())
     expect(await screen.findByRole('heading', { name: 'Yotvata PRO' })).toBeInTheDocument()
   })
@@ -1977,6 +1977,6 @@ describe('LogScreen logging a Recipe with no Servings', () => {
     fireEvent.input(screen.getByLabelText('Recipe servings'), { target: { value: '4' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save and log' }))
     expect(await screen.findByLabelText('Servings')).toBeInTheDocument()
-    expect(await screen.findByText('Could not save the Recipe\'s Servings.')).toBeInTheDocument()
+    expect(await screen.findByText('Could not save the recipe\'s servings.')).toBeInTheDocument()
   })
 })

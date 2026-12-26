@@ -249,13 +249,13 @@ describe('DayScreen without Targets', () => {
     const targets = fakeTargetsPort()
     const onSetTargets = vi.fn()
     renderScreen({ targets, onSetTargets })
-    expect(screen.getByText(/No Targets set/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Set Targets' })).toHaveAttribute('href', '#/targets')
-    fireEvent.click(screen.getByRole('link', { name: 'Set Targets' }))
+    expect(screen.getByText(/No targets set/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Set targets' })).toHaveAttribute('href', '#/targets')
+    fireEvent.click(screen.getByRole('link', { name: 'Set targets' }))
     expect(onSetTargets).toHaveBeenCalledOnce()
     await act(() => targets.write({ kcal: kcal(2000) }))
-    expect(screen.queryByText(/No Targets set/)).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Set Targets' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/No targets set/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Set targets' })).not.toBeInTheDocument()
     expect(screen.getByRole('meter', { name: 'Calories' })).toHaveAttribute('aria-valuemax', '2000')
   })
 
@@ -263,15 +263,15 @@ describe('DayScreen without Targets', () => {
     const targets = fakeTargetsPort()
     await targets.write({})
     renderScreen({ targets })
-    expect(screen.getByText(/No Targets set/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Set Targets' })).toBeInTheDocument()
+    expect(screen.getByText(/No targets set/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Set targets' })).toBeInTheDocument()
   })
 
   it('does not offer to set Targets while they are loading', () => {
     const targets: TargetsPort = { subscribe: () => () => {}, write: async () => {} }
     renderScreen({ targets })
-    expect(screen.queryByText(/No Targets set/)).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Set Targets' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/No targets set/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Set targets' })).not.toBeInTheDocument()
   })
 
   it('does not offer to set Targets when they cannot be read', () => {
@@ -284,8 +284,8 @@ describe('DayScreen without Targets', () => {
     }
     renderScreen({ targets })
     expect(screen.getByText('Targets unavailable.')).toBeInTheDocument()
-    expect(screen.queryByText(/No Targets set/)).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Set Targets' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/No targets set/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Set targets' })).not.toBeInTheDocument()
   })
 })
 

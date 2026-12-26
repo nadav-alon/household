@@ -254,14 +254,14 @@ export function DayScreen({ log, targets, water, settings, now, day: viewed, onD
       {targetsState.status === 'failed' ? <p>Targets unavailable.</p> : null}
       {noTargets ? (
         <p>
-          No Targets set. <a
+          No targets set. <a
             href="#/targets"
             onClick={(event) => {
               event.preventDefault()
               onSetTargets()
             }}
           >
-            Set Targets
+            Set targets
           </a>
         </p>
       ) : null}

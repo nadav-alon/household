@@ -150,12 +150,12 @@ export function LogScreen({ log, foods, items, recipes, day, now, onDone, onSave
   useEffect(() => foods.watch((loaded) => {
     setSavedFoods(loaded)
     setFoodsLoaded(true)
-  }, (err) => setLoadError(errorMessage(err, 'Could not load Foods.'))), [foods])
-  useEffect(() => recipes.watch(setSavedRecipes, (err) => setLoadError(errorMessage(err, 'Could not load Recipes.'))), [recipes])
+  }, (err) => setLoadError(errorMessage(err, 'Could not load foods.'))), [foods])
+  useEffect(() => recipes.watch(setSavedRecipes, (err) => setLoadError(errorMessage(err, 'Could not load recipes.'))), [recipes])
   useEffect(() => items.watch((loaded) => {
     setSavedItems(loaded)
     setItemsLoaded(true)
-  }, (err) => setLoadError(errorMessage(err, 'Could not load Catalogue Items.'))), [items])
+  }, (err) => setLoadError(errorMessage(err, 'Could not load Catalogue items.'))), [items])
   useEffect(() => {
     let current = true
     log
@@ -164,7 +164,7 @@ export function LogScreen({ log, foods, items, recipes, day, now, onDone, onSave
         if (current) setRecentEntries(entries)
       })
       .catch((err: unknown) => {
-        if (current) setLoadError(errorMessage(err, 'Could not load Recents.'))
+        if (current) setLoadError(errorMessage(err, 'Could not load recents.'))
       })
     return () => {
       current = false
@@ -260,7 +260,7 @@ export function LogScreen({ log, foods, items, recipes, day, now, onDone, onSave
     // With the Servings the Recipe's shown Nutrition can change (computed rather than the estimate), so confirm with it as the Log link would.
     const saved = savedRecipes.find((candidate) => candidate.id === id)
     const withServings = saved === undefined ? undefined : recipeRow({ id, recipe: { ...saved.recipe, servings } }, savedItems, savedFoods)
-    settleInBackground('Recipe', recipes.setServings(id, servings), () => showSnackbar({ text: 'Could not save the Recipe\'s Servings.' }))
+    settleInBackground('Recipe', recipes.setServings(id, servings), () => showSnackbar({ text: 'Could not save the recipe\'s servings.' }))
     enter({ kind: 'confirm', picked: pickedRecipe(withServings?.link ?? link) })
   }
   const backToChoosing = stepHistory.back
@@ -281,7 +281,7 @@ export function LogScreen({ log, foods, items, recipes, day, now, onDone, onSave
       <main class="screen log-unknown-barcode">
         <BackArrow onClick={backToChoosing} />
         <h2 class="screen-headline">Barcode {barcode}</h2>
-        <p>No Catalogue Item has this barcode.</p>
+        <p>No Catalogue item has this barcode.</p>
         {onAddToCatalogue !== undefined && (
           <Button variant="filled" onClick={() => onAddToCatalogue(barcode)}>
             Add to Catalogue

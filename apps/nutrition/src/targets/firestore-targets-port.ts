@@ -13,7 +13,7 @@ export function firestoreTargetsPort(db: Firestore, uid: core.Uid): TargetsPort 
           if (!snapshot.exists()) return onChange(null)
           const parsed = nutrition.targetsSchema.safeParse(snapshot.data())
           if (parsed.success) onChange(parsed.data)
-          else onError(new Error(`Malformed Targets document: ${parsed.error.message}`))
+          else onError(new Error(`Malformed targets document: ${parsed.error.message}`))
         },
         onError,
       )

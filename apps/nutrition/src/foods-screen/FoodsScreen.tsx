@@ -39,11 +39,11 @@ export function FoodsScreen({ foods, form, onOpenForm, onCloseForm, lookUpProduc
   const [listError, setListError] = useState<string | null>(null)
 
   useEffect(() => {
-    return foods.watch(setList, (error) => setListError(errorMessage(error, 'Could not load Foods.')))
+    return foods.watch(setList, (error) => setListError(errorMessage(error, 'Could not load foods.')))
   }, [foods])
 
   useEffect(() => {
-    return foods.watchItems(setItems, (error) => setListError(errorMessage(error, 'Could not load Items.')))
+    return foods.watchItems(setItems, (error) => setListError(errorMessage(error, 'Could not load items.')))
   }, [foods])
 
   // The list is a navigation destination and has no Back; the form, opened from it, does.

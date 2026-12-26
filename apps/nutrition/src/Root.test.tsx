@@ -70,7 +70,7 @@ describe('Root', () => {
     localStorage.setItem('data-platform:firebase-config', JSON.stringify(stored))
     history.replaceState(null, '', '/nutrition/#config=' + btoa(JSON.stringify(other)))
     render(<Root />)
-    expect(screen.getByRole('heading', { name: 'Switch Household?' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Switch household?' })).toBeInTheDocument()
     expect(mocks.initFirebase).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: /switch to other/i }))
     expect(mocks.initFirebase).toHaveBeenCalledWith(other, { local: undefined })

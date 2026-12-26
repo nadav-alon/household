@@ -124,14 +124,14 @@ export function firestoreFoods(db: Firestore): Foods {
  */
 async function assertLive(ref: DocumentReference): Promise<DocumentSnapshot> {
   const snapshot = await readCacheFirst(ref)
-  if (!isLive(snapshot)) throw new Error(`No such Food: ${ref.id}`)
+  if (!isLive(snapshot)) throw new Error(`No such food: ${ref.id}`)
   return snapshot
 }
 
 /** Rejects unless the Food exists, live or soft-deleted. It reads as `assertLive` does, so the same cache-first and offline caveats apply. */
 async function assertExists(ref: DocumentReference): Promise<void> {
   const snapshot = await readCacheFirst(ref)
-  if (!snapshot.exists()) throw new Error(`No such Food: ${ref.id}`)
+  if (!snapshot.exists()) throw new Error(`No such food: ${ref.id}`)
 }
 
 function readCacheFirst(ref: DocumentReference): Promise<DocumentSnapshot> {
