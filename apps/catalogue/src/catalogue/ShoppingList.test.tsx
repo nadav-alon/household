@@ -1133,7 +1133,12 @@ describe('ShoppingList sorted by aisle', () => {
   }
 
   function rowNames() {
-    return screen.getAllByRole('checkbox').map((box) => box.closest('li')?.querySelector('.ui-list-row__headline')?.textContent)
+    return screen.getAllByRole('checkbox').map((box) => headlineOf(box.closest('li')))
+  }
+
+  /** The text of the first row headline inside `element`, leaving out the supporting flag and chips. */
+  function headlineOf(element: Element | null) {
+    return element?.querySelector('.ui-list-row__headline')?.textContent
   }
 
   it('keeps name order with no Store dropdown while the toggle is off', () => {
@@ -1187,8 +1192,8 @@ describe('ShoppingList sorted by aisle', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sort by aisle' }))
 
     expect(headings()).toEqual([aisleB, aisleA, 'No aisle'])
-    expect(screen.getByRole('heading', { name: aisleA }).nextElementSibling?.querySelector('.ui-list-row__headline')?.textContent).toBe('Rice')
-    expect(screen.getByRole('heading', { name: 'No aisle' }).nextElementSibling?.querySelector('.ui-list-row__headline')?.textContent).toBe('Soap')
+    expect(headlineOf(screen.getByRole('heading', { name: aisleA }).nextElementSibling)).toBe('Rice')
+    expect(headlineOf(screen.getByRole('heading', { name: 'No aisle' }).nextElementSibling)).toBe('Soap')
   })
 
   const HINT = 'Add a Store and order its aisles in Settings → Shops'
