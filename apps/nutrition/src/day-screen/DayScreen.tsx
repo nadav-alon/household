@@ -67,11 +67,11 @@ interface MacroBarProps {
   macro: (typeof MACROS)[number]
   eaten: number
   target: number | undefined
-  /** The row keeps to what was eaten, whether the headline above carries what is left or over, or, with no Calories Target, is absent. */
-  headlined?: boolean
+  /** With no Target, the figure says "eaten": there is no headline above to say what the number is. */
+  spellsOutEaten?: boolean
 }
 
-function MacroBar({ macro: { label, unit }, eaten: rawEaten, target, headlined = false }: MacroBarProps) {
+function MacroBar({ macro: { label, unit }, eaten: rawEaten, target, spellsOutEaten = false }: MacroBarProps) {
   const { eaten, figure, state } = standing(rawEaten, target)
   const eatenFigure = `${eaten} ${unit} eaten`
   const shortFigure = target === undefined ? `${eaten} ${unit}` : `${eaten} / ${target} ${unit}`
@@ -87,7 +87,7 @@ function MacroBar({ macro: { label, unit }, eaten: rawEaten, target, headlined =
       aria-valuetext={figures}
     >
       <span class="macro-name">{label}</span>
-      <span class="macro-figure">{headlined ? eatenFigure : shortFigure}</span>
+      <span class="macro-figure">{spellsOutEaten && target === undefined ? eatenFigure : shortFigure}</span>
       {target === undefined || target <= 0 ? null : (
         <div aria-hidden="true">
           <ProgressIndicator variant="linear" label={label} value={eaten} max={target} exceeded={state === 'over'} />
@@ -279,7 +279,7 @@ export function DayScreen({ log, targets, water, settings, now, day: viewed, onD
         <>
           <div class="day-summary">
             {kcalTarget === undefined ? null : <SummaryHeadline eaten={kcalEaten} target={kcalTarget} />}
-            <MacroBar macro={CALORIES} eaten={kcalEaten} target={kcalTarget} headlined />
+            <MacroBar macro={CALORIES} eaten={kcalEaten} target={kcalTarget} spellsOutEaten />
             <div class="macro-row">
               {MACRO_ROW.map((macro) => (
                 <MacroBar key={macro.key} macro={macro} eaten={total(macro.key)} target={memberTargets?.[macro.key]} />
