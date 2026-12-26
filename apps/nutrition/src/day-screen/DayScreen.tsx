@@ -55,24 +55,26 @@ type SlideSide = 'from-left' | 'from-right'
 /** The Member's Targets as the subscription has reported them: not yet, unreadable, or loaded (`null` when none are saved). */
 type TargetsState = { status: 'loading' } | { status: 'failed' } | { status: 'loaded'; targets: Targets | null }
 
-/** Where a total stands against its Target: eaten with none, over it, or left of it. Rounded for display. */
-function standing(rawEaten: number, target: number | undefined): { eaten: number; figure: number; state: 'eaten' | 'over' | 'left' } {
+/** Where a total stands against its Target: eaten with none, over it, or short of it, which reads as left, or as under on a Day before today (`past`). Rounded for display. */
+function standing(rawEaten: number, target: number | undefined, past: boolean): { eaten: number; figure: number; state: 'eaten' | 'over' | 'left' | 'under' } {
   const eaten = roundForDisplay(rawEaten)
   if (target === undefined) return { eaten, figure: eaten, state: 'eaten' }
   if (eaten > target) return { eaten, figure: roundForDisplay(eaten - target), state: 'over' }
-  return { eaten, figure: roundForDisplay(target - eaten), state: 'left' }
+  return { eaten, figure: roundForDisplay(target - eaten), state: past ? 'under' : 'left' }
 }
 
 interface MacroBarProps {
   macro: (typeof MACROS)[number]
   eaten: number
   target: number | undefined
+  /** The Day is before today. */
+  past: boolean
   /** The row keeps to what was eaten, whether the headline above carries what is left or over, or, with no Calories Target, is absent. */
   headlined?: boolean
 }
 
-function MacroBar({ macro: { label, unit }, eaten: rawEaten, target, headlined = false }: MacroBarProps) {
-  const { eaten, figure, state } = standing(rawEaten, target)
+function MacroBar({ macro: { label, unit }, eaten: rawEaten, target, past, headlined = false }: MacroBarProps) {
+  const { eaten, figure, state } = standing(rawEaten, target, past)
   const eatenFigure = `${eaten} ${unit} eaten`
   const shortFigure = target === undefined ? `${eaten} ${unit}` : `${eaten} / ${target} ${unit}`
   const figures = state === 'eaten' ? eatenFigure : `${eatenFigure} · ${figure} ${unit} ${state}`
@@ -100,11 +102,13 @@ function MacroBar({ macro: { label, unit }, eaten: rawEaten, target, headlined =
 interface SummaryHeadlineProps {
   eaten: nutrition.Kcal
   target: nutrition.Kcal
+  /** The Day is before today. */
+  past: boolean
 }
 
-/** The figure Day exists for: calories left, or over a Target. Without one the Calories meter's own row says what was eaten. The meters carry the accessible reading. */
-function SummaryHeadline({ eaten, target }: SummaryHeadlineProps) {
-  const { figure, state } = standing(eaten, target)
+/** The figure Day exists for: calories left (under, on a Day before today), or over a Target. Without one the Calories meter's own row says what was eaten. The meters carry the accessible reading. */
+function SummaryHeadline({ eaten, target, past }: SummaryHeadlineProps) {
+  const { figure, state } = standing(eaten, target, past)
   return (
     <p class="summary-headline" aria-hidden="true">
       <span class="summary-figure">{figure}</span>
@@ -170,6 +174,7 @@ export function DayScreen({ log, targets, water, settings, now, day: viewed, onD
       drinksMl={(entries ?? []).reduce((sum, entry) => sum + (entry.mlPerServing ?? 0) * entry.servings, 0)}
     />
   )
+  const past = viewed < today
   const kcalEaten = nutrition.kcal(total('kcal'))
   const kcalTarget = memberTargets?.kcal
   return (
@@ -278,11 +283,11 @@ export function DayScreen({ log, targets, water, settings, now, day: viewed, onD
       ) : (
         <>
           <div class="day-summary">
-            {kcalTarget === undefined ? null : <SummaryHeadline eaten={kcalEaten} target={kcalTarget} />}
-            <MacroBar macro={CALORIES} eaten={kcalEaten} target={kcalTarget} headlined />
+            {kcalTarget === undefined ? null : <SummaryHeadline eaten={kcalEaten} target={kcalTarget} past={past} />}
+            <MacroBar macro={CALORIES} eaten={kcalEaten} target={kcalTarget} past={past} headlined />
             <div class="macro-row">
               {MACRO_ROW.map((macro) => (
-                <MacroBar key={macro.key} macro={macro} eaten={total(macro.key)} target={memberTargets?.[macro.key]} />
+                <MacroBar key={macro.key} macro={macro} eaten={total(macro.key)} target={memberTargets?.[macro.key]} past={past} />
               ))}
             </div>
           </div>

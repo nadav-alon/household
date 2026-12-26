@@ -741,6 +741,29 @@ describe('DayScreen summary card', () => {
     expect(cssRule('.summary-caption')).toContain('var(--md-sys-typescale-label-medium-size)')
   })
 
+  it('says "kcal under" rather than "kcal left" on a Day before today', async () => {
+    const targets = fakeTargetsPort()
+    await targets.write({ kcal: kcal(2200) })
+    const { container } = renderScreen({ targets })
+    expect(container.querySelector('.summary-caption')).toHaveTextContent('kcal left')
+    fireEvent.click(screen.getByRole('button', { name: 'Previous day' }))
+    await screen.findByRole('heading', { name: 'Yesterday' })
+    expect(container.querySelector('.summary-figure')).toHaveTextContent('2200')
+    expect(container.querySelector('.summary-caption')).toHaveTextContent('kcal under')
+  })
+
+  it('reads every meter as "under" rather than "left" on a Day before today', async () => {
+    const targets = fakeTargetsPort()
+    await targets.write({ kcal: kcal(2000), proteinG: grams(50), carbsG: grams(100), fatG: grams(20) })
+    renderScreen({ targets })
+    fireEvent.click(screen.getByRole('button', { name: 'Previous day' }))
+    await screen.findByRole('heading', { name: 'Yesterday' })
+    await waitFor(() => expect(bar('Calories')).toHaveAttribute('aria-valuetext', '0 kcal eaten · 2000 kcal under'))
+    expect(bar('Protein')).toHaveAttribute('aria-valuetext', '0 g eaten · 50 g under')
+    expect(bar('Carbs')).toHaveAttribute('aria-valuetext', '0 g eaten · 100 g under')
+    expect(bar('Fat')).toHaveAttribute('aria-valuetext', '0 g eaten · 20 g under')
+  })
+
   it('names calories over target, and leaves eaten to the Calories row without one', async () => {
     const log = fakeLogStore()
     await log.create(entry('Feast', 'dinner', 19, 2500))
