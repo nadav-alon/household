@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/preact'
 import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { core, nutrition } from 'data-platform'
 import { day, dayEnd, dayStart, type Day } from '../day.ts'
 import { fakeFoods } from '../foods/fake-foods.ts'
@@ -710,15 +710,17 @@ describe('LogScreen Quick Entry', () => {
 
   it('scrolls the first invalid field into view and focuses it when Save fails', async () => {
     const scrolled = vi.fn()
-    Element.prototype.scrollIntoView = function (this: Element) {
-      scrolled(this)
-    }
+    Element.prototype.scrollIntoView = scrolled
+    onTestFinished(() => {
+      delete (Element.prototype as Partial<Element>).scrollIntoView
+    })
     await setup({ withRecents: false })
     fireEvent.click(screen.getByRole('button', { name: 'Quick entry' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     const name = screen.getByLabelText('Name')
     await waitFor(() => expect(name).toHaveFocus())
-    expect(scrolled).toHaveBeenCalledWith(name)
+    expect(scrolled).toHaveBeenCalledOnce()
+    expect(scrolled.mock.contexts[0]).toBe(name)
   })
 
   it('blocks saving an empty name with a message', async () => {
