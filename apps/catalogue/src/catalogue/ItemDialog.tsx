@@ -219,6 +219,8 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
   /** Sets a field, and drops its shown error once the new value is valid, without waiting for the next Save. */
   function set(field: Exclude<keyof ItemFormValues, 'state'>, value: string) {
     setValues((current) => ({ ...current, [field]: value }))
+    // A name is taken only within a Category, so choosing another one withdraws that refusal; Save checks again.
+    if (field === 'categoryId') setErrors(({ name, ...rest }) => (name === undefined || name === ITEM_NAME_TAKEN_MESSAGE ? rest : { name, ...rest }))
     if (!isErrorField(field)) return
     // Decided on the errors as they are when the update runs: a `set` after an await would otherwise read a stale `errors`.
     setErrors((current) => {

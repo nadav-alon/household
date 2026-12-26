@@ -681,6 +681,20 @@ describe('adding an Item', () => {
     expect(createItem).not.toHaveBeenCalled()
   })
 
+  it('drops the name-taken error when the Category changes', () => {
+    renderWith([bandages], [medicine, cleaning], [pharmacy, grocery])
+    openDialog()
+    fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Bandages' } })
+    choose(dialogField('Category'), medicine.id)
+    choose(screen.getByLabelText('Necessity'), 'essential')
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    expect(screen.getByLabelText('Name')).toHaveAccessibleDescription(ITEM_NAME_TAKEN_MESSAGE)
+
+    choose(dialogField('Category'), cleaning.id)
+
+    expect(screen.getByLabelText('Name')).toBeValid()
+  })
+
   it('accepts a name an Item in another Category has', () => {
     renderWith([bandages], [medicine, cleaning], [pharmacy, grocery])
     openDialog()
