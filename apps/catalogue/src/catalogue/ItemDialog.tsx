@@ -236,7 +236,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
   function set(field: Exclude<keyof ItemFormValues, 'state'>, value: string) {
     setValues((current) => ({ ...current, [field]: value }))
     if (!isErrorField(field)) return
-    // Decided on the errors as they are when the update runs: a `set` after an await would otherwise read a stale `errors`.
+    // Decided on the errors as they are when the update runs, not on this render's copy.
     setErrors((current) => {
       if (!(field in current)) return current
       const result = parseItemFormValues({ ...values, [field]: value }, pendingCategory !== null)
