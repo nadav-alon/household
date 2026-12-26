@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { recipes, type core } from 'data-platform'
 import type { ItemsById } from '../recipes/makeability.ts'
 import { ConnectivityProvider } from '../connectivity/connectivity.tsx'
+import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
+import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
 import { CookMode } from './CookMode.tsx'
 
 const rid = recipes.recipeId('r1')
@@ -26,6 +28,7 @@ function cook(r = recipe()) {
 
 beforeEach(() => {
   localStorage.clear()
+  resetSnackbar()
   onSetWanted.mockClear()
 })
 
@@ -81,6 +84,32 @@ describe('CookMode Start over and Done', () => {
     expect(within(stepper()).getByRole('button', { name: 'Gather', pressed: true })).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: /Flour/ })).not.toBeChecked()
     expect(localStorage.length).toBe(0)
+  })
+
+  it('offers Undo after Start over, which puts the ticks and stage back', () => {
+    render(
+      <>
+        <SnackbarHost />
+        <CookMode recipeId={rid} recipe={recipe()} items={items} backHref="#/" onSetWanted={onSetWanted} />
+      </>,
+    )
+    tickSomething()
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(within(stepper()).getByRole('button', { name: 'Cook', pressed: true })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Whisk' })).toBeChecked()
+    fireEvent.click(within(stepper()).getByRole('button', { name: 'Gather' }))
+    expect(screen.getByRole('checkbox', { name: /Flour/ })).toBeChecked()
+    expect(localStorage.length).toBe(1)
+  })
+
+  it('hides Start over while nothing is ticked', () => {
+    cook()
+    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Flour/ }))
+    expect(screen.getByRole('button', { name: 'Start over' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Flour/ }))
+    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull()
   })
 
   it('offers Done at the bottom of the Cook stage only, and Done clears the ticks and returns to the Recipe', () => {
