@@ -3,7 +3,8 @@ import type { Firestore } from 'firebase/firestore'
 import type { ComponentChildren } from 'preact'
 import { core } from 'data-platform'
 import { linkIngredientsToItem, type SeenIngredient } from 'data-platform/client'
-import { createItem, softDeleteItem, carriesAnyTag, matchesSearch, noItemsMatchSentence, isLiveReference, resolvedShopId, restoreItem, restoreItemWithEdit, setItemState, updateItem, findBarcodeHolders, type CarriedBarcode, type ItemRecord } from './items.ts'
+import { createItem, softDeleteItem, carriesAnyTag, matchesSearch, noItemsMatchSentence, isLiveReference, resolvedShopId, restoreItem, restoreItemWithEdit, setItemState, updateItem, findBarcodeHolders, findItemByName, ITEM_NAME_TAKEN_MESSAGE, type CarriedBarcode, type ItemRecord } from './items.ts'
+import { reportFailure } from './writeRejections.ts'
 import { createCategory } from './categories.ts'
 import { createAisle, type AisleRecord } from './aisles.ts'
 import { createTag } from './tags.ts'
@@ -268,7 +269,11 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
   }
 
   function undoDelete(item: ItemRecord) {
-    // Until both lists have loaded, a Category or Shop cannot be told from a deleted one, so nothing is refused.
+    const others = (itemsRef.current ?? []).filter((other) => other.id !== item.id)
+    if (findItemByName(others, item.categoryId, item.name) !== undefined) {
+      return reportFailure(`Could not restore ${item.name}`, new Error(ITEM_NAME_TAKEN_MESSAGE))
+    }
+    // Until both lists have loaded, a Category or Shop cannot be told from a deleted one, so neither is refused.
     const loaded = listsLoadedRef.current
     return restoreItem(
       db,

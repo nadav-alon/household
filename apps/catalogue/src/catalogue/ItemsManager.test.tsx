@@ -17,6 +17,7 @@ import type { TagRecord } from './tags.ts'
 import { NO_ITEMS_FILTER, returnUrl, type AddItemHandoff, type ItemsFilter } from '../ui/route.ts'
 import { setItemsFilter, useItemsFilter } from '../ui/useRoute.ts'
 import { resetHash, untilHashChange, untilPopState } from '../testing/hash.ts'
+import { resetWriteRejections, watchWriteRejections } from './writeRejections.ts'
 import { bandages, bandagesWithBarcodes, cleaning, grocery, medicine, pharmacy } from './testFixtures.ts'
 import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
@@ -925,6 +926,24 @@ describe('editing an Item', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
     expect(restoreItem).toHaveBeenCalledWith(fakeDb, waterproofBandages, [medicine, cleaning], [pharmacy, grocery])
     expect(window.location.hash).toBe(hashBeforeUndo)
+  })
+
+  it('refuses the Undo, reporting why, when another Item in the Category has taken the name since the deletion', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const listener = vi.fn()
+    const unwatch = watchWriteRejections(listener)
+    const { publishItems } = renderWith([bandages], [medicine], [pharmacy])
+    render(<SnackbarHost />)
+    fireEvent.click(screen.getByRole('button', { name: /^Bandages/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    act(() => publishItems([{ ...bandages, id: core.itemId('bandages-2') }]))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+
+    expect(restoreItem).not.toHaveBeenCalled()
+    expect(listener).toHaveBeenLastCalledWith([expect.objectContaining({ message: `Could not restore Bandages: ${ITEM_NAME_TAKEN_MESSAGE}` })])
+    unwatch()
+    resetWriteRejections()
   })
 
   it('hands Undo the Categories as they are when it is pressed, not when the Item was deleted', () => {
@@ -2066,6 +2085,21 @@ describe('a scanned barcode', () => {
     expect(restoreItemWithEdit).toHaveBeenCalledWith(fakeDb, bandages, expect.objectContaining({ categoryId: cleaning.id }))
     expect(restoreItem).not.toHaveBeenCalled()
     expect(updateItem).not.toHaveBeenCalled()
+  })
+
+  it('opens the restore dialog, not restoring as it was, when the deleted Item\'s name is taken in its Category', async () => {
+    findDeletedItemByBarcode.mockResolvedValue(bandages)
+    renderWith([{ ...bandages, id: core.itemId('bandages-2') }], [medicine], [pharmacy])
+    scan()
+    const offer = await screen.findByRole('dialog', { name: 'Restore Bandages?' })
+
+    fireEvent.click(within(offer).getByRole('button', { name: 'Restore' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Restore Item' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+    expect(within(dialog).getByLabelText('Name')).toHaveAccessibleDescription(ITEM_NAME_TAKEN_MESSAGE)
+    expect(restoreItem).not.toHaveBeenCalled()
+    expect(restoreItemWithEdit).not.toHaveBeenCalled()
   })
 
   it('issues the Item dialog\'s pop before pushing the restored Item\'s filter', async () => {
