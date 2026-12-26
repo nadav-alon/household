@@ -10,7 +10,7 @@ export interface SegmentedOption<Value extends string> {
 }
 
 export interface IconSegmentedOption<Value extends string> extends SegmentedOption<Value> {
-  /** Shown in place of the label, which stays the button's accessible name. */
+  /** Shown in place of the label, or above it with `labelled`. The label is the button's accessible name either way. */
   icon: IconSymbol
 }
 
@@ -26,7 +26,7 @@ interface SegmentedButtonBaseProps<Value extends string> {
 export type SegmentedButtonProps<Value extends string> =
   | (SegmentedButtonBaseProps<Value> & { iconOnly?: false; options: readonly SegmentedOption<Value>[] })
   | (SegmentedButtonBaseProps<Value> & {
-      /** Shows each option's icon alone, 48dp wide (the control 144dp), so the group fits a one-line row. */
+      /** The icon form: each option shows its icon, and the selected one has a filled container instead of a check. Without `labelled` the icon stands alone in a segment 48dp wide, so the group fits a one-line row. */
       iconOnly: true
       /** Also shows each option's label under its icon, making the segment 48dp tall and as wide as its label needs. */
       labelled?: boolean
