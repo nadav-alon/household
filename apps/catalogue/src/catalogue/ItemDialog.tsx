@@ -377,8 +377,8 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
           return
         }
       }
-      const withTags = { ...result.input, tagIds: savedTagIds, ...(savedAisleId !== (item?.aisleId ?? null) ? { aisleId: savedAisleId } : {}) }
-      const input = removedBarcodes.length > 0 ? { ...withTags, removedBarcodes } : withTags
+      const edited = { ...result.input, tagIds: savedTagIds, ...(savedAisleId !== (item?.aisleId ?? null) ? { aisleId: savedAisleId } : {}) }
+      const input = removedBarcodes.length > 0 ? { ...edited, removedBarcodes } : edited
       await onSave(item ? input : { ...input, state: values.state })
       onClose()
     } catch (err) {
