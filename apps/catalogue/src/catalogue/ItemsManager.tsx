@@ -551,6 +551,7 @@ function ItemGroup({ heading, collapsed, toggleDisabled, onToggle, items, aisles
                 <SegmentedButton
                   label={`State for ${item.name}`}
                   iconOnly
+                  labelled
                   options={core.stateSchema.options.map((state) => ({ value: state, label: state, icon: STATE_ICONS[state] }))}
                   value={item.state}
                   onChange={(state) => {

@@ -76,3 +76,20 @@
   width: calc(3rem + 2px / 3);
   padding: 0;
 }
+
+.ui-segmented--labelled .ui-segmented__option {
+  flex-direction: column;
+  gap: 0;
+  height: 3rem;
+  width: auto;
+  min-width: 3rem;
+  padding: 0 var(--md-sys-spacing-2);
+  font-size: var(--md-sys-typescale-label-small-size);
+  line-height: var(--md-sys-typescale-label-small-line-height);
+  font-weight: var(--md-sys-typescale-label-small-weight);
+  letter-spacing: var(--md-sys-typescale-label-small-tracking);
+}
+
+.ui-segmented--labelled .ui-segmented__label {
+  white-space: nowrap;
+}
