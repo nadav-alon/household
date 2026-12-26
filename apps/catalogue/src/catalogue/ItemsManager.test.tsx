@@ -3138,6 +3138,19 @@ describe('Tags in the Item dialog', () => {
 
     expect(await screen.findByText('Tag name must not be blank')).toBeInTheDocument()
   })
+
+  it('shows under the Tags field why a typed Tag could not be created when saving, and saves nothing', async () => {
+    renderWithTags([])
+    createTag.mockRejectedValue(new Error('Tag name must not be blank'))
+    openEdit()
+
+    fireEvent.input(screen.getByLabelText('Tags'), { target: { value: 'x' } })
+    save()
+
+    await waitFor(() => expect(screen.getByLabelText('Tags')).toHaveAccessibleDescription('Tag name must not be blank'))
+    expect(screen.getByLabelText('Tags')).toHaveFocus()
+    expect(updateItem).not.toHaveBeenCalled()
+  })
 })
 
 describe('ItemsManager Tag filter', () => {
