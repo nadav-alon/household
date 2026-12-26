@@ -100,7 +100,7 @@ export function ListRow({ headline, leading, supporting, supportingIcon, trailin
     destructive && 'ui-list-row--destructive',
     (control || href !== undefined) && 'ui-list-row--labelled',
     stackTrailing && 'ui-list-row--stack-trailing',
-    activatable && 'ui-list-row--bleed',
+    (activatable || control) && 'ui-list-row--bleed',
     onActivate && 'ui-list-row--activatable ui-state-layer',
     supporting && 'ui-list-row--two-line',
     leading && 'ui-list-row--leading',
