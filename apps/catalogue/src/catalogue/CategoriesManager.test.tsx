@@ -63,7 +63,9 @@ beforeEach(() => {
 })
 
 function openEditor(categoryName: string) {
-  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${categoryName}`) }))
+  // The row button's name also carries the Shop's, so find the row by its headline, matched whole.
+  const row = screen.getByText(categoryName, { selector: 'span' }).closest('li')!
+  fireEvent.click(within(row).getByRole('button'))
 }
 
 function renderWith(categories: CategoryRecord[], shops: ShopRecord[]) {
