@@ -4,7 +4,7 @@ import { catalogue, core } from 'data-platform'
 import { isLiveReference, type ItemEdit, type ItemInput, type ItemRecord } from './items.ts'
 import { findAisleByName, type AisleRecord } from './aisles.ts'
 import { findTagByName, type TagRecord } from './tags.ts'
-import { validateCategoryDraft, type CategoryDraft, type CategoryRecord } from './categories.ts'
+import { validateCategoryDraft, type CategoryDraft, type CategoryRecord, type ValidCategoryDraft } from './categories.ts'
 import type { ShopRecord } from './shops.ts'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
@@ -228,7 +228,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
   /** Why the prompt's last submit failed, and the prompt field it belongs to. */
   const [categoryError, setCategoryError] = useState<{ field: keyof CategoryDraft; message: string } | null>(null)
   /** The Category the Member defined in the prompt, created only when the Item is saved so discarding leaves none behind; it is the Item's Category until another is chosen. */
-  const [pendingCategory, setPendingCategory] = useState<{ name: string; shopId: catalogue.ShopId } | null>(null)
+  const [pendingCategory, setPendingCategory] = useState<ValidCategoryDraft | null>(null)
   /** The "+ New Category" prompt: `null` while it is closed. */
   const [categoryDraft, setCategoryDraft] = useState<CategoryDraft | null>(null)
 
