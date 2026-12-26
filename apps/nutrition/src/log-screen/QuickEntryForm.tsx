@@ -66,11 +66,11 @@ function currentFoods(foods: Foods): Promise<readonly SavedFood[]> {
 
 export type QuickEntryFormProps = LogStepProps & {
   foods: Foods
-  /** An estimate to start the form from; "Save as Food" then starts ticked, and saving logs against a Food of the same name and place rather than adding a duplicate. */
+  /** An estimate to start the form from; "Save as food" then starts ticked, and saving logs against a Food of the same name and place rather than adding a duplicate. */
   estimate?: EstimateLink
   /** A name to start the form with when there is no estimate to take it from. */
   initialName?: string
-  /** The Catalogue Item the Food being made is linked to; the form then starts with "Save as Food" ticked. */
+  /** The Catalogue Item the Food being made is linked to; the form then starts with "Save as food" ticked. */
   itemId?: core.ItemId
   /** The Item's barcode; with `lookUpProduct`, the form is prefilled from what the barcode's product is known to be. */
   barcode?: core.Barcode
@@ -79,7 +79,7 @@ export type QuickEntryFormProps = LogStepProps & {
 
 /**
  * A name and per-Serving Nutrition typed once, with the confirm fields, logged as a Quick Entry; or,
- * with "Save as Food", saved as a Food first and logged as an entry of that Food.
+ * with "Save as food", saved as a Food first and logged as an entry of that Food.
  */
 export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialName, itemId, barcode, lookUpProduct, onSaved, onBack }: QuickEntryFormProps) {
   const { values, dirty: confirmDirty, fields } = useConfirmFields(newEntryInitial(day, now, estimate?.servings))
@@ -288,7 +288,7 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
           error={saveTapped ? mlError : undefined}
         />
         <LookupNote status={lookup} />
-        <Checkbox label="Save as Food" checked={saveAsFood} disabled={itemId !== undefined} onChange={(event) => setSaveAsFood(event.currentTarget.checked)} />
+        <Checkbox label="Save as food" checked={saveAsFood} disabled={itemId !== undefined} onChange={(event) => setSaveAsFood(event.currentTarget.checked)} />
         {saveAsFood && (
           <>
             <TextField label="Place (optional)" value={place} onInput={(event) => setPlace(event.currentTarget.value)} />

@@ -54,7 +54,7 @@ describe('FoodsScreen list', () => {
 
   it('says so when there are no Foods', async () => {
     renderInAppBar(<Foods foods={fakeFoods()} />)
-    expect(await screen.findByText('No Foods yet.')).toBeInTheDocument()
+    expect(await screen.findByText('No foods yet.')).toBeInTheDocument()
   })
 
   it('shows a listing failure', async () => {
@@ -105,7 +105,7 @@ describe('FoodsScreen search', () => {
   it('says so when nothing matches', async () => {
     await searched('pizza')
     expect(screen.queryByRole('listitem')).toBeNull()
-    expect(screen.getByText('No Foods match.')).toBeInTheDocument()
+    expect(screen.getByText('No foods match.')).toBeInTheDocument()
   })
 })
 
@@ -493,7 +493,7 @@ describe('FoodsScreen back arrow', () => {
 
   it('has one Back when the Food is no longer there', async () => {
     renderInAppBar(<FoodsScreen foods={fakeFoods()} form={'gone' as nutrition.FoodId} onOpenForm={() => {}} onCloseForm={() => {}} />)
-    await screen.findByText('That Food is no longer there.')
+    await screen.findByText('That food is no longer there.')
     expectOneBackInAppBar()
   })
 })

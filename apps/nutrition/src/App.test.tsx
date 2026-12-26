@@ -35,7 +35,7 @@ beforeEach(() => {
 })
 
 describe('App refused writes', () => {
-  const rolledBack = 'A Log Entry could not be saved and was rolled back.'
+  const rolledBack = 'A log entry could not be saved and was rolled back.'
 
   it('tells the Member on the Day when the server refuses a write', () => {
     const p = ports()
@@ -60,7 +60,7 @@ describe('App refused writes', () => {
     render(<App {...p} />)
     fireEvent.click(screen.getByRole('link', { name: 'Foods' }))
     act(() => foods.refuseWrite())
-    expect(screen.getByText('A change to a Food was refused and rolled back.')).toBeInTheDocument()
+    expect(screen.getByText('A change to a food was refused and rolled back.')).toBeInTheDocument()
   })
 
   it('stops listening once the app is gone', () => {
@@ -504,7 +504,7 @@ describe('App routes', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(title)
   })
 
-  it('titles a Food being edited "Edit food", and a Log Entry "Log Entry"', async () => {
+  it('titles a Food being edited "Edit food", and a Log Entry "Log entry"', async () => {
     const p = ports()
     const id = await p.foods.add({
       name: 'Apple',
@@ -518,7 +518,7 @@ describe('App routes', () => {
     first.unmount()
     location.hash = `#/day/${today}/entry/nope`
     render(<App {...p} />)
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Log Entry')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Log entry')
   })
 
   it('opens the Log screen for the viewed Day', () => {
@@ -547,7 +547,7 @@ describe('App routes', () => {
     open(today)
     render(<App {...p} />)
     expect(await screen.findByLabelText('Name')).toHaveValue('Protein drink')
-    expect(screen.getByLabelText('Save as Food')).toBeChecked()
+    expect(screen.getByLabelText('Save as food')).toBeChecked()
     expect(location.search).toBe('')
     expect(location.hash).toBe(`#/day/${today}/log`)
   })
