@@ -73,6 +73,19 @@ describe('TargetsScreen', () => {
     await waitFor(() => expect(stored(port)).toEqual({ proteinG: 150 }))
   })
 
+  it.each([
+    [2125, 2.125],
+    [2, 0.002],
+  ])('keeps a stored hydration Target of %i ml when another field is saved', async (ml, shown) => {
+    const port = fakeTargetsPort()
+    await port.write({ hydrationMl: nutrition.milliliters(ml) })
+    renderScreen({ port })
+    expect(await screen.findByLabelText('Hydration (L)')).toHaveValue(shown)
+    type('Protein (g)', '150')
+    save()
+    await waitFor(() => expect(stored(port)).toEqual({ proteinG: 150, hydrationMl: ml }))
+  })
+
   it('saves with every Target empty, which stores no Targets', async () => {
     const port = fakeTargetsPort()
     renderScreen({ port })

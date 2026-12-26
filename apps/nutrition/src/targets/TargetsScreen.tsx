@@ -83,10 +83,10 @@ function validate(draft: Draft, badInput: BadInput): Errors {
   return errors
 }
 
-/** The text a Target's field shows: hydration in litres to at most two decimals, the rest as stored. */
+/** The text a Target's field shows: hydration in litres, unrounded so that saving it keeps the stored whole ml, the rest as stored. */
 function targetText(key: TargetKey, value: unknown): string {
   if (typeof value !== 'number') return ''
-  return key === 'hydrationMl' ? String(Number((value / 1000).toFixed(2))) : String(value)
+  return key === 'hydrationMl' ? String(value / 1000) : String(value)
 }
 
 /** The stored value for what a Target's field holds: hydration litres become whole ml, at least 1. */
