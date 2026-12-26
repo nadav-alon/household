@@ -167,8 +167,8 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
   }
 
   /** The order after the row at `from` is dropped on the row at index `target`, or on the "Not yet placed" divider; null when that changes nothing. */
-  function orderForDrop(from: number, target: number | 'end') {
-    return target === 'end' ? placeAisle(arranged, from) : moveAisle(arranged, from, target)
+  function orderForDrop(from: number, target: number | 'divider') {
+    return target === 'divider' ? placeAisle(arranged, from) : moveAisle(arranged, from, target)
   }
 
   function endDrag() {
@@ -178,7 +178,7 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
   }
 
   /** Drag-over and drop handlers for the row at index `target`, or for the divider. */
-  function dropHandlers(target: number | 'end') {
+  function dropHandlers(target: number | 'divider') {
     return {
       onDragOver: (event: JSX.TargetedDragEvent<HTMLElement>) => event.preventDefault(),
       onDrop: (event: JSX.TargetedDragEvent<HTMLElement>) => {
@@ -189,16 +189,16 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
     }
   }
 
-  /** The drop target under a pointer: a row's index, or 'end' for the divider that places an Aisle. */
-  function dropTargetAt(x: number, y: number): number | 'end' | null {
+  /** The drop target under a pointer: a row's index, or 'divider' for the divider that places an Aisle. */
+  function dropTargetAt(x: number, y: number): number | 'divider' | null {
     const element = document.elementFromPoint?.(x, y)
     const row = element?.closest<HTMLElement>('[data-aisle-index]')
     if (row) return Number(row.dataset.aisleIndex)
-    return element?.closest('[data-aisle-divider]') ? 'end' : null
+    return element?.closest('[data-aisle-divider]') ? 'divider' : null
   }
 
   /** Touch has no HTML5 drag from a handle, so the handle drags with pointer events; it captures the pointer and drops on the row or divider it is released over. */
-  function handleHandlers(id: catalogue.AisleId, index: number) {
+  function dragHandleProps(id: catalogue.AisleId, index: number) {
     return {
       onPointerDown: (event: JSX.TargetedPointerEvent<SVGSVGElement>) => {
         if (event.pointerType === 'mouse' || pointerDrag.current !== null) return
@@ -250,7 +250,7 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
         onDragLeave={() => setDropTarget((current) => (current === index ? null : current))}
         {...dropHandlers(index)}
       >
-        <DragIndicatorIcon class="aisle-order-row__handle" width="1.5rem" height="1.5rem" aria-hidden="true" {...handleHandlers(aisle.id, index)} />
+        <DragIndicatorIcon class="aisle-order-row__handle" width="1.5rem" height="1.5rem" aria-hidden="true" {...dragHandleProps(aisle.id, index)} />
         <span class="aisle-order-row__name">{aisle.name}</span>
         <div class="aisle-order-row__moves">
           <IconButton symbol={ArrowUpwardIcon} label={`Move ${aisle.name} up`} disabled={index === 0 && !unplaced} onClick={() => move(aisle.id, 'up', orderAfterMovingUp(index))} />
@@ -277,7 +277,7 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
             )}
             {orderList(placedRows, 0)}
             {unplacedRows.length > 0 && (
-              <div data-aisle-divider {...dropHandlers('end')}>
+              <div data-aisle-divider {...dropHandlers('divider')}>
                 <SectionHeading level={3} subhead>
                   Not yet placed
                 </SectionHeading>
