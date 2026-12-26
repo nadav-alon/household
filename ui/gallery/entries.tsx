@@ -97,6 +97,17 @@ function SegmentedStates() {
         value={view}
         onChange={setView}
       />
+      <SegmentedButton
+        iconOnly
+        labelled
+        label="View, labelled"
+        options={[
+          { value: 'home', label: 'Home', icon: HomeIcon },
+          { value: 'settings', label: 'Settings', icon: SettingsIcon },
+        ]}
+        value={view}
+        onChange={setView}
+      />
     </>
   )
 }
