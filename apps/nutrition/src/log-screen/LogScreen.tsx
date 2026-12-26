@@ -303,7 +303,7 @@ export function LogScreen({ log, foods, items, recipes, day, now, onDone, onSave
       {actionError !== null && <p role="alert">{actionError}</p>}
       {searching ? (
         <>
-          <section aria-label="Foods">
+          <section aria-label="Foods" class="log-foods">
             <SectionHeading level={3}>Foods</SectionHeading>
             {found.length === 0 ? (
               <p>No Foods match.</p>
