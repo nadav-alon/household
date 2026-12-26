@@ -103,7 +103,7 @@ function parseItemFormValues(values: ItemFormValues, hasPendingCategory = false)
   if (trimmedName.length === 0) errors.name = 'An Item needs a name.'
   if (categoryId === undefined && !hasPendingCategory) errors.categoryId = 'Choose a Category.'
   if (!necessity.success) errors.necessity = 'Choose a Necessity.'
-  // Narrows `categoryId` and `necessity`; `errors` is non-empty whenever either is missing.
+  // Narrows `necessity`; `errors` is non-empty whenever it is invalid.
   if (Object.keys(errors).length > 0 || !necessity.success) return { errors }
   const trimmedBrandNote = values.brandNote.trim()
   return {
