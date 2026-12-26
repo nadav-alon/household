@@ -108,13 +108,16 @@ interface AisleOrderDialogProps {
  */
 function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
   const [aisles, setAisles] = useState<AisleRecord[]>([])
-  const [dragFrom, setDragFrom] = useState<number | null>(null)
+  const [draggedId, setDraggedId] = useState<catalogue.AisleId | null>(null)
   const [dropTarget, setDropTarget] = useState<number | null>(null)
 
   useEffect(() => watchAisles(db, setAisles), [db])
 
   const arranged = arrangeAisles(aisles, store.aisleOrder)
   const rows = aisleRows(arranged)
+  /** The dragged row's current index, so a drag follows its Aisle when the order changes under it. */
+  const draggedIndex = rows.findIndex((aisle) => aisle.id === draggedId)
+  const dragFrom = draggedIndex === -1 ? null : draggedIndex
 
   /** The layout key the dialog has once `order` is saved, to tell when the saved order has arrived. */
   const layoutKeyAfter = (order: catalogue.AisleId[]) => layoutKey(arrangeAisles(aisles, order))
@@ -134,7 +137,7 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
   }
 
   /** The pointer dragging a row by its handle; other pointers are ignored until it lets go. */
-  const pointerDrag = useRef<{ pointerId: number } | null>(null)
+  const pointerDrag = useRef<{ pointerId: number; handle: Element } | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
   /** The move button just pressed, and the layout key its save produces, to refocus once that layout arrives. */
   const pendingFocus = useRef<{ id: catalogue.AisleId; direction: MoveDirection; layoutKey: string } | null>(null)
@@ -170,7 +173,7 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
       onDrop: (event: JSX.TargetedDragEvent<HTMLElement>) => {
         event.preventDefault()
         if (dragFrom !== null) save(toOrder(dragFrom))
-        setDragFrom(null)
+        setDraggedId(null)
         setDropTarget(null)
       },
     }
@@ -185,13 +188,13 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
   }
 
   /** Touch has no HTML5 drag from a handle, so the handle drags with pointer events; it captures the pointer and drops on the row or divider it is released over. */
-  function handleHandlers(index: number) {
+  function handleHandlers(id: catalogue.AisleId, index: number) {
     return {
       onPointerDown: (event: JSX.TargetedPointerEvent<SVGSVGElement>) => {
         if (event.pointerType === 'mouse' || pointerDrag.current !== null) return
         event.currentTarget.setPointerCapture?.(event.pointerId)
-        pointerDrag.current = { pointerId: event.pointerId }
-        setDragFrom(index)
+        pointerDrag.current = { pointerId: event.pointerId, handle: event.currentTarget }
+        setDraggedId(id)
       },
       onPointerMove: (event: JSX.TargetedPointerEvent<SVGSVGElement>) => {
         if (pointerDrag.current?.pointerId !== event.pointerId) return
@@ -214,9 +217,14 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
 
   function endPointerDrag() {
     pointerDrag.current = null
-    setDragFrom(null)
+    setDraggedId(null)
     setDropTarget(null)
   }
+
+  /** A handle removed mid-drag, as when its Aisle is deleted or moves between the two lists on another device, never gets the release, so the drag ends here. */
+  useEffect(() => {
+    if (pointerDrag.current !== null && !pointerDrag.current.handle.isConnected) endPointerDrag()
+  })
 
   function orderRow(aisle: AisleRecord, index: number) {
     const unplaced = index >= arranged.placed.length
@@ -232,17 +240,17 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
         onDragStart={(event) => {
           // A pen or a long press can start a native drag from the handle, which would cancel the pointer drag under way.
           if (pointerDrag.current) event.preventDefault()
-          else setDragFrom(index)
+          else setDraggedId(aisle.id)
         }}
         onDragEnd={() => {
-          setDragFrom(null)
+          setDraggedId(null)
           setDropTarget(null)
         }}
         onDragEnter={() => setDropTarget(index)}
         onDragLeave={() => setDropTarget((current) => (current === index ? null : current))}
         {...dropHandlers((from) => moveAisle(arranged, from, index))}
       >
-        <DragIndicatorIcon class="aisle-order-row__handle" width="1.5rem" height="1.5rem" aria-hidden="true" {...handleHandlers(index)} />
+        <DragIndicatorIcon class="aisle-order-row__handle" width="1.5rem" height="1.5rem" aria-hidden="true" {...handleHandlers(aisle.id, index)} />
         <span class="aisle-order-row__name">{aisle.name}</span>
         <div class="aisle-order-row__moves">
           <IconButton symbol={ArrowUpwardIcon} label={`Move ${aisle.name} up`} disabled={index === 0 && !unplaced} onClick={() => move(aisle.id, 'up', orderAfterMovingUp(index))} />

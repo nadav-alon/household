@@ -955,6 +955,27 @@ describe('ShopsManager aisle order', () => {
     expect(setAisleOrder).toHaveBeenCalledWith(fakeDb, expect.anything(), [produce.id, dairy.id, bakery.id])
   })
 
+  it('ends a touch drag when the dragged Aisle is deleted, and lets the next one start', () => {
+    let pushAisles: (aisles: AisleRecord[]) => void = () => {}
+    watchAisles.mockImplementation((_db: unknown, cb: (aisles: AisleRecord[]) => void) => {
+      pushAisles = cb
+      cb([bakery, dairy, produce])
+      return unsubscribe
+    })
+    renderWithShops([grocery], { stores: [{ ...osherAd, aisleOrder: [dairy.id, bakery.id, produce.id] }] })
+    fireEvent.click(screen.getByRole('button', { name: `Order aisles of ${osherAd.name}` }))
+    const dialog = within(screen.getByRole('dialog'))
+    const handleOf = (name: string) => dialog.getByRole('listitem', { name }).children[0] as SVGElement
+
+    fireEvent.pointerDown(handleOf('Bakery'), { pointerType: 'touch', pointerId: 1 })
+    act(() => pushAisles([dairy, produce]))
+
+    for (const row of dialog.getAllByRole('listitem')) expect(row).not.toHaveClass('aisle-order-row--dragging')
+
+    fireEvent.pointerDown(handleOf('Produce'), { pointerType: 'touch', pointerId: 2 })
+    expect(dialog.getByRole('listitem', { name: 'Produce' })).toHaveClass('aisle-order-row--dragging')
+  })
+
   it('stops the handle scrolling on touch', () => {
     expect(declaration('src/catalogue/StoresManager.css', '.aisle-order-row__handle', 'touch-action')).toBe('none')
   })
