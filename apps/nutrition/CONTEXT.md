@@ -26,7 +26,7 @@ A Log Entry with no saved Food behind it: a name and Nutrition typed once, and o
 _Avoid_: one-off, ad-hoc entry
 
 **Estimate link**:
-A `#/log?…` link, carrying a name, place, per-Serving Nutrition and an Estimated flag, that opens the Log screen's Quick Entry form prefilled. Nothing is saved until the Member saves.
+A `#/log?…` link, carrying a name, place, per-Serving Nutrition and an Estimated flag, and optionally one Drink (a name, its ml and its Nutrition, the Estimated flag shared), that opens the Log screen's Quick Entry form prefilled. Saving logs the food and the Drink as two Log Entries with the same day, time and Meal Type, unless the Member removed the Drink. Nothing is saved until the Member saves.
 _Avoid_: deep link, prefill link
 
 **Recipe link**:

@@ -47,4 +47,25 @@ describe('parseEstimateLink', () => {
     expect(parseEstimateLink('')).toBeUndefined()
     expect(parseEstimateLink('foo=bar')).toBeUndefined()
   })
+
+  it('reads a drink, with the macros it omits at 0', () => {
+    expect(parseEstimateLink('name=Fries&kcal=300&drink=Coke&drinkMl=330&drinkKcal=139&drinkCarbs=35')?.drink).toEqual({
+      name: 'Coke',
+      ml: '330',
+      kcal: '139',
+      proteinG: '0',
+      carbsG: '35',
+      fatG: '0',
+    })
+  })
+
+  it('keeps the food when the drink’s volume is missing or invalid, leaving it empty', () => {
+    expect(parseEstimateLink('name=Fries&kcal=300&drink=Coke')).toMatchObject({ name: 'Fries', kcal: '300', drink: { name: 'Coke', ml: '' } })
+    expect(parseEstimateLink('name=Fries&drink=Coke&drinkMl=0')?.drink?.ml).toBe('')
+    expect(parseEstimateLink('name=Fries&drink=Coke&drinkMl=abc')?.drink?.ml).toBe('')
+  })
+
+  it('has no drink when the link names none', () => {
+    expect(parseEstimateLink('name=Fries&kcal=300')).not.toHaveProperty('drink')
+  })
 })
