@@ -38,7 +38,7 @@ export function HomeScreen({ recipeStore, itemsPort }: HomeScreenProps) {
 
   if (failed)
     return (
-      <TopAppBar title="Recipes">
+      <TopAppBar title="Recipes" contentWidth>
         <main class="screen">
           <AlertBanner message="The Recipes could not be loaded." action={{ label: 'Retry', onAction: retry }} />
         </main>
@@ -52,7 +52,7 @@ export function HomeScreen({ recipeStore, itemsPort }: HomeScreenProps) {
   const newRecipe = () => navigate(NEW_RECIPE_HREF)
 
   return (
-    <TopAppBar title="Recipes">
+    <TopAppBar title="Recipes" contentWidth>
       <main class="screen">
         <AccountAction />
         {wide ? (

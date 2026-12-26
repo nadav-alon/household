@@ -138,7 +138,7 @@ export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: Coo
   }, [donePending, online, recipe])
   const next = stages[stages.indexOf(stage) + 1]
   return (
-    <TopAppBar title={recipe.title}>
+    <TopAppBar title={recipe.title} contentWidth>
       <main class="screen cook-mode">
         <BackButton fallback={backHref} />
         <TopAppBarActions>

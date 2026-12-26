@@ -209,7 +209,7 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
 
   return (
     <>
-      <TopAppBar title={entry ? 'Edit Recipe' : 'New Recipe'}>
+      <TopAppBar title={entry ? 'Edit Recipe' : 'New Recipe'} contentWidth>
         <TopAppBarActions>
           <Button type="submit" form={FORM_ID}>
             Save

@@ -29,15 +29,6 @@ describe('screen layout', () => {
     return Function(`const calc = (x) => x; return (${numeric})`)() as number
   }
 
-  it.each([
-    ['below 840px', kitTokens.slice(0, expandedAt), 16],
-    ['from 840px', kitTokens, 24],
-  ])('puts the content on the bar title %s: the column start plus the column padding is the title start', (_width, tokens, padding) => {
-    expect(expandedAt).toBeGreaterThan(0)
-    expect(resolve('var(--shell-column-padding)', tokens)).toBe(padding)
-    expect(resolve('var(--shell-column-start) + var(--shell-column-padding)', tokens)).toBe(resolve('var(--shell-title-start)', tokens))
-  })
-
   it('styles no bare main, article or form, which would fight household-ui\'s CentredCard', () => {
     expect(css).not.toMatch(/^(main|article|form)\s*[,{]/m)
   })
@@ -59,37 +50,14 @@ describe('screen layout', () => {
 })
 
 describe('screen column on desktop', () => {
-  const wide = /@media \(min-width: 600px\)\s*\{[^@]*?\.screen,\s*\.recipe-messages\s*\{[^}]*\}/.exec(css)?.[0] ?? ''
-
-  it('has a 600px block holding the column rule', () => {
-    expect(wide, 'no 600px media block with a `.screen, .recipe-messages` rule found').not.toBe('')
+  it('is centred in the window by the same auto margins as on a phone, with no wider-screen start offset', () => {
+    expect(rule('\\.screen')).toMatch(/margin:\s*0 auto/)
+    expect(css).not.toMatch(/--screen-column-start|--shell-column-start/)
+    expect(css).not.toMatch(/@media \(min-width: 600px\)\s*\{[^@]*?\.screen,\s*\.recipe-messages/)
   })
 
-  it('starts at the same place on every screen, for the screen and the messages above the editor alike', () => {
-    expect(wide).toMatch(/margin-inline:\s*var\(--screen-column-start\)\s+auto/)
-  })
-
-  it('starts where the title sits after a Back button, not where a bar without one puts its title', () => {
-    expect(wide).toMatch(/--screen-column-start:[^;]*--shell-top-bar-navigation-width/)
-    expect(wide).not.toMatch(/--shell-column-start/)
-  })
-
-  it('follows the kit\'s with-Back-button title offset: the same four tokens, less the column\'s own padding', () => {
-    const tokens = (text: string) => [...text.matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1])
-    const kit = readFileSync('../../ui/src/shell/TopAppBar.css', 'utf8')
-    const kitOffset = /--shell-title-start:\s*calc\(([^;]*)\);/.exec(kit)?.[1] ?? ''
-    expect(kitOffset, 'no --shell-title-start rule found in TopAppBar.css').not.toBe('')
-    const own = /--screen-column-start:\s*calc\(([^;]*)\);/.exec(wide)?.[1] ?? ''
-    expect(tokens(own)).toEqual([...tokens(kitOffset), '--shell-column-padding'])
-  })
-
-  it("subtracts the padding the column really has, so the content lands on the title", () => {
-    expect(rule("\\.screen")).toMatch(/padding-inline:\s*var\(--shell-column-padding\)/)
-    expect(rule("\\.recipe-messages")).toMatch(/padding:\s*0 var\(--shell-column-padding\)/)
-  })
-
-  it('never outgrows the room right of its start', () => {
-    expect(wide).toMatch(/width:\s*calc\(100%\s*-\s*var\(--screen-column-start\)\)/)
+  it('holds the messages above the editor to the same centred column', () => {
+    expect(rule('\\.recipe-messages')).toMatch(/max-width:\s*var\(--shell-content-width\)[^}]*margin:\s*0 auto/)
   })
 })
 
@@ -462,5 +430,15 @@ describe('loading screen', () => {
 describe('an Ingredient state action in the trailing cluster', () => {
   it('is at least 48px tall', () => {
     expect(rule('\\.trailing-cluster > button\\.ui-button')).toMatch(/min-height:\s*48px/)
+  })
+})
+
+describe('top app bar on desktop', () => {
+  it('holds every screen bar\'s content to the centred column, so the actions sit over the content they act on', () => {
+    const bars = readdirSync('src', { recursive: true, encoding: 'utf8' })
+      .filter((file) => /\.tsx$/.test(file) && !/\.test\.tsx$/.test(file))
+      .flatMap((file) => [...readFileSync(join('src', file), 'utf8').matchAll(/<TopAppBar\b[^>]*>/g)].map((match) => `${file}: ${match[0]}`))
+    expect(bars.length).toBeGreaterThan(0)
+    expect(bars.filter((bar) => !/\bcontentWidth\b/.test(bar))).toEqual([])
   })
 })

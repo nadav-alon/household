@@ -1,4 +1,4 @@
-/* Layout shared by the screens inside the app's top app bar (the pre-Household screens sit on household-ui's CentredCard instead), written for a 360px phone first: one column that never outgrows the viewport, centred on a phone and starting at the bar title from 600px. */
+/* Layout shared by the screens inside the app's top app bar (the pre-Household screens sit on household-ui's CentredCard instead), written for a 360px phone first: one column that never outgrows the viewport, centred in the window at every width (the top app bar holds its content to the same column). */
 .screen {
   box-sizing: border-box;
   display: flex;
@@ -21,24 +21,6 @@
   margin: 0 auto;
   padding: 0 var(--shell-column-padding);
   overflow-wrap: anywhere;
-}
-
-/* From 600px the column starts where the top app bar's title sits once the bar has a Back button (one --shell-column-padding before it, the padding
-   the column really has, so the content lands on the title at every width), instead of centring under a full-width bar. Home's bar has no Back
-   button, so household-ui's --shell-column-start would put Home 44px left of the Recipe view; every screen shares this one start so the content
-   does not shift sideways between them. The column may not outgrow the room right of its start.
-   The sum below is a deliberate copy of --shell-title-start's with-Back-button rule in ui/src/shell/TopAppBar.css and must follow it; screens.test.ts
-   fails when the two stop using the same tokens. */
-@media (min-width: 600px) {
-  .screen,
-  .recipe-messages {
-    --screen-column-start: calc(
-      var(--shell-rail-width) + var(--shell-top-bar-padding-start-with-navigation) + var(--shell-top-bar-navigation-width) +
-        var(--md-sys-spacing-2) - var(--shell-column-padding)
-    );
-    width: calc(100% - var(--screen-column-start));
-    margin-inline: var(--screen-column-start) auto;
-  }
 }
 
 /* The Recipe view's Cook button fills the column on a phone and, from 600px, hugs its label at the column's start. */
