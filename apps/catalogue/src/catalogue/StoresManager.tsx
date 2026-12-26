@@ -133,7 +133,8 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
     return from === arranged.placed.length - 1 ? unplaceLastAisle(arranged) : moveAisle(arranged, from, from + 1)
   }
 
-  const pointerDrag = useRef(false)
+  /** The pointer dragging a row by its handle; other pointers are ignored until it lets go. */
+  const pointerDrag = useRef<{ pointerId: number } | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
   /** The move button just pressed, and the layout key its save produces, to refocus once that layout arrives. */
   const pendingFocus = useRef<{ id: catalogue.AisleId; direction: MoveDirection; layoutKey: string } | null>(null)
@@ -187,32 +188,32 @@ function AisleOrderDialog({ db, store, onClose }: AisleOrderDialogProps) {
   function handleHandlers(index: number) {
     return {
       onPointerDown: (event: JSX.TargetedPointerEvent<SVGSVGElement>) => {
-        if (event.pointerType === 'mouse') return
+        if (event.pointerType === 'mouse' || pointerDrag.current !== null) return
         event.currentTarget.setPointerCapture?.(event.pointerId)
-        pointerDrag.current = true
+        pointerDrag.current = { pointerId: event.pointerId }
         setDragFrom(index)
       },
       onPointerMove: (event: JSX.TargetedPointerEvent<SVGSVGElement>) => {
-        if (!pointerDrag.current) return
+        if (pointerDrag.current?.pointerId !== event.pointerId) return
         const target = dropTargetAt(event.clientX, event.clientY)
         setDropTarget(typeof target === 'number' ? target : null)
       },
       onPointerUp: (event: JSX.TargetedPointerEvent<SVGSVGElement>) => {
-        if (!pointerDrag.current) return
+        if (pointerDrag.current?.pointerId !== event.pointerId) return
         const target = dropTargetAt(event.clientX, event.clientY)
         if (target === 'end') save(placeAisle(arranged, index))
         else if (target !== null && target !== index) save(moveAisle(arranged, index, target))
         endPointerDrag()
       },
       /** A mouse drag from the handle cancels its pointer when the native drag starts, which must leave that drag running. */
-      onPointerCancel: () => {
-        if (pointerDrag.current) endPointerDrag()
+      onPointerCancel: (event: JSX.TargetedPointerEvent<SVGSVGElement>) => {
+        if (pointerDrag.current?.pointerId === event.pointerId) endPointerDrag()
       },
     }
   }
 
   function endPointerDrag() {
-    pointerDrag.current = false
+    pointerDrag.current = null
     setDragFrom(null)
     setDropTarget(null)
   }

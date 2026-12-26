@@ -937,6 +937,24 @@ describe('ShopsManager aisle order', () => {
     expect(rows[1]).toHaveClass('aisle-order-row--dragging')
   })
 
+  it('ignores a second pointer while one is dragging', () => {
+    const dialog = openOrder({ ...osherAd, aisleOrder: [dairy.id, bakery.id, produce.id] }, [bakery, dairy, produce])
+    const rows = dialog.getAllByRole('listitem')
+    const [first, second] = [rows[2]!.children[0] as SVGElement, rows[1]!.children[0] as SVGElement]
+    document.elementFromPoint = vi.fn(() => rows[0]!)
+
+    fireEvent.pointerDown(first, { pointerType: 'touch', pointerId: 1 })
+    fireEvent.pointerDown(second, { pointerType: 'touch', pointerId: 2 })
+    fireEvent.pointerUp(second, { pointerType: 'touch', pointerId: 2 })
+    expect(rows[2]).toHaveClass('aisle-order-row--dragging')
+    expect(setAisleOrder).not.toHaveBeenCalled()
+
+    fireEvent.pointerUp(first, { pointerType: 'touch', pointerId: 1 })
+
+    expect(setAisleOrder).toHaveBeenCalledTimes(1)
+    expect(setAisleOrder).toHaveBeenCalledWith(fakeDb, expect.anything(), [produce.id, dairy.id, bakery.id])
+  })
+
   it('stops the handle scrolling on touch', () => {
     expect(declaration('src/catalogue/StoresManager.css', '.aisle-order-row__handle', 'touch-action')).toBe('none')
   })
