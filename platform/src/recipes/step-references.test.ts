@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatAmount, parseStep, referenceAmount } from "./step-references.ts";
+import { formatAmount, ingredientUses, parseStep, referenceAmount } from "./step-references.ts";
 
 test("parseStep splits a Step into text and the three kinds of reference", () => {
   const parts = parseStep("Mix {flour}, add {sugar: 1/2} and {salt: 60 g} well");
@@ -55,4 +55,23 @@ test("formatAmount rounds to whole grams and shows spoons as fractions", () => {
   assert.equal(formatAmount({ name: "salt", quantity: 1 / 3, unit: "tsp" }), "⅓ tsp salt");
   assert.equal(formatAmount({ name: "salt", quantity: 1.25, unit: "tsp" }), "1¼ tsp salt");
   assert.equal(formatAmount({ name: "egg", quantity: 2 }), "2 egg");
+});
+
+test("ingredientUses lists every use of one Ingredient in order with its amount", () => {
+  const recipe = {
+    ingredients: [{ name: "flour", quantity: 120, unit: "g" as const }, { name: "salt" }],
+    prepSteps: ["Sift {flour: 1/4}"],
+    steps: ["Add {salt}", "Fold in {flour: 1/2} and {flour: 30 g}, then a loose flour dusting"],
+  };
+  assert.deepEqual(
+    ingredientUses(recipe, 0).map((use) => [use.place.list, use.place.position, use.amount.quantity]),
+    [["prepSteps", 0, 30], ["steps", 1, 60], ["steps", 1, 30]],
+  );
+  assert.deepEqual(ingredientUses(recipe, 1).map((use) => formatAmount(use.amount)), ["salt"]);
+  assert.deepEqual(ingredientUses(recipe, 5), []);
+});
+
+test("ingredientUses gives nothing for a name two Ingredients share", () => {
+  const recipe = { ingredients: [{ name: "oil" }, { name: "oil" }], prepSteps: [], steps: ["Heat {oil}"] };
+  assert.deepEqual(ingredientUses(recipe, 0), []);
 });
