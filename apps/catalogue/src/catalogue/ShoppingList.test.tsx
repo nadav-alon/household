@@ -1216,6 +1216,14 @@ describe('ShoppingList sorted by aisle', () => {
     expect(screen.getByRole('link', { name: HINT })).toHaveAttribute('href', '#/settings/shops')
   })
 
+  it('renders the hint link as a text button', () => {
+    renderWith([soap, rice, milk], [cleaning], [grocery])
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by aisle' }))
+    expect(screen.getByRole('link', { name: HINT })).toHaveClass('ui-button', 'ui-button--text')
+    // 12dp under the chip row keeps the chips' and the link's 48dp touch targets apart.
+    expect(declaration('src/catalogue/ShoppingList.css', '.shopping-list__sort-hint', 'margin-block')).toBe('var(--md-sys-spacing-3) var(--md-sys-spacing-2)')
+  })
+
   it('still hints when only a Store the list does not sort by places an Aisle', () => {
     withStores([{ ...osher, aisleOrder: [] }, shufersal])
     renderWith([soap, rice, milk], [cleaning], [grocery])
