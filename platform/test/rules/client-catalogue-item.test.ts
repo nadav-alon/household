@@ -106,6 +106,11 @@ test("addCatalogueItem accepts a name only a soft-deleted Item in the Category h
   await seedLocalHousehold("owner-with-recipes");
   const { db, close } = await signedInClient("owner@example.com");
   try {
+    const retired = (await getDoc(doc(db, "items", "cinnamon"))).data();
+    assert.equal(retired?.name, "Cinnamon");
+    assert.ok(retired?.deletedAt);
+    assert.equal((await getDoc(doc(db, "catalogueItems", "cinnamon"))).data()?.categoryId, "pantry");
+
     const id = await addCatalogueItem(db, {
       name: "Cinnamon",
       categoryId: categoryId("pantry"),
