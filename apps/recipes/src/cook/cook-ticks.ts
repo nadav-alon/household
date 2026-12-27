@@ -2,7 +2,9 @@ import type { recipes } from 'data-platform'
 import type { RecipeId } from '../recipes/recipe-store.ts'
 
 /** The three stages of cook mode, in the order a Recipe is walked. */
-export type Stage = 'gather' | 'prep' | 'cook'
+export const STAGES = ['gather', 'prep', 'cook'] as const
+
+export type Stage = (typeof STAGES)[number]
 
 /** What is ticked in each stage, as positions (from 0) in the Recipe's Ingredients, Prep Steps and Steps. */
 export type Ticks = Readonly<Record<Stage, readonly number[]>>
@@ -141,8 +143,24 @@ function savedForOtherWords(id: RecipeId, recipe: recipes.Recipe): boolean {
   }
 }
 
+/** How many things there are to tick in each stage. */
+const stageSizes = (recipe: recipes.Recipe): Record<Stage, number> => ({
+  gather: recipe.ingredients.length,
+  prep: recipe.prepSteps.length,
+  cook: recipe.steps.length,
+})
+
+/**
+ * The stages a Recipe is cooked in, in order. A stage with nothing in it is left out; Cook is always there,
+ * so the way to finish is too.
+ */
+export function stagesOf(recipe: recipes.Recipe): readonly Stage[] {
+  const sizes = stageSizes(recipe)
+  return STAGES.filter((stage) => stage === 'cook' || sizes[stage] > 0)
+}
+
 /** Where the Recipe's cook mode opens: the first unticked item of the first stage that has one, else the first stage. */
 export function resumeStage(recipe: recipes.Recipe, stages: readonly Stage[], ticks: Ticks): Stage {
-  const sizes: Record<Stage, number> = { gather: recipe.ingredients.length, prep: recipe.prepSteps.length, cook: recipe.steps.length }
+  const sizes = stageSizes(recipe)
   return stages.find((stage) => ticks[stage].length < sizes[stage]) ?? stages[stages.length - 1]!
 }

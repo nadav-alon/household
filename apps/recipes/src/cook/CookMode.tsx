@@ -15,10 +15,9 @@ import type { RecipeId } from '../recipes/recipe-store.ts'
 import { flag, ingredientDetail } from '../recipes/ingredient-text.ts'
 import { useOnline } from '../connectivity/connectivity.tsx'
 import { useWakeLock } from './use-wake-lock.ts'
-import { hasTicks, mergeTicks, NO_TICKS, readTicks, resumeStage, fingerprintOf, forgetUndo, offerUndo, showCook, writeTicks, type Stage, type Ticks } from './cook-ticks.ts'
+import { hasTicks, mergeTicks, NO_TICKS, readTicks, resumeStage, fingerprintOf, forgetUndo, offerUndo, showCook, writeTicks, STAGES, stagesOf, type Stage, type Ticks } from './cook-ticks.ts'
 
 const STAGE_LABEL: Record<Stage, string> = { gather: 'Gather', prep: 'Prep', cook: 'Cook' }
-const STAGE_ORDER: readonly Stage[] = ['gather', 'prep', 'cook']
 
 export interface CookModeProps {
   /** The Recipe's id, which its ticks are kept under. */
@@ -29,18 +28,6 @@ export interface CookModeProps {
   backHref: string
   /** Writes the Recipe Wanted or not Wanted, as the Recipe view does; resolves once the server has it, which offline is only when the connection returns. */
   onSetWanted: (wanted: boolean) => Promise<void>
-}
-
-/**
- * The stages a Recipe is cooked in, in order. A stage with nothing in it is left out; Cook is always there,
- * so the way to finish is too.
- */
-export function stagesOf(recipe: recipes.Recipe): readonly Stage[] {
-  const stages: Stage[] = []
-  if (recipe.ingredients.length > 0) stages.push('gather')
-  if (recipe.prepSteps.length > 0) stages.push('prep')
-  stages.push('cook')
-  return stages
 }
 
 /**
@@ -114,7 +101,7 @@ export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: Coo
   }
   const [chosenStage, setStage] = useState<Stage>(() => resumeStage(recipe, stages, ticks))
   // An edit can leave the chosen stage with nothing in it: the next one with something takes its place.
-  const stage = stages.includes(chosenStage) ? chosenStage : stages.find((s) => STAGE_ORDER.indexOf(s) > STAGE_ORDER.indexOf(chosenStage))!
+  const stage = stages.includes(chosenStage) ? chosenStage : stages.find((s) => STAGES.indexOf(s) > STAGES.indexOf(chosenStage))!
   if (stage !== chosenStage) setStage(stage)
   const saveTicks = (next: Ticks) => {
     setHeld({ words, ticks: next })
