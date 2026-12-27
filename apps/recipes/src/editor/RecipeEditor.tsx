@@ -537,14 +537,14 @@ function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerP
     setOpen(false)
     setQuery('')
   }
-  const openWithName = () => {
+  const openPicker = () => {
     setQuery(linked === null ? name : '')
     setOpen(true)
   }
   const action = linked === null ? 'Choose' : 'Change'
   return (
     <>
-      <Button variant="tonal" aria-label={`${action} Item for ${label}`} onClick={openWithName}>
+      <Button variant="tonal" aria-label={`${action} Item for ${label}`} onClick={openPicker}>
         {action} Item
       </Button>
       <Dialog open={open} title={`${linked === null ? 'Choose an Item' : 'Change Item'} for ${name === '' ? label : name}`} onClose={close} variant="full-screen">
