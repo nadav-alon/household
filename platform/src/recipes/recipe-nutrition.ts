@@ -7,7 +7,7 @@ import type { Ingredient, Recipe } from "./recipe.ts";
 export type ItemsById = ReadonlyMap<ItemId, { readonly deletedAt?: unknown }>;
 
 /** What of a Food adds up into a Recipe's Nutrition: one Serving's Nutrition and how much a Serving weighs or holds. */
-export type FoodAmounts = Pick<Food, "perServing" | "gramsPerServing" | "mlPerServing">;
+export type FoodAmounts = Pick<Food, "perServing" | "gramsPerServing" | "gramsPerTbsp" | "mlPerServing">;
 
 /** The live Foods by the Item each is made from. */
 export type FoodsByItemId = ReadonlyMap<ItemId, FoodAmounts>;
@@ -15,7 +15,7 @@ export type FoodsByItemId = ReadonlyMap<ItemId, FoodAmounts>;
 /** No Foods at all, for a Recipe whose Foods are not wanted. */
 export const NO_FOODS: FoodsByItemId = new Map();
 
-export type NutritionBlockerReason = "no item" | "item gone" | "no food" | "no quantity" | "no grams" | "no ml" | "unit does not convert"
+export type NutritionBlockerReason = "no item" | "item gone" | "no food" | "no quantity" | "no grams" | "no grams per tbsp" | "no ml" | "unit does not convert"
 
 /** An Ingredient that keeps the computed Nutrition from being complete, with why. */
 export interface NutritionBlocker {
@@ -35,6 +35,14 @@ const foodServings = (value: number) => value as FoodServings
 /** How much of which Food one Ingredient amounts to, or the reason it cannot be told. */
 type Amount = { readonly food: FoodAmounts; readonly servings: FoodServings } | { readonly reason: NutritionBlockerReason }
 
+const TSP_PER_TBSP = 3
+
+/** `mass` grams of a Food as Servings, when the mass of its Serving is known. */
+function byGrams(food: FoodAmounts, mass: number): Amount {
+  if (food.gramsPerServing === undefined) return { reason: "no grams" }
+  return { food, servings: foodServings(mass / food.gramsPerServing) }
+}
+
 function amountOf(ingredient: Ingredient, items: ItemsById, foods: FoodsByItemId): Amount {
   if (ingredient.itemId === undefined) return { reason: "no item" }
   const item = items.get(ingredient.itemId)
@@ -47,9 +55,12 @@ function amountOf(ingredient: Ingredient, items: ItemsById, foods: FoodsByItemId
     case "piece":
       return { food, servings: foodServings(quantity) }
     case "g":
-    case "kg": {
-      if (food.gramsPerServing === undefined) return { reason: "no grams" }
-      return { food, servings: foodServings((unit === "kg" ? quantity * 1000 : quantity) / food.gramsPerServing) }
+    case "kg":
+      return byGrams(food, unit === "kg" ? quantity * 1000 : quantity)
+    case "tsp":
+    case "tbsp": {
+      if (food.gramsPerTbsp === undefined) return { reason: "no grams per tbsp" }
+      return byGrams(food, (unit === "tsp" ? quantity / TSP_PER_TBSP : quantity) * food.gramsPerTbsp)
     }
     case "ml":
     case "l": {
@@ -63,8 +74,9 @@ function amountOf(ingredient: Ingredient, items: ItemsById, foods: FoodsByItemId
 
 /**
  * The Recipe's Nutrition per Serving added up from its Ingredients' Items' Foods: g and kg through the
- * Food's grams per Serving, ml and l through its ml per Serving, a piece as one Serving; tsp, tbsp, cup
- * and a quantity with no unit do not convert. Assumed Ingredients are staples taken as at home and add
+ * Food's grams per Serving, tbsp through its grams per tablespoon and
+ * then grams per Serving, tsp as a third of a tbsp, ml and l through its ml per Serving, a piece as one
+ * Serving; cup and a quantity with no unit do not convert. Assumed Ingredients are staples taken as at home and add
  * nothing. Complete only when something was added up, every Ingredient converts, and the Recipe has
  * Servings to divide by.
  */

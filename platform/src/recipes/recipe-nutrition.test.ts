@@ -41,6 +41,36 @@ test("computeNutrition adds g, ml and piece Ingredients and divides by Servings"
   assert.deepEqual(result, { kind: "complete", perServing: { kcal: 180, proteinG: 20, carbsG: 40, fatG: 10 } });
 });
 
+test("computeNutrition converts tbsp through the Food's grams per tablespoon, and tsp as a third of it", () => {
+  const spooned: FoodsByItemId = new Map([[id("flour"), { perServing: per(100), gramsPerServing: positiveGrams(50), gramsPerTbsp: positiveGrams(15) }]]);
+  const result = computeNutrition(
+    recipe({
+      servings: 1,
+      ingredients: [
+        { name: "flour", itemId: id("flour"), quantity: 10, unit: "tbsp" },
+        { name: "flour", itemId: id("flour"), quantity: 30, unit: "tsp" },
+      ],
+    }),
+    items,
+    spooned,
+  );
+  // 150 g + 150 g -> 6 Servings of 100 kcal
+  assert.deepEqual(result, { kind: "complete", perServing: { kcal: 600, proteinG: 60, carbsG: 120, fatG: 30 } });
+});
+
+test("computeNutrition blocks a spoon on the grams per tablespoon, then on the grams per Serving", () => {
+  const reasons = (food: { gramsPerServing?: ReturnType<typeof positiveGrams>; gramsPerTbsp?: ReturnType<typeof positiveGrams> }) => {
+    const result = computeNutrition(
+      recipe({ ingredients: [{ name: "f", itemId: id("flour"), quantity: 1, unit: "tbsp" }, { name: "f", itemId: id("flour"), quantity: 1, unit: "tsp" }] }),
+      items,
+      new Map([[id("flour"), { perServing: per(100), ...food }]]),
+    );
+    return result.kind === "blocked" ? result.blockers.map((b) => b.reason) : [];
+  };
+  assert.deepEqual(reasons({ gramsPerServing: positiveGrams(50) }), ["no grams per tbsp", "no grams per tbsp"]);
+  assert.deepEqual(reasons({ gramsPerTbsp: positiveGrams(15) }), ["no grams", "no grams"]);
+});
+
 test("computeNutrition names each blocking Ingredient and why", () => {
   const result = computeNutrition(
     recipe({

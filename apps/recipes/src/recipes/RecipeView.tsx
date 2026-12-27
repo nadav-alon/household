@@ -110,6 +110,8 @@ const BLOCKERS: Record<recipes.NutritionBlockerReason, { text: string; fix: Bloc
   'no quantity': { text: 'has no quantity', fix: 'recipe' },
   // The Food form has no grams per serving field, so the fix on offer is changing the Recipe's unit.
   'no grams': { text: 'has nutrition details without grams per serving', fix: 'recipe' },
+  // The Food form has no grams per tablespoon field either.
+  'no grams per tbsp': { text: 'has nutrition details without grams per tablespoon', fix: 'recipe' },
   'no ml': { text: 'has nutrition details without ml per serving', fix: 'foods' },
   'unit does not convert': { text: "has a unit that can't be turned into a serving", fix: 'recipe' },
 }
