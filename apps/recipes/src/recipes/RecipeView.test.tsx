@@ -875,23 +875,25 @@ describe('RecipeView nutrition', () => {
     view(recipe({ servings: 2, ingredients: [{ name: 'Flour', itemId: id('flour'), quantity: 1, unit: 'cup' }, { name: 'Salt' }] }))
     const summary = screen.getByText("Nutrition isn't available yet for 2 ingredients")
     expect(summary.closest('details')).not.toHaveAttribute('open')
-    expect(screen.getByText(/Flour its unit can't be turned into a serving/)).toBeInTheDocument()
+    expect(screen.getByText(/Flour has a unit that can't be turned into a serving/)).toBeInTheDocument()
     expect(screen.getByText(/Salt isn't linked to a Catalogue item/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Edit the Recipe for Flour' })).toHaveAttribute('href', '#/edit')
     expect(screen.getByRole('link', { name: 'Link Salt to a Catalogue item' })).toBeInTheDocument()
   })
 
   it.each([
-    ['item gone', { itemId: id('gone'), quantity: 1, unit: 'g' }, {}, 'Edit the Recipe for Thing', '#/edit'],
-    ['no food', { itemId: id('milk'), quantity: 1, unit: 'g' }, {}, 'Add nutrition details for Thing', '/household/nutrition/#/foods/new'],
-    ['no quantity', { itemId: id('flour') }, {}, 'Edit the Recipe for Thing', '#/edit'],
-    ['no grams', { itemId: id('flour'), quantity: 1, unit: 'g' }, { gramsPerServing: undefined }, 'Edit the Recipe for Thing', '#/edit'],
-    ['no ml', { itemId: id('flour'), quantity: 1, unit: 'ml' }, {}, "Open Nutrition's Foods for Thing", '/household/nutrition/#/foods'],
-    ['unit does not convert', { itemId: id('flour'), quantity: 1, unit: 'cup' }, {}, 'Edit the Recipe for Thing', '#/edit'],
-  ] as const)('links the "%s" reason to where it can be fixed', (_reason, ingredient, food, linkName, href) => {
+    ['item gone', { itemId: id('gone'), quantity: 1, unit: 'g' }, {}, "Thing is linked to a deleted Catalogue item", 'Edit the Recipe for Thing', '#/edit'],
+    ['no food', { itemId: id('milk'), quantity: 1, unit: 'g' }, {}, "Thing has no nutrition details", 'Add nutrition details for Thing', '/household/nutrition/#/foods/new'],
+    ['no quantity', { itemId: id('flour') }, {}, "Thing has no quantity", 'Edit the Recipe for Thing', '#/edit'],
+    ['no grams', { itemId: id('flour'), quantity: 1, unit: 'g' }, { gramsPerServing: undefined }, "Thing has nutrition details without grams per serving", 'Edit the Recipe for Thing', '#/edit'],
+    ['no ml', { itemId: id('flour'), quantity: 1, unit: 'ml' }, {}, "Thing has nutrition details without ml per serving", "Open Nutrition's Foods for Thing", '/household/nutrition/#/foods'],
+    ['unit does not convert', { itemId: id('flour'), quantity: 1, unit: 'cup' }, {}, "Thing has a unit that can't be turned into a serving", 'Edit the Recipe for Thing', '#/edit'],
+  ] as const)('links the "%s" reason to where it can be fixed', (_reason, ingredient, food, line, linkName, href) => {
     const changed = new Map([[id('flour'), { ...foods.get(id('flour'))!, ...food }]])
     render(<RecipeView recipeId={rid} recipe={recipe({ servings: 2, ingredients: [{ name: 'Thing', ...ingredient }] })} items={items} foods={changed} itemsPort={fakeItemsPort([])} {...defaults} />)
-    expect(screen.getByRole('link', { name: linkName })).toHaveAttribute('href', href)
+    const link = screen.getByRole('link', { name: linkName })
+    expect(link).toHaveAttribute('href', href)
+    expect(link.closest('li')).toHaveTextContent(line)
   })
 
   it('links the "no item" reason to the Catalogue\'s add-Item hand-off', () => {
