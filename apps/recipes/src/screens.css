@@ -478,7 +478,14 @@ main.screen.sign-in {
 }
 
 /* Cook mode's Next and Done sit in a bar pinned to the bottom of the viewport, within thumb reach, and are taller than the 48px floor. An empty bar (the last stage has only Done; none has neither) takes no space. */
+/* The column fills the viewport, so the bar reaches its bottom edge on a short recipe too, and keeps no padding under the bar, which a sticky element cannot go past. */
+main.screen.cook-mode {
+  min-height: calc(100dvh - var(--shell-top-bar-height)); /* the viewport less the TopAppBar */
+  padding-bottom: 0;
+}
+
 .cook-advance {
+  margin-top: auto;
   position: sticky;
   bottom: 0;
   display: flex;

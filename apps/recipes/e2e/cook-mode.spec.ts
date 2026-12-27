@@ -26,3 +26,24 @@ test('the Recipe view and cook mode controls are at least 48px tall', async ({ p
   await page.getByRole('checkbox').first().click()
   expect((await boxOf(page.getByRole('button', { name: 'Start over' }))).height).toBeGreaterThanOrEqual(48)
 })
+
+/** The gap between the viewport's bottom edge and the advance button's: the bar's own block padding. */
+const PINNED_GAP = 8
+
+for (const [recipeLength, height] of [
+  ['short', 915],
+  ['long', 420],
+] as const) {
+  test(`Next sits at the bottom of the viewport on a ${recipeLength} recipe, at both ends of the scroll`, async ({ page }) => {
+    await page.setViewportSize({ width: 412, height })
+    await openSignedIn(page, '#/recipes/tomato-rice/cook')
+    const next = page.getByRole('button', { name: 'Next' })
+
+    for (const scrollTo of [0, 100_000]) {
+      await page.evaluate((y) => window.scrollTo(0, y), scrollTo)
+      const box = await boxOf(next)
+      expect(box.height).toBeGreaterThanOrEqual(64)
+      expect(Math.round(box.y + box.height)).toBe(height - PINNED_GAP)
+    }
+  })
+}

@@ -458,6 +458,9 @@ describe('Tap targets', () => {
 describe('Cook mode advance bar', () => {
   it('pins Next and Done to the bottom of the viewport at 64px tall', () => {
     expect(rule('\\.cook-advance')).toMatch(/position:\s*sticky[^}]*bottom:\s*0/)
+    // `sticky` never moves the bar down its column: the column's height and the bar's auto margin do that on a short recipe.
+    expect(rule('main\\.screen\\.cook-mode')).toMatch(/min-height:\s*calc\(100dvh - var\(--shell-top-bar-height\)\)[^}]*padding-bottom:\s*0/)
+    expect(rule('\\.cook-advance')).toMatch(/margin-top:\s*auto/)
     expect(rule('\\.cook-advance > \\.ui-button')).toMatch(/min-height:\s*4rem/)
     expect(readFileSync('src/cook/CookMode.tsx', 'utf8')).toMatch(/class="cook-advance"/)
   })
