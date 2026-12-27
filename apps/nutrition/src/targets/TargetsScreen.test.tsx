@@ -112,7 +112,7 @@ describe('TargetsScreen', () => {
       expect(within(section).getByRole('heading', { name: 'Water buttons', level: 2 })).toBeInTheDocument()
       expect(within(section).getByLabelText('Glass (ml)')).toBeInTheDocument()
       expect(within(section).getByLabelText('Bottle (ml)')).toBeInTheDocument()
-      expect(within(section).getByText(/Glass and Bottle buttons on the day/)).toBeInTheDocument()
+      expect(within(section).getByText(/Glass and Bottle buttons on the day/)).toHaveClass('supporting-text')
       expect(within(section).queryByLabelText('Hydration (ml) (optional)')).not.toBeInTheDocument()
       expect(section.closest('form')).not.toBeNull()
     })
@@ -480,12 +480,6 @@ describe('TargetsScreen', () => {
       for (const property of ['size', 'line-height', 'weight', 'tracking']) {
         expect(rule).toContain(`var(--md-sys-typescale-body-medium-${property})`)
       }
-    })
-
-    it('shows the sizes explanation as supporting text', async () => {
-      renderScreen()
-      const note = await screen.findByText(/Sets how much the Glass and Bottle buttons/)
-      expect(note).toHaveClass('supporting-text')
     })
 
     it("points to the Day's Sync button once the switch is on, and not while it is off", async () => {
