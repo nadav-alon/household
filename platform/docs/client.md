@@ -121,8 +121,8 @@ before anything is sent. A `barcode` is put on the new Item and removed from eve
 it, in the same batch. The holder is found by a query, so offline only holders in the local cache are
 found. A name a live Item in the Category already has, ignoring case and surrounding spaces, rejects with
 `ItemNameTakenError` and writes nothing. That check is a read before the write, not a rule: offline
-it sees only cached Items, and two adds at once can both land. Offline the batch applies to the local cache at once and reaches the server when the
-connection returns; the promise, which yields the new Item's id, settles only once the server
+it sees only cached Items, and two adds at once can both land. Offline the batch applies to the local cache once those reads have answered from it and reaches
+the server when the connection returns; the promise, which yields the new Item's id, settles only once the server
 answers. The rules refuse a non-Member, and a missing or soft-deleted Category or Shop, with
 `permission-denied`.
 
