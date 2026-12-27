@@ -456,6 +456,10 @@ describe('Tap targets', () => {
 })
 
 describe('Cook mode advance bar', () => {
+  it('lifts the snackbar clear of the bar', () => {
+    expect(rule('body:has\\(\\.cook-mode\\) \\.ui-snackbar')).toMatch(/bottom:[^;]*var\(--cook-advance-height\)/)
+  })
+
   it('pins Next and Done to the bottom of the viewport at 64px tall', () => {
     expect(rule('\\.cook-advance')).toMatch(/position:\s*sticky[^}]*bottom:\s*0/)
     // `sticky` never moves the bar down its column: the column's height and the bar's auto margin do that on a short recipe.

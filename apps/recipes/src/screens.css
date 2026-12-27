@@ -478,6 +478,15 @@ main.screen.sign-in {
 }
 
 /* Cook mode's Next and Done sit in a bar pinned to the bottom of the viewport, within thumb reach, and are taller than the 48px floor. */
+:root {
+  --cook-advance-height: calc(4rem + 2 * var(--md-sys-spacing-2)); /* the button and the bar's padding above and below it */
+}
+
+/* The snackbar stands above the bar rather than over its button. */
+body:has(.cook-mode) .ui-snackbar {
+  bottom: calc(var(--shell-bottom-clearance) + var(--cook-advance-height) + var(--md-sys-spacing-4));
+}
+
 /* The column fills the viewport, so the bar reaches its bottom edge on a short recipe too, and keeps no padding under the bar, which a sticky element cannot go past. */
 main.screen.cook-mode {
   min-height: calc(100dvh - var(--shell-top-bar-height)); /* the viewport less the TopAppBar */

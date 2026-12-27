@@ -47,3 +47,13 @@ for (const [recipeLength, height] of [
     }
   })
 }
+
+test('the snackbar stays clear of Next after Start over', async ({ page }) => {
+  await openSignedIn(page, '#/recipes/tomato-rice/cook')
+  await page.getByRole('checkbox').first().click()
+  await page.getByRole('button', { name: 'Start over' }).click()
+
+  const snackbar = await boxOf(page.getByRole('status').filter({ hasText: 'Progress cleared' }))
+  const next = await boxOf(page.getByRole('button', { name: 'Next' }))
+  expect(snackbar.y + snackbar.height).toBeLessThanOrEqual(next.y)
+})
