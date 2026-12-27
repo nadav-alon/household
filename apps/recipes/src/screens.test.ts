@@ -109,6 +109,18 @@ describe('Cook button on the Recipe view', () => {
   })
 })
 
+describe('Edit Recipe button on a Recipe with nothing to cook', () => {
+  const wide = [...css.matchAll(/@media \(min-width: 600px\)\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g)].map(([block]) => block).join('\n')
+
+  it('hugs its label at the start of the column from 600px', () => {
+    expect(wide).toMatch(/\.recipe-empty > \.ui-button\s*\{[^}]*align-self:\s*flex-start/)
+  })
+
+  it('stays full width below 600px', () => {
+    expect(css.match(/\.recipe-empty[^{}]*\{[^}]*align-self/g)).toHaveLength(1)
+  })
+})
+
 describe('pre-Household cards', () => {
   it('wrap long text so a 360px screen does not scroll sideways', () => {
     expect(rule('\\.ui-centred-card')).toMatch(/overflow-wrap:\s*anywhere/)
