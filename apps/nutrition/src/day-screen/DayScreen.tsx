@@ -302,7 +302,7 @@ export function DayScreen({ log, targets, water, settings, now, day: viewed, onD
                 <section key={mealType} role="group" aria-labelledby={`meal-${mealType}-name`}>
                   <h3 class="ui-section-heading meal-heading">
                     <span id={`meal-${mealType}-name`}>{mealTypeLabel(mealType)}</span>
-                    <span class="meal-subtotal">{kcalProteinText({ kcal: sumNutrition(group, 'kcal'), proteinG: sumNutrition(group, 'proteinG') })}</span>
+                    <span class="supporting-text">{kcalProteinText({ kcal: sumNutrition(group, 'kcal'), proteinG: sumNutrition(group, 'proteinG') })}</span>
                   </h3>
                   <ul class="entry-list">
                     {group.map((entry) => (

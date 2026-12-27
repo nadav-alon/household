@@ -94,7 +94,7 @@ export function HydrationSection({ water, settings, now, day, targetMl, drinksMl
           onClick={() => setListing(!listing)}
         >
           <span class="hydration-title">Hydration</span>{' '}
-          <span class="hydration-total">{line}</span>
+          <span class="supporting-text">{line}</span>
           <Icon symbol={listing ? ExpandLess : ExpandMore} />
         </button>
       </h3>

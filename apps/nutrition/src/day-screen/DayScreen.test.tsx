@@ -141,7 +141,9 @@ describe('DayScreen entries', () => {
     const name = (await screen.findByRole('heading', { name: /Breakfast/ })).firstElementChild!
     expect(name).toHaveTextContent('Breakfast')
     expect(name).not.toHaveAttribute('class')
-    const subtotal = cssRule('.day-screen .meal-subtotal,\n.day-screen .hydration-total')
+    expect(name.nextElementSibling).toHaveClass('supporting-text')
+    expect(within(screen.getByRole('button', { name: /Hydration/ })).getByText('0 L')).toHaveClass('supporting-text')
+    const subtotal = cssRule('.supporting-text')
     expect(subtotal).toContain('color: var(--md-sys-color-on-surface-variant)')
     for (const property of ['size', 'line-height', 'weight', 'tracking']) {
       expect(subtotal).toContain(`var(--md-sys-typescale-body-medium-${property})`)

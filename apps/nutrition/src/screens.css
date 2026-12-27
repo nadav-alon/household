@@ -230,16 +230,6 @@ main.screen.sign-in p {
   align-items: baseline;
 }
 
-/* A Meal Type's subtotal and the Hydration total: supporting text, quieter than its name. */
-.day-screen .meal-subtotal,
-.day-screen .hydration-total {
-  color: var(--md-sys-color-on-surface-variant);
-  font-size: var(--md-sys-typescale-body-medium-size);
-  line-height: var(--md-sys-typescale-body-medium-line-height);
-  font-weight: var(--md-sys-typescale-body-medium-weight);
-  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
-}
-
 /* The Hydration heading is a 48dp-high activatable row: title and total, then the expand/collapse icon. */
 .day-screen .hydration-toggle {
   display: flex;
@@ -400,7 +390,7 @@ body:has(.ui-snackbar:not(:empty)) .log-screen {
   border-block-start: 1px solid var(--md-sys-color-outline-variant);
 }
 
-/* Supporting text (a switch's note, a section's explanation, an empty state): body-medium in on-surface-variant, so it does not compete with content. */
+/* Supporting text (a switch's note, a section's explanation, an empty state, a section's total): body-medium in on-surface-variant, so it does not compete with content. */
 .supporting-text {
   color: var(--md-sys-color-on-surface-variant);
   font-size: var(--md-sys-typescale-body-medium-size);
