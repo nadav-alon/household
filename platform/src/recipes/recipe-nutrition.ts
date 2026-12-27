@@ -89,12 +89,16 @@ function amountOf(ingredient: Ingredient, items: ItemsById, foods: FoodsByItemId
 }
 
 /**
- * The Recipe's Nutrition per Serving added up from its Ingredients' Items' Foods: g and kg through the
- * Food's grams per Serving, tbsp through its grams per tablespoon and
- * then grams per Serving, tsp as a third of a tbsp, ml and l through its ml per Serving or,
- * without one, as 15 ml to a tablespoon, a piece as one Serving; cup and a quantity with no unit do not convert. Assumed Ingredients are staples taken as at home and add
- * nothing. Complete only when something was added up, every Ingredient converts, and the Recipe has
- * Servings to divide by.
+ * The Recipe's Nutrition per Serving added up from its Ingredients' Items' Foods.
+ *
+ * - g and kg convert through the Food's grams per Serving.
+ * - tbsp converts through its grams per tablespoon and then grams per Serving; tsp is a third of a tbsp.
+ * - ml and l convert through its ml per Serving or, without one, as 15 ml to a tablespoon.
+ * - A piece is one Serving.
+ * - cup and a quantity with no unit do not convert.
+ *
+ * Assumed Ingredients are staples taken as at home and add nothing. Complete only when something was
+ * added up, every Ingredient converts, and the Recipe has Servings to divide by.
  */
 export function computeNutrition(recipe: Recipe, items: ItemsById, foods: FoodsByItemId): ComputedNutrition {
   const blockers: NutritionBlocker[] = []
