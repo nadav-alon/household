@@ -482,7 +482,8 @@ main.screen.sign-in {
   white-space: pre-line;
 }
 
-.cook-step--current {
+/* Both classes, to outrank the kit's `.ui-list-row`, whose stylesheet loads after this one. */
+.ui-list-row.cook-step--current {
   background: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
 }
