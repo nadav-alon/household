@@ -122,7 +122,7 @@ function Section({ title, list, empty, missingItems, runningLowItems }: SectionP
             <ListRow
               key={entry.id}
               headline={entry.recipe.title}
-              supporting={missingItems ? missingLabel(classification, missingItems) : runningLowLabel(entry, classification, runningLowItems)}
+              supporting={missingItems ? missingLabel(classification, missingItems) : runningLowLabel(classification, runningLowItems)}
               trailing={
                 <span class="trailing-cluster">
                   {isWanted(entry.recipe) && <span class="pill wanted-tag">Want to make</span>}
@@ -153,15 +153,7 @@ function missingNames({ missingIngredients }: ClassifiedEntry['classification'],
 }
 
 /** "Running low: …" naming the Ingredients whose Item is running low; undefined when none is. */
-function runningLowLabel(
-  { recipe }: ClassifiedEntry['entry'],
-  { ingredients }: ClassifiedEntry['classification'],
-  items: ItemsById | undefined,
-): string | undefined {
-  if (items === undefined) return undefined
-  const names = recipe.ingredients.flatMap((ingredient, i) => {
-    const status = ingredients[i]
-    return status?.kind === 'at home' && status.runningLow ? [ingredientLabel(ingredient, items)] : []
-  })
-  return names.length === 0 ? undefined : `${RUNNING_LOW_TEXT}: ${names.join(', ')}`
+function runningLowLabel({ runningLowIngredients }: ClassifiedEntry['classification'], items: ItemsById | undefined): string | undefined {
+  if (items === undefined || runningLowIngredients.length === 0) return undefined
+  return `${RUNNING_LOW_TEXT}: ${runningLowIngredients.map((ingredient) => ingredientLabel(ingredient, items)).join(', ')}`
 }
