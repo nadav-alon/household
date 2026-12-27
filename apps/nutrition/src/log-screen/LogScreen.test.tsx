@@ -819,6 +819,13 @@ describe('LogScreen Quick Entry', () => {
     expect(row).not.toContainElement(screen.getByLabelText('Calories (kcal)'))
   })
 
+  it('insets the fields in the macro row less, so their labels fit at 360px', () => {
+    expect(cssRule('.macro-row .ui-field__control')).toContain('padding-inline: var(--md-sys-spacing-2)')
+    expect(cssRule('.macro-row .ui-field__label')).toContain('inset-inline-start: var(--md-sys-spacing-2)')
+    expect(cssRule('.macro-row .ui-field__label')).toContain('max-width: calc(100% - 2 * var(--md-sys-spacing-2))')
+    expect(cssRule('.macro-row .ui-field__outline')).toContain('padding-inline: var(--md-sys-spacing-1)')
+  })
+
   it('still requires Calories', async () => {
     const { log, onDone } = await setup({ withRecents: false })
     fillQuick('Apple', { kcal: '', protein: '', carbs: '', fat: '' })

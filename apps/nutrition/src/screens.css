@@ -94,6 +94,25 @@ main.screen.sign-in p {
   gap: var(--md-sys-spacing-2);
 }
 
+/* A field in the row is a third of the screen wide, too narrow at 360px for "Protein (g)" at the kit's inset, so these are inset half as far. */
+.macro-row .ui-field__control {
+  padding-inline: var(--md-sys-spacing-2);
+}
+
+.macro-row .ui-field__label {
+  inset-inline-start: var(--md-sys-spacing-2);
+  max-width: calc(100% - 2 * var(--md-sys-spacing-2));
+}
+
+/* Keeps the outline's notch around the floated label at its narrower inset. */
+.macro-row .ui-field__outline {
+  padding-inline: var(--md-sys-spacing-1);
+}
+
+.macro-row .ui-field__error {
+  margin-inline: var(--md-sys-spacing-2);
+}
+
 /* The Day screen's macro bars: eaten against Target, turning to the error colour when over. */
 .macro-bar {
   display: flex;
