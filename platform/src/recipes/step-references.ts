@@ -101,7 +101,8 @@ export interface ReferenceAmount {
  * exact amount in a unit of another kind.
  */
 export function referenceAmount(ingredient: Ingredient, use: ReferenceUse): ReferenceAmount | undefined {
-  const { name, quantity, unit } = ingredient;
+  const { quantity, unit } = ingredient;
+  const name = linkName(ingredient);
   if (quantity === undefined) return { name };
   const amount = (value: number): ReferenceAmount => (unit === undefined ? { name, quantity: value } : { name, quantity: value, unit });
   switch (use.kind) {
@@ -204,9 +205,14 @@ function referencesOf(recipe: Pick<Recipe, "prepSteps" | "steps">): PlacedRefere
   return placed;
 }
 
+/** The name a reference links to: an Ingredient's, without surrounding spaces. */
+function linkName(ingredient: Ingredient): string {
+  return ingredient.name.trim();
+}
+
 /** The Ingredients of the Recipe that `name` names; one means it can be referred to. */
 function namedIngredients(recipe: Pick<Recipe, "ingredients">, name: string): Ingredient[] {
-  return recipe.ingredients.filter((ingredient) => ingredient.name === name);
+  return recipe.ingredients.filter((ingredient) => linkName(ingredient) === name);
 }
 
 /**
@@ -216,10 +222,10 @@ function namedIngredients(recipe: Pick<Recipe, "ingredients">, name: string): In
  */
 export function ingredientUses(recipe: Pick<Recipe, "ingredients" | "prepSteps" | "steps">, position: number): IngredientUse[] {
   const ingredient = recipe.ingredients[position];
-  if (ingredient === undefined || namedIngredients(recipe, ingredient.name).length !== 1) return [];
+  if (ingredient === undefined || namedIngredients(recipe, linkName(ingredient)).length !== 1) return [];
   const uses: IngredientUse[] = [];
   for (const { list, position: at, reference } of referencesOf(recipe)) {
-    if (reference.name !== ingredient.name) continue;
+    if (reference.name !== linkName(ingredient)) continue;
     const amount = referenceAmount(ingredient, reference.use);
     if (amount !== undefined) uses.push({ place: { list, position: at }, use: reference.use, amount });
   }
@@ -245,7 +251,7 @@ const WHOLE_TOLERANCE = 1e-9;
 export function stepReferenceProblems(recipe: Pick<Recipe, "ingredients" | "prepSteps" | "steps">): StepReferenceProblem[] {
   const problems: StepReferenceProblem[] = [];
   const sharedNames = new Set<string>();
-  for (const { name } of recipe.ingredients) {
+  for (const name of recipe.ingredients.map(linkName)) {
     if (namedIngredients(recipe, name).length > 1 && !sharedNames.has(name)) {
       sharedNames.add(name);
       problems.push({ kind: "shared-name", name });
@@ -261,21 +267,22 @@ export function stepReferenceProblems(recipe: Pick<Recipe, "ingredients" | "prep
     }
     const ingredient = named[0];
     if (named.length > 1 || ingredient === undefined) continue;
-    shares.set(ingredient.name, shares.get(ingredient.name) ?? 0);
+    shares.set(reference.name, shares.get(reference.name) ?? 0);
     const amount = referenceAmount(ingredient, reference.use);
     if (amount === undefined) {
-      problems.push({ kind: "unit-of-another-kind", name: ingredient.name, place });
+      problems.push({ kind: "unit-of-another-kind", name: reference.name, place });
     } else if (ingredient.quantity !== undefined && amount.quantity !== undefined) {
-      shares.set(ingredient.name, (shares.get(ingredient.name) ?? 0) + amount.quantity / ingredient.quantity);
+      shares.set(reference.name, (shares.get(reference.name) ?? 0) + amount.quantity / ingredient.quantity);
     }
   }
   for (const ingredient of recipe.ingredients) {
-    if (sharedNames.has(ingredient.name)) continue;
-    const total = shares.get(ingredient.name);
+    const name = linkName(ingredient);
+    if (sharedNames.has(name)) continue;
+    const total = shares.get(name);
     if (total === undefined) {
-      problems.push({ kind: "never-referred", name: ingredient.name });
+      problems.push({ kind: "never-referred", name });
     } else if (ingredient.quantity !== undefined && Math.abs(total - 1) > WHOLE_TOLERANCE) {
-      problems.push({ kind: "shares-do-not-add-up", name: ingredient.name, total });
+      problems.push({ kind: "shares-do-not-add-up", name, total });
     }
   }
   return problems;

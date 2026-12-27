@@ -96,6 +96,14 @@ test("a bare number is an exact amount of an Ingredient counted without a unit",
   assert.deepEqual(parseStep("{egg: 0}").map((part) => part.kind), ["text"]);
 });
 
+test("a reference links to an Ingredient's name without its surrounding spaces", () => {
+  const padded = [{ name: "flour ", quantity: 120, unit: "g" as const }];
+  assert.deepEqual(problems(["Mix {flour }"], padded), []);
+  const recipe = { ingredients: padded, prepSteps: [], steps: ["Mix {flour}"] };
+  assert.deepEqual(ingredientUses(recipe, 0).map((use) => use.amount && formatAmount(use.amount)), ["120 g flour"]);
+  assert.deepEqual(problems(["{flour}"], [...padded, { name: "flour" }]), [{ kind: "shared-name", name: "flour" }]);
+});
+
 test("ingredientUses lists every use of one Ingredient in order with its amount", () => {
   const recipe = {
     ingredients: [{ name: "flour", quantity: 120, unit: "g" as const }, { name: "salt" }],
