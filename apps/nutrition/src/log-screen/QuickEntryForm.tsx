@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useId, useRef, useState } from 'preact/hooks'
 import type { JSX } from 'preact'
 import { type core, nutrition } from 'data-platform'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
+import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { TextField } from 'household-ui/ui/TextField.tsx'
 import type { EstimateDrink, EstimateLink } from '../estimate-link.ts'
 import { BackArrow } from '../BackArrow.tsx'
@@ -140,6 +141,7 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
   const shows = (field: 'name' | MacroKey) => saveTapped || touched.has(field)
   const [saving, setSaving] = useState(false)
   const { formRef, onSaveFailed } = useFocusFirstInvalid()
+  const drinkHeadingId = useId()
   const [error, setError] = useState<string | null>(null)
 
   /** What became of the barcode lookup: still asking, prefilled, or why the fields were left for typing. */
@@ -377,8 +379,11 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
           }} />
         {fields}
         {drink !== null && drinkErrors !== undefined && (
-          <fieldset class="stack log-quick-drink">
-            <legend>Drink</legend>
+          <section class="stack" aria-labelledby={drinkHeadingId}>
+            <hr class="section-divider" />
+            <SectionHeading level={2} id={drinkHeadingId}>
+              Drink
+            </SectionHeading>
             <TextField label="Drink name" value={drink.name} onInput={(event) => setDrink({ ...drink, name: event.currentTarget.value })} error={saveTapped ? drinkErrors.name : undefined} />
             {numberField('ml', 'Drink ml', drink.ml, saveTapped ? drinkErrors.ml : undefined, (value) => setDrink({ ...drink, ml: value }))}
             {MACROS.map(({ key, label, unit }) =>
@@ -390,7 +395,7 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
             <Button type="button" variant="text" onClick={() => setDrink(null)}>
               Remove drink
             </Button>
-          </fieldset>
+          </section>
         )}
         {error !== null && <p role="alert">{error}</p>}
         <Button type="submit" variant="filled" disabled={saving}>
