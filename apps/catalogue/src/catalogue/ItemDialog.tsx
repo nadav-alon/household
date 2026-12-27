@@ -54,7 +54,8 @@ export interface ItemDialogProps {
   /**
    * Called with the validated fields, and the Item's Barcodes the Member removed, when they save; a rejection
    * is shown in the dialog and keeps it open. Only an added Item carries the `state` it starts at.
-   * `createdCategory` is the Category this save created, which `categories` as the caller last rendered it lacks.
+   * `createdCategory` is the Item's Category when this dialog created it: passed by the save that created it, and by a
+   * retry only while `categories` as the caller last rendered it lacks it.
    */
   onSave: (input: ItemSave, createdCategory?: Pick<CategoryRecord, 'id' | 'defaultShopId'>) => Promise<void>
   /**
@@ -449,7 +450,7 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
       let createdCategory: Pick<CategoryRecord, 'id' | 'defaultShopId'> | undefined
       if (typeof category === 'string') {
         categoryId = category
-        if (createdByDialog?.id === category) createdCategory = createdByDialog
+        if (createdByDialog?.id === category && !isLiveReference(categories, category)) createdCategory = createdByDialog
       } else {
         categoryId = await onCreateCategory(category.name, category.shopId)
         createdCategory = { id: categoryId, defaultShopId: category.shopId }
