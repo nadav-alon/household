@@ -235,10 +235,26 @@ export function ingredientUses(recipe: Pick<Recipe, "ingredients" | "prepSteps" 
   return uses;
 }
 
+declare const ingredientFractionBrand: unique symbol;
+
+/** A fraction of a whole Ingredient, as a total of shares: 1 is all of it, and it can be more. */
+export type IngredientFraction = number & { readonly [ingredientFractionBrand]: true };
+
+export function isIngredientFraction(value: number): value is IngredientFraction {
+  return value >= 0;
+}
+
+export function ingredientFraction(value: number): IngredientFraction {
+  if (!isIngredientFraction(value)) {
+    throw new Error(`IngredientFraction must be at least 0, got ${value}`);
+  }
+  return value;
+}
+
 /** What is wrong with a Recipe's references; `name` is the Ingredient's or the reference's name. */
 export type StepReferenceProblem =
   | { readonly kind: "never-referred"; readonly name: string }
-  | { readonly kind: "shares-do-not-add-up"; readonly name: string; readonly total: number }
+  | { readonly kind: "shares-do-not-add-up"; readonly name: string; readonly total: IngredientFraction }
   | { readonly kind: "unknown-name"; readonly name: string; readonly place: StepPlace }
   | { readonly kind: "shared-name"; readonly name: string }
   | { readonly kind: "unit-of-another-kind"; readonly name: string; readonly place: StepPlace };
@@ -289,7 +305,7 @@ export function stepReferenceProblems(recipe: Pick<Recipe, "ingredients" | "prep
     if (!referred.has(name)) {
       problems.push({ kind: "never-referred", name });
     } else if (ingredient.quantity !== undefined && !unconvertible.has(name) && Math.abs(total - 1) > WHOLE_TOLERANCE) {
-      problems.push({ kind: "shares-do-not-add-up", name, total });
+      problems.push({ kind: "shares-do-not-add-up", name, total: ingredientFraction(total) });
     }
   }
   return problems;

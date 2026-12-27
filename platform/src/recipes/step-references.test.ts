@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { recipeSchema, type Ingredient } from "./recipe.ts";
-import { formatAmount, formatQuantity, ingredientUses, parseStep, referenceAmount, stepReferenceProblems } from "./step-references.ts";
+import { formatAmount, formatQuantity, ingredientFraction, ingredientUses, parseStep, referenceAmount, stepReferenceProblems } from "./step-references.ts";
 
 test("parseStep splits a Step into text and the three kinds of reference", () => {
   const parts = parseStep("Mix {flour}, add {sugar: 1/2} and {salt: 60 g} well");
@@ -115,6 +115,12 @@ test("ingredientUses keeps a use in a unit of another kind, without an amount", 
 test("stepReferenceProblems skips the add-up check for an Ingredient whose total is unknown", () => {
   assert.deepEqual(problems(["{flour: 1 ml} {salt}"]).map((problem) => problem.kind), ["unit-of-another-kind"]);
   assert.deepEqual(problems(["{flour: 1 ml} {flour: 1/2} {salt}"]).map((problem) => problem.kind), ["unit-of-another-kind"]);
+});
+
+test("ingredientFraction refuses what is not a fraction of an Ingredient", () => {
+  assert.equal(ingredientFraction(1.5), 1.5);
+  assert.throws(() => ingredientFraction(-0.5), /-0\.5/);
+  assert.throws(() => ingredientFraction(Number.NaN), /NaN/);
 });
 
 test("ingredientUses lists every use of one Ingredient in order with its amount", () => {
