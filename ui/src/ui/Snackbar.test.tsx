@@ -348,9 +348,12 @@ describe('Snackbar placement', () => {
     )
   })
 
-  it('sits its bottom offset on the shared bottom clearance, above the FAB', () => {
-    expect(outsideMediaBlock(stylesheet, '(min-width: 600px)')).toContain(
-      'bottom: calc(var(--shell-bottom-clearance) + var(--md-sys-spacing-4) + 3.5rem + var(--md-sys-spacing-4));',
+  it('sits 16dp above the shared bottom clearance, and clears the FAB only when one is mounted', () => {
+    expect(declaration(stylesheet, '.ui-snackbar', 'bottom')).toBe(
+      'calc(var(--shell-bottom-clearance) + var(--md-sys-spacing-4))',
+    )
+    expect(declaration(stylesheet, 'body:has(.ui-fab) .ui-snackbar', 'bottom')).toBe(
+      'calc(var(--shell-bottom-clearance) + var(--md-sys-spacing-4) + 3.5rem + var(--md-sys-spacing-4))',
     )
     expect(mediaBlock(stylesheet, '(min-width: 600px)')).not.toContain('bottom:')
   })
