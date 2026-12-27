@@ -11,6 +11,8 @@ export interface FoodFields {
   mlPerServing?: nutrition.Milliliters
   /** The mass in grams of one Serving, when known; the confirm step then accepts an amount in grams. */
   gramsPerServing?: nutrition.PositiveGrams
+  /** The mass in grams of one level tablespoon, when known; a Recipe's spoons and volumes convert through it. */
+  gramsPerTbsp?: nutrition.PositiveGrams
   /** Whether the Nutrition is a guess rather than read off a label or source. */
   estimated: boolean
   /** The Catalogue Item this Food is made from; at most one live Food links to a given Item. */

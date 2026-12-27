@@ -66,6 +66,14 @@ export function foodsContract(name: string, open: () => Promise<Foods>) {
       expect((await listed(foods, (l) => l[0]?.gramsPerServing === undefined))[0]?.gramsPerServing).toBeUndefined()
     })
 
+    it('keeps the grams per tablespoon, also through an edit of something else', async () => {
+      const foods = await open()
+      const id = await foods.add({ ...apple, name: 'Garlic powder', gramsPerTbsp: nutrition.positiveGrams(9) })
+      expect((await listed(foods, (l) => l.length > 0))[0]?.gramsPerTbsp).toBe(9)
+      await foods.edit(id, { name: 'Onion powder' })
+      expect((await listed(foods, (l) => l[0]?.name === 'Onion powder'))[0]?.gramsPerTbsp).toBe(9)
+    })
+
     it('adds a Food with no place or serving label', async () => {
       const foods = await open()
       const id = await foods.add(apple)
