@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The light `secondary-container` no longer equals `primary-container`: for a seed where the two came out within 5 CIE76 ΔE, its chroma is lowered to the highest that is apart from the primary container and from `surface-container-high` and `-highest`, and `on-secondary-container` follows it. A seed where they were already apart, and dark mode, are unchanged. Re-run `household-theme` to pick it up.
 - `ui/SegmentedButton` with `iconOnly` takes `labelled`: `<SegmentedButton iconOnly labelled ... />` shows each option's label in label-small under its icon, and the segment is 48dp tall (not 40dp) and as wide as its label needs (at least 48dp). Without it the icon-only form is unchanged. Apps change nothing until they adopt it.
 - `ui/ListRow` takes `supportingTone`: `<ListRow headline="Soap" supporting="Out" supportingIcon={BlockIcon} supportingTone="urgent" />` sets the icon and supporting text in the error colour instead of the tertiary one. It type-checks only alongside `supportingIcon`. Rows without it are unchanged.
 - `ui/Dialog` takes `focusTitle`: `<Dialog focusTitle …>` opens with focus on its title, so no control has it and a phone raises no keyboard. Without it the dialog is unchanged. Apps change nothing until they adopt it.
