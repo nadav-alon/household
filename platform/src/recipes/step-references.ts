@@ -137,6 +137,12 @@ function formatWhole(value: number): string {
   return whole === 0 ? formatCount(value) : String(whole);
 }
 
+/** A unit as written after `quantity`: cups and pieces are plural once the quantity reads above 1. */
+function unitText(unit: IngredientUnit, quantity: number): string {
+  if ((unit !== "cup" && unit !== "piece") || quantity < 1.02) return unit;
+  return `${unit}s`;
+}
+
 /** An amount as shown: whole grams and ml (kg and l below 1 are written in them), spoons, cups and pieces as ½, ⅓, ¼; the name alone when there is no quantity. */
 export function formatAmount(amount: ReferenceAmount): string {
   const { name, quantity, unit } = amount;
@@ -147,7 +153,7 @@ export function formatAmount(amount: ReferenceAmount): string {
     if (quantity >= 1) return `${Math.round(quantity * 100) / 100} ${unit} ${name}`;
     return `${formatWhole(quantity * UNIT_KINDS[unit].factor)} ${unit === "kg" ? "g" : "ml"} ${name}`;
   }
-  return `${formatCount(quantity)} ${unit} ${name}`;
+  return `${formatCount(quantity)} ${unitText(unit, quantity)} ${name}`;
 }
 
 /** Where a reference sits: the Recipe's Prep Steps or Steps, and the position in that list. */

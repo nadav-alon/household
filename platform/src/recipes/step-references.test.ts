@@ -69,6 +69,14 @@ test("formatAmount writes less than 1 kg or l in grams or ml, and never reads 0 
   assert.equal(formatAmount({ name: "saffron", quantity: 0.01, unit: "tsp" }), "0.01 tsp saffron");
 });
 
+test("formatAmount writes cups and pieces in the plural above 1", () => {
+  assert.equal(formatAmount({ name: "flour", quantity: 2, unit: "cup" }), "2 cups flour");
+  assert.equal(formatAmount({ name: "egg", quantity: 3, unit: "piece" }), "3 pieces egg");
+  assert.equal(formatAmount({ name: "flour", quantity: 1, unit: "cup" }), "1 cup flour");
+  assert.equal(formatAmount({ name: "flour", quantity: 0.5, unit: "cup" }), "½ cup flour");
+  assert.equal(formatAmount({ name: "oil", quantity: 2, unit: "tbsp" }), "2 tbsp oil");
+});
+
 test("ingredientUses lists every use of one Ingredient in order with its amount", () => {
   const recipe = {
     ingredients: [{ name: "flour", quantity: 120, unit: "g" as const }, { name: "salt" }],
