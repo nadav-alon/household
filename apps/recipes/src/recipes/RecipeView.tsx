@@ -251,7 +251,7 @@ function IngredientLine({
     ) : status.kind === 'missing' && status.reason === 'item out' && itemId !== undefined && item !== undefined ? (
       itemAction('Have it', () => onMarkAtHome({ itemName: item.name, itemId, previous: item.state }))
     ) : offersHandOff && catalogueHref !== undefined ? (
-      <CatalogueHandOff href={catalogueHref} aria-label={`Add ${name} to Catalogue`}>
+      <CatalogueHandOff href={catalogueHref} aria-label={`Add to Catalogue: ${name}, opens the Catalogue app`}>
         Add to Catalogue <span aria-hidden="true">↗</span>
       </CatalogueHandOff>
     ) : undefined

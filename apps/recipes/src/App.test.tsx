@@ -681,7 +681,7 @@ describe('App Add to Catalogue from the Recipe view', () => {
     location.hash = recipeHref(r1)
     render(<App recipeStore={s} itemsPort={fakeItemsPort([])} />)
 
-    const link = await screen.findByRole('link', { name: 'Add Chive to Catalogue' })
+    const link = await screen.findByRole('link', { name: 'Add to Catalogue: Chive, opens the Catalogue app' })
     const handOff = new URL(link.getAttribute('href')!, location.origin)
     const back = new URL(new URLSearchParams(handOff.hash.split('?')[1]).get('return')!)
     expect(handOff.pathname).toBe('/household/catalogue/')

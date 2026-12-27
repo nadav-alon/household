@@ -167,7 +167,7 @@ describe('RecipeView ingredients', () => {
     render(
       <RecipeView recipeId={rid} recipe={recipe({ wanted: true, boughtIngredients: { Salt: true }, ingredients: [{ name: 'Salt' }] })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />,
     )
-    expect(screen.getByRole('link', { name: 'Add Salt to Catalogue' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Add to Catalogue: Salt, opens the Catalogue app' })).toBeInTheDocument()
   })
 
   it('flags an Assumed Ingredient', () => {
@@ -741,22 +741,22 @@ describe('RecipeView Add to Catalogue', () => {
         {...defaults}
       />,
     )
-    expect(screen.getAllByRole('link', { name: /to Catalogue$/ })).toHaveLength(1)
-    const href = within(line('Salt')).getByRole('link', { name: 'Add Salt to Catalogue' }).getAttribute('href')!
+    expect(screen.getAllByRole('link', { name: /^Add to Catalogue: / })).toHaveLength(1)
+    const href = within(line('Salt')).getByRole('link', { name: 'Add to Catalogue: Salt, opens the Catalogue app' }).getAttribute('href')!
     expect(href).toBe(addToCatalogueHref(rid, 1, 'Salt'))
     expect(href).toMatch(/^\/household\/catalogue\/#\/items\?add=Salt&return=/)
   })
 
   it('words the hand-off "Add to Catalogue" with an open-in-other-app cue', () => {
     render(<RecipeView recipeId={rid} recipe={recipe({ ingredients: [{ name: 'Salt' }] })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
-    const link = screen.getByRole('link', { name: 'Add Salt to Catalogue' })
+    const link = screen.getByRole('link', { name: 'Add to Catalogue: Salt, opens the Catalogue app' })
     expect(link).toHaveTextContent('Add to Catalogue ↗')
     expect(link.querySelector('[aria-hidden="true"]')).toHaveTextContent('↗')
   })
 
   it('themes the hand-off as the same text-button link the editor uses', () => {
     render(<RecipeView recipeId={rid} recipe={recipe({ ingredients: [{ name: 'Salt' }] })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
-    const link = screen.getByRole('link', { name: 'Add Salt to Catalogue' })
+    const link = screen.getByRole('link', { name: 'Add to Catalogue: Salt, opens the Catalogue app' })
     expect(link).toHaveClass('ui-button', 'ui-button--text', 'catalogue-hand-off-link')
   })
 })
@@ -769,7 +769,7 @@ describe('RecipeView Catalogue hand-off row layout', () => {
     const cluster = row.querySelector<HTMLElement>('.ui-list-row__trailing > .trailing-cluster')
     expect(cluster).not.toBeNull()
     expect(within(cluster!).getByText('Not in the Catalogue')).toBeInTheDocument()
-    expect(within(cluster!).getByRole('link', { name: 'Add Salt to Catalogue' })).toBeInTheDocument()
+    expect(within(cluster!).getByRole('link', { name: 'Add to Catalogue: Salt, opens the Catalogue app' })).toBeInTheDocument()
   })
 })
 
