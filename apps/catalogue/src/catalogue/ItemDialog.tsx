@@ -246,6 +246,8 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
   const [categoryError, setCategoryError] = useState<{ field: keyof CategoryDraft; message: string } | null>(null)
   /** The Category the Member defined in the prompt, created only when the Item is saved so discarding leaves none behind; it is the Item's Category until another is chosen. */
   const [pendingCategory, setPendingCategory] = useState<ValidCategoryDraft | null>(null)
+  /** A Category this dialog has already created, kept for when the save around it failed and the live list has yet to deliver it. */
+  const [savedCategory, setSavedCategory] = useState<(ValidCategoryDraft & { id: catalogue.CategoryId }) | null>(null)
   /** The "+ New Category" prompt: `null` while it is closed. */
   const [categoryDraft, setCategoryDraft] = useState<CategoryDraft | null>(null)
 
@@ -447,9 +449,14 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
       let createdCategory: Pick<CategoryRecord, 'id' | 'defaultShopId'> | undefined
       if (typeof category === 'string') {
         categoryId = category
+        if (savedCategory?.id === category) createdCategory = { id: category, defaultShopId: savedCategory.shopId }
       } else {
         categoryId = await onCreateCategory(category.name, category.shopId)
         createdCategory = { id: categoryId, defaultShopId: category.shopId }
+        // It exists now, whatever becomes of the Item: choose it by id, so that a retry does not create it again.
+        setSavedCategory({ ...category, id: categoryId })
+        setPendingCategory(null)
+        setValues((current) => ({ ...current, categoryId }))
       }
       const edited = { ...result.input, categoryId, tagIds: savedTagIds, ...(savedAisleId !== (item?.aisleId ?? null) ? { aisleId: savedAisleId } : {}) }
       const input = removedBarcodes.length > 0 ? { ...edited, removedBarcodes } : edited
@@ -509,6 +516,9 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
               {category.name}
             </option>
           ))}
+          {savedCategory !== null && !categories.some((category) => category.id === savedCategory.id) && (
+            <option value={savedCategory.id}>{savedCategory.name}</option>
+          )}
           {pendingCategory !== null && <option value={PENDING_CATEGORY}>{pendingCategory.name}</option>}
           <option value={NEW_CATEGORY}>+ New Category</option>
         </Select>
