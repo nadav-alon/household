@@ -482,6 +482,11 @@ main.screen.sign-in {
   --cook-advance-height: calc(4rem + 2 * var(--md-sys-spacing-2)); /* the button and the bar's padding above and below it */
 }
 
+/* Scrolling to a focused control stops short of the bar, which is opaque. */
+:root:has(.cook-mode) {
+  scroll-padding-bottom: var(--cook-advance-height);
+}
+
 /* The snackbar stands above the bar rather than over its button. */
 body:has(.cook-mode) .ui-snackbar {
   bottom: calc(var(--shell-bottom-clearance) + var(--cook-advance-height) + var(--md-sys-spacing-4));

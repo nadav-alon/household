@@ -57,3 +57,21 @@ test('the snackbar stays clear of Next after Start over', async ({ page }) => {
   const next = await boxOf(page.getByRole('button', { name: 'Next' }))
   expect(snackbar.y + snackbar.height).toBeLessThanOrEqual(next.y)
 })
+
+test('a checkbox reached by keyboard is not left behind the advance bar', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 320 })
+  await openSignedIn(page, '#/recipes/tomato-rice/cook')
+  await page.getByRole('group', { name: 'Stage' }).getByRole('button', { name: 'Cook' }).click()
+  const checkboxes = page.getByRole('checkbox')
+  await expect(checkboxes).toHaveCount(3)
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.getByRole('group', { name: 'Stage' }).getByRole('button', { name: 'Cook' }).focus()
+
+  for (const checkbox of await checkboxes.all()) {
+    await page.keyboard.press('Tab')
+    await expect(checkbox).toBeFocused()
+    const box = await boxOf(checkbox)
+    const bar = await boxOf(page.locator('.cook-advance'))
+    expect(box.y + box.height).toBeLessThanOrEqual(bar.y)
+  }
+})
