@@ -66,13 +66,13 @@ export function parseStep(step: string): StepPart[] {
   const parts: StepPart[] = [];
   let plain = "";
   let last = 0;
-  const flush = (end: number) => {
+  const appendPlain = (end: number) => {
     plain += step.slice(last, end);
   };
   for (const match of step.matchAll(REFERENCE)) {
     const name = match[1]?.trim() ?? "";
     const use = name === "" ? undefined : parseUse(match[2]);
-    flush(match.index);
+    appendPlain(match.index);
     last = match.index + match[0].length;
     if (use === undefined) {
       plain += match[0];
@@ -82,7 +82,7 @@ export function parseStep(step: string): StepPart[] {
     plain = "";
     parts.push({ kind: "reference", reference: { name, use }, source: match[0] });
   }
-  flush(step.length);
+  appendPlain(step.length);
   if (plain !== "") parts.push({ kind: "text", text: plain });
   return parts;
 }
