@@ -72,7 +72,7 @@ describe('colourRolesCss', () => {
 
   it('makes the containers pale: tone 90 in light, tone 30 in dark', () => {
     expect(light).toContain('--md-sys-color-primary-container: #ffdbce;')
-    expect(light).not.toContain('--md-sys-color-secondary-container: #ffdbce;')
+    expect(light).toContain('--md-sys-color-secondary-container: #f3ded7;')
     expect(dark).toContain('--md-sys-color-primary-container: #7f2b00;')
     expect(dark).toContain('--md-sys-color-secondary-container: #773211;')
   })
