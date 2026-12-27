@@ -156,12 +156,10 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
 
   const trimmedName = name.trim()
   const nameError = trimmedName === '' ? NAME_ERROR : undefined
-  const macroErrors: Record<MacroKey, string | undefined> = {
-    kcal: macroError(macroText.kcal, true),
-    proteinG: macroError(macroText.proteinG, false),
-    carbsG: macroError(macroText.carbsG, false),
-    fatG: macroError(macroText.fatG, false),
-  }
+  // Only Calories is required; a blank macro is saved as 0.
+  const macroErrors = Object.fromEntries(
+    MACROS.map(({ key }) => [key, macroError(macroText[key], key === CALORIES.key)]),
+  ) as Record<MacroKey, string | undefined>
   const ml = parseMlPerServing(mlText, mlBadInput)
   const mlError = 'error' in ml ? ml.error : undefined
   const valid = values !== undefined && mlError === undefined && nameError === undefined && MACROS.every(({ key }) => macroErrors[key] === undefined)
