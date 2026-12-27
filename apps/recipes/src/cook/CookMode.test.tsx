@@ -26,6 +26,11 @@ function cook(r = recipe()) {
   return render(<CookMode recipeId={rid} recipe={r} items={items} backHref="#/" onSetWanted={onSetWanted} />)
 }
 
+/** Re-renders Cook mode with the Recipe as it is now. */
+function show(view: ReturnType<typeof cook>, r: recipes.Recipe) {
+  view.rerender(<CookMode recipeId={rid} recipe={r} items={items} backHref="#/" onSetWanted={onSetWanted} />)
+}
+
 beforeEach(() => {
   localStorage.clear()
   resetSnackbar()
@@ -144,7 +149,7 @@ describe('CookMode Start over and Done', () => {
     tickSomething()
     fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
     const edited = recipe({ steps: ['Whisk well', 'Fry'] })
-    view.rerender(<CookMode recipeId={rid} recipe={edited} items={items} backHref="#/" onSetWanted={onSetWanted} />)
+    show(view, edited)
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
     expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull()
     expect(localStorage.length).toBe(0)
@@ -273,7 +278,7 @@ describe('CookMode Start over and Done', () => {
     fireEvent.click(within(stepper()).getByRole('button', { name: 'Cook' }))
     location.hash = '#/cook'
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
-    view.rerender(<CookMode recipeId={rid} recipe={recipe()} items={items} backHref="#/" onSetWanted={onSetWanted} />)
+    show(view, recipe())
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(location.hash).toBe('#/cook')
   })
@@ -411,5 +416,37 @@ describe('CookMode ticks', () => {
     first.unmount()
     cook(recipe({ prepSteps: ['Sift the flour twice'] }))
     expect(screen.getByRole('checkbox', { name: /Flour/ })).not.toBeChecked()
+  })
+
+  it.each([
+    ['Ingredients', { ingredients: [{ name: 'Rye flour', quantity: 200, unit: 'g' as const }, { name: 'Eggs' }] }],
+    ['Prep Steps', { prepSteps: ['Sift the flour twice'] }],
+    ['Steps', { steps: ['Whisk', 'Flip'] }],
+  ])('shows nothing ticked and keeps no stored ticks when the %s are edited while open', (_, edit) => {
+    const view = cook()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Flour/i }))
+    show(view, recipe(edit))
+    for (const box of screen.getAllByRole('checkbox')) expect(box).not.toBeChecked()
+    expect(localStorage.length).toBe(0)
+  })
+
+  it('keeps the ticks when a change while open keeps the words', () => {
+    const view = cook()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Flour/ }))
+    const [, eggs] = recipe().ingredients
+    const linked = recipe({ ingredients: [{ name: 'Flour', quantity: 200, unit: 'g', itemId: 'flour' as core.ItemId }, eggs!], wanted: true })
+    show(view, linked)
+    expect(screen.getByRole('checkbox', { name: /Flour/i })).toBeChecked()
+    expect(localStorage.length).toBe(1)
+  })
+
+  it('moves on to the next stage when an edit removes the one on screen, and stays there', () => {
+    const view = cook()
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    show(view, recipe({ prepSteps: [] }))
+    expect(within(stepper()).getByRole('button', { name: 'Cook', pressed: true })).toBeInTheDocument()
+    expect(screen.getByText('Whisk')).toBeInTheDocument()
+    show(view, recipe())
+    expect(within(stepper()).getByRole('button', { name: 'Cook', pressed: true })).toBeInTheDocument()
   })
 })

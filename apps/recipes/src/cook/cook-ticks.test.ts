@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { recipes } from 'data-platform'
-import { hasTicks, NO_TICKS, readTicks, resumeStage, writeTicks } from './cook-ticks.ts'
+import { fingerprint, fingerprintOf, hasTicks, isFingerprint, NO_TICKS, readTicks, resumeStage, writeTicks } from './cook-ticks.ts'
 
 const id = recipes.recipeId('r1')
 const recipe: recipes.Recipe = { title: 'Pancakes', ingredients: [{ name: 'Flour' }, { name: 'Eggs' }], prepSteps: ['Sift'], steps: ['Whisk', 'Fry'] }
@@ -37,6 +37,12 @@ describe('cook ticks', () => {
     expect(localStorage.length).toBe(0)
     localStorage.setItem(`recipes:cook:${id}`, '{nope')
     expect(readTicks(id, recipe)).toEqual(NO_TICKS)
+  })
+
+  it('accepts as a Fingerprint only what a Recipe can produce', () => {
+    expect(isFingerprint(fingerprintOf(recipe))).toBe(true)
+    for (const value of ['', '{nope', '[]', '[[],[],[1]]']) expect(isFingerprint(value)).toBe(false)
+    expect(() => fingerprint('nope')).toThrow('Not a Fingerprint: "nope"')
   })
 
   it('resumes at the first stage with something unticked', () => {
