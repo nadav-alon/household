@@ -125,6 +125,16 @@ describe('classifyRecipe missingIngredients', () => {
   })
 })
 
+describe('classifyRecipe runningLowIngredients', () => {
+  it('lists the running-low Ingredients in Recipe order', () => {
+    const milk = ingredient({ itemId: id('milk'), name: 'milk' })
+    const have = ingredient({ itemId: id('flour') })
+    const lack = ingredient({ itemId: id('eggs'), name: 'eggs' })
+    const cream = ingredient({ itemId: id('milk'), name: 'cream' })
+    expect(classifyRecipe(recipe(milk, have, lack, cream), items).runningLowIngredients).toEqual([milk, cream])
+  })
+})
+
 describe('isBought', () => {
   it('is true for an Ingredient named in boughtIngredients on a Wanted Recipe', () => {
     expect(isBought({ wanted: true, boughtIngredients: { Salt: true } }, 'Salt')).toBe(true)
