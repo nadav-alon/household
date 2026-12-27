@@ -57,7 +57,7 @@ A Log Entry whose Food or Quick Entry has a volume per Serving. Its ml (volume t
 _Avoid_: beverage
 
 **Add a drink**:
-The choice, on the Quick Entry form and the confirm step of a saved Food, to log one Drink with what is being logged, as its own Log Entry with the same day, time and Meal Type: one Serving of a saved Food that is a Drink, or a Quick Entry typed as a name and ml, with no Nutrition.
+The choice, on the Quick Entry form and the confirm step of a saved Food, to log one Drink with what is being logged, as its own Log Entry with the same day, time and Meal Type: one Serving of a saved Food that is a Drink, or a Quick Entry typed as a name and ml, with zero Calories and macros.
 
 **Hydration Target**:
 The Member's optional daily goal for water, in ml, set with the other Targets. The Day's hydration, Water Entries plus Drinks, is shown against it.
