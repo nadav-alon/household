@@ -108,7 +108,9 @@ const BLOCKERS: Record<recipes.NutritionBlockerReason, { text: string; fix: Bloc
   'item gone': { text: 'is linked to a deleted Catalogue item', fix: 'recipe' },
   'no food': { text: 'has no nutrition details', fix: 'new food' },
   'no quantity': { text: 'has no quantity', fix: 'recipe' },
-  // The Food form has no field for either mass, so the fix on offer is changing the Recipe's unit.
+  // The Food form has no field for either mass, so the fix on offer is changing the Recipe's unit. It does
+  // have ml per serving, which also unblocks ml and l, but that is deliberately not offered: it would
+  // make an oil a Drink.
   'no grams': { text: 'has nutrition details without grams per serving', fix: 'recipe' },
   'no grams per tbsp': { text: 'has nutrition details without grams per tablespoon', fix: 'recipe' },
   'unit does not convert': { text: "has a unit that can't be turned into a serving", fix: 'recipe' },
