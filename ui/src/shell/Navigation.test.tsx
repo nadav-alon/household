@@ -98,8 +98,8 @@ describe('Navigation', () => {
 
   it('colours the bar surface-container and the rail surface', () => {
     const file = 'src/shell/Navigation.css'
-    expect(outsideMediaBlock(file, '(min-width: 600px)')).toContain('background: var(--md-sys-color-surface-container);')
-    expect(mediaBlock(file, '(min-width: 600px)')).toContain('background: var(--md-sys-color-surface);')
+    expect(outsideMediaBlock(file, '(min-width: 600px)')).toMatch(/\.shell-navigation \{[^}]*background: var\(--md-sys-color-surface-container\);/)
+    expect(mediaBlock(file, '(min-width: 600px)')).toMatch(/\.shell-navigation \{[^}]*background: var\(--md-sys-color-surface\);/)
   })
 
   it('folds the safe-area inset into the bar height, which Fab and Snackbar rely on to take the larger of the two rather than their sum (--shell-bottom-clearance)', () => {
