@@ -138,6 +138,34 @@ describe('CookMode Start over and Done', () => {
     expect(localStorage.length).toBe(0)
   })
 
+  it('Undo brings nothing back once the Recipe has been edited', () => {
+    render(<SnackbarHost />)
+    const view = cook()
+    tickSomething()
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
+    const edited = recipe({ steps: ['Whisk well', 'Fry'] })
+    view.rerender(<CookMode recipeId={rid} recipe={edited} items={items} backHref="#/" onSetWanted={onSetWanted} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull()
+    expect(localStorage.length).toBe(0)
+  })
+
+  it('Undo off screen leaves alone ticks made since the Recipe was edited', () => {
+    render(<SnackbarHost />)
+    const first = cook()
+    tickSomething()
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
+    first.unmount()
+    const edited = recipe({ steps: ['Whisk well', 'Fry'] })
+    const second = cook(edited)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Eggs/ }))
+    second.unmount()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    cook(edited)
+    expect(screen.getByRole('checkbox', { name: /Eggs/ })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /Flour/ })).not.toBeChecked()
+  })
+
   it('hides Start over while nothing is ticked', () => {
     cook()
     expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull()

@@ -114,7 +114,7 @@ export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: Coo
   }
   // Registered anew on each render, so that Undo acts on the latest ticks and Recipe.
   useLayoutEffect(() =>
-    showCook(recipeId, (cleared) => {
+    showCook(recipeId, recipe, (cleared) => {
       saveTicks(cleared.ticks)
       setStage(cleared.stage)
     }),

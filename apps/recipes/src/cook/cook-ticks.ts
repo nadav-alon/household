@@ -63,17 +63,18 @@ export interface Cleared {
   stage: Stage
 }
 
-/** The cook mode on screen for each Recipe. */
-const screens = new Map<RecipeId, (cleared: Cleared) => void>()
+/** The cook mode on screen for each Recipe, and the Recipe as it shows it. */
+const screens = new Map<RecipeId, { recipe: recipes.Recipe; restore: (cleared: Cleared) => void }>()
 
 /** What each Recipe's Undo would bring back, while it still may. */
 const undoable = new Map<RecipeId, Cleared>()
 
 /** Has Undo restore through this cook mode, so that it shows what came back; returns what to call when it leaves the screen. */
-export function showCook(id: RecipeId, restore: (cleared: Cleared) => void): () => void {
-  screens.set(id, restore)
+export function showCook(id: RecipeId, recipe: recipes.Recipe, restore: (cleared: Cleared) => void): () => void {
+  const screen = { recipe, restore }
+  screens.set(id, screen)
   return () => {
-    if (screens.get(id) === restore) screens.delete(id)
+    if (screens.get(id) === screen) screens.delete(id)
   }
 }
 
@@ -91,9 +92,21 @@ export function forgetUndo(id: RecipeId): void {
 }
 
 function undoStartOver(id: RecipeId, recipe: recipes.Recipe, cleared: Cleared): void {
-  const restore = screens.get(id)
-  if (restore) restore(cleared)
-  else writeTicks(id, recipe, cleared.ticks)
+  const screen = screens.get(id)
+  // The cleared ticks are positions in the Recipe as it was: an edit since then forgets them.
+  if (screen) {
+    if (fingerprint(screen.recipe) === fingerprint(recipe)) screen.restore(cleared)
+  } else if (!savedForOtherWords(id, recipe)) writeTicks(id, recipe, cleared.ticks)
+}
+
+/** Whether ticks are saved for other words than this Recipe's, which only a cook since an edit can have left. */
+function savedForOtherWords(id: RecipeId, recipe: recipes.Recipe): boolean {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey(id)) ?? 'null') as { fingerprint?: unknown } | null
+    return saved !== null && saved.fingerprint !== fingerprint(recipe)
+  } catch {
+    return false
+  }
 }
 
 /** Where the Recipe's cook mode opens: the first unticked item of the first stage that has one, else the first stage. */
