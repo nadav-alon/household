@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Recipe Nutrition**: computed Nutrition converts tbsp through the Food's `gramsPerTbsp` and then `gramsPerServing`, tsp as a third of a tbsp, and ml and l at 15 ml to a tbsp when the Food has no `mlPerServing`. A Food lacking `gramsPerTbsp` blocks with the new reason `no grams per tbsp`, which replaces `no ml`.
 - **Rules**, **Schema**: a Food takes an optional positive `gramsPerTbsp`, the mass of one level tablespoon (15 ml) in grams; a Log Entry does not copy it. `add_food` and `set_food_nutrition` take it (`set_food_nutrition` keeps it when left out) and `list_foods` returns it. Redeploy `firestore.rules`.
 
 ## v0.33.0

@@ -41,6 +41,55 @@ test("computeNutrition adds g, ml and piece Ingredients and divides by Servings"
   assert.deepEqual(result, { kind: "complete", perServing: { kcal: 180, proteinG: 20, carbsG: 40, fatG: 10 } });
 });
 
+test("computeNutrition converts tbsp through the Food's grams per tablespoon, and tsp as a third of it", () => {
+  const spooned: FoodsByItemId = new Map([[id("flour"), { perServing: per(100), gramsPerServing: positiveGrams(50), gramsPerTbsp: positiveGrams(15) }]]);
+  const result = computeNutrition(
+    recipe({
+      servings: 1,
+      ingredients: [
+        { name: "flour", itemId: id("flour"), quantity: 10, unit: "tbsp" },
+        { name: "flour", itemId: id("flour"), quantity: 30, unit: "tsp" },
+      ],
+    }),
+    items,
+    spooned,
+  );
+  // 150 g + 150 g -> 6 Servings of 100 kcal
+  assert.deepEqual(result, { kind: "complete", perServing: { kcal: 600, proteinG: 60, carbsG: 120, fatG: 30 } });
+});
+
+test("computeNutrition blocks a spoon on the grams per tablespoon, then on the grams per Serving", () => {
+  const reasons = (food: { gramsPerServing?: ReturnType<typeof positiveGrams>; gramsPerTbsp?: ReturnType<typeof positiveGrams> }) => {
+    const result = computeNutrition(
+      recipe({ ingredients: [{ name: "f", itemId: id("flour"), quantity: 1, unit: "tbsp" }, { name: "f", itemId: id("flour"), quantity: 1, unit: "tsp" }] }),
+      items,
+      new Map([[id("flour"), { perServing: per(100), ...food }]]),
+    );
+    return result.kind === "blocked" ? result.blockers.map((b) => b.reason) : [];
+  };
+  assert.deepEqual(reasons({ gramsPerServing: positiveGrams(50) }), ["no grams per tbsp", "no grams per tbsp"]);
+  assert.deepEqual(reasons({ gramsPerTbsp: positiveGrams(15) }), ["no grams", "no grams"]);
+});
+
+test("computeNutrition converts ml and l at 15 ml to a tablespoon when the Food has no ml per Serving", () => {
+  const oil = { perServing: per(100), gramsPerServing: positiveGrams(14), gramsPerTbsp: positiveGrams(14) };
+  const poured = recipe({
+    servings: 1,
+    ingredients: [
+      { name: "oil", itemId: id("flour"), quantity: 30, unit: "ml" },
+      { name: "oil", itemId: id("flour"), quantity: 0.045, unit: "l" },
+    ],
+  });
+  const kcalFrom = (food: Parameters<typeof computeNutrition>[2]) => {
+    const result = computeNutrition(poured, items, food);
+    return result.kind === "complete" ? result.perServing.kcal : result;
+  };
+  // 2 + 3 tablespoons, each one Serving
+  assert.equal(kcalFrom(new Map([[id("flour"), oil]])), 500);
+  // the Food's own volume wins: 75 ml of 25 ml Servings
+  assert.equal(kcalFrom(new Map([[id("flour"), { ...oil, mlPerServing: milliliters(25) }]])), 300);
+});
+
 test("computeNutrition names each blocking Ingredient and why", () => {
   const result = computeNutrition(
     recipe({
@@ -65,7 +114,7 @@ test("computeNutrition names each blocking Ingredient and why", () => {
         ["a", "no item"],
         ["b", "no food"],
         ["c", "no grams"],
-        ["d", "no ml"],
+        ["d", "no grams per tbsp"],
         ["e", "unit does not convert"],
         ["f", "no quantity"],
       ],
