@@ -60,6 +60,18 @@ describe('parseEstimateLink', () => {
     })
   })
 
+  it('reads a blank drink macro as 0, and lists an invalid one as unreadable rather than 0', () => {
+    expect(parseEstimateLink('name=Fries&drink=Coke&drinkMl=330&drinkKcal=140kcal&drinkProtein=&drinkCarbs=-3&drinkFat=139,5')?.drink).toEqual({
+      name: 'Coke',
+      ml: '330',
+      kcal: '',
+      proteinG: '0',
+      carbsG: '',
+      fatG: '',
+      unreadable: ['kcal', 'carbsG', 'fatG'],
+    })
+  })
+
   it('keeps the food when the drink’s volume is missing or invalid, leaving it empty', () => {
     expect(parseEstimateLink('name=Fries&kcal=300&drink=Coke')).toMatchObject({ name: 'Fries', kcal: '300', drink: { name: 'Coke', ml: '' } })
     expect(parseEstimateLink('name=Fries&drink=Coke&drinkMl=0')?.drink?.ml).toBe('')

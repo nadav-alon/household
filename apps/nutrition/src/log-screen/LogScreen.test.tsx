@@ -1134,6 +1134,18 @@ describe('LogScreen opened from an estimate link', () => {
       expect(entriesOn(log, TODAY)).toHaveLength(2)
     })
 
+    it('blocks saving a drink macro the estimate link gave unreadably, until it is typed', async () => {
+      const { log, onDone } = await setupLink(parseEstimateLink('name=Fries&kcal=300&drink=Coke&drinkMl=330&drinkKcal=140kcal')!)
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      expect(screen.getAllByText('Enter a number, zero or more.')).toHaveLength(1)
+      expect(onDone).not.toHaveBeenCalled()
+      expect(entriesOn(log, TODAY)).toEqual([])
+      fireEvent.input(screen.getByLabelText('Drink calories (kcal)'), { target: { value: '140' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(onDone).toHaveBeenCalled())
+      expect(entriesOn(log, TODAY).find((entry) => entry.name === 'Coke')).toMatchObject({ nutrition: { kcal: 140 } })
+    })
+
     it('shows no drink fields for a link without one', async () => {
       await setupLink(full)
       expect(screen.queryByLabelText('Drink name')).not.toBeInTheDocument()

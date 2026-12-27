@@ -9,6 +9,8 @@ export interface EstimateDrink {
   readonly proteinG: string
   readonly carbsG: string
   readonly fatG: string
+  /** The macros the link gave a value for that is not a number of zero or more; absent when there are none. */
+  readonly unreadable?: readonly MacroKey[]
 }
 
 /**
@@ -67,10 +69,12 @@ function positive(value: string | null): string {
 
 /**
  * The estimate link a query string carries (`name`, `place`, `kcal`, `protein`, `carbs`, `fat`,
- * `servings`, `est`, and a drink's `drink`, `drinkMl`, `drinkKcal`, `drinkProtein`, `drinkCarbs`, `drinkFat`), or undefined when it carries none of them. A value that is missing or invalid
- * (non-numeric, negative, a blank name) is left empty, or at 1 for servings, so the form's own
- * validation decides whether the Member can save. A macro that was given but is invalid is also
- * listed in `unreadable`, to tell it apart from a blank one.
+ * `servings`, `est`, and a drink's `drink`, `drinkMl`, `drinkKcal`, `drinkProtein`, `drinkCarbs`,
+ * `drinkFat`), or undefined when it carries none of the food's parameters: the drink's alone do not
+ * make a link. A food value that is missing or invalid (non-numeric, negative, a blank name) is left
+ * empty, or at 1 for servings, so the form's own validation decides whether the Member can save. A
+ * macro that was given but is invalid is also listed in `unreadable`, to tell it apart from a blank
+ * one. The drink's values follow `parseDrink`.
  */
 export function parseEstimateLink(query: string): EstimateLink | undefined {
   const params = new URLSearchParams(query)
@@ -93,10 +97,16 @@ export function parseEstimateLink(query: string): EstimateLink | undefined {
   }
 }
 
-/** The drink `params` carry: there when it has a name or a volume, with a missing or invalid macro left at 0 and a missing or invalid volume left empty. */
+/**
+ * The drink `params` carry, or undefined when they give neither its name nor its volume. A missing or
+ * invalid volume is left empty. A missing or blank macro is 0; an invalid one is left empty and listed
+ * in `unreadable`.
+ */
 function parseDrink(params: URLSearchParams): EstimateDrink | undefined {
   if (!params.has(DRINK_KEYS.name) && !params.has(DRINK_KEYS.ml)) return undefined
-  const macro = (field: 'kcal' | 'proteinG' | 'carbsG' | 'fatG') => nonNegative(params.get(DRINK_KEYS[field])) || '0'
+  const read = (key: MacroKey) => params.get(DRINK_KEYS[key])?.trim() ?? ''
+  const macro = (key: MacroKey) => (read(key) === '' ? '0' : nonNegative(read(key)))
+  const unreadable = MACROS.map(({ key }) => key).filter((key) => macro(key) === '')
   return {
     name: params.get(DRINK_KEYS.name)?.trim() ?? '',
     ml: positive(params.get(DRINK_KEYS.ml)),
@@ -104,5 +114,6 @@ function parseDrink(params: URLSearchParams): EstimateDrink | undefined {
     proteinG: macro('proteinG'),
     carbsG: macro('carbsG'),
     fatG: macro('fatG'),
+    ...(unreadable.length > 0 && { unreadable }),
   }
 }

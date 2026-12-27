@@ -124,6 +124,10 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
   const [mlBadInput, setMlBadInput] = useState(false)
   /** The drink the estimate carried, as the Member has edited it; null once removed or when there was none. */
   const [drink, setDrink] = useState<EstimateDrink | null>(estimate?.drink ?? null)
+  /** The drink's macro fields holding text that could not be read, as `macroBadInput` is for the food's. */
+  const [drinkBadInput, setDrinkBadInput] = useState<Partial<Record<MacroKey, boolean>>>(() =>
+    Object.fromEntries((estimate?.drink?.unreadable ?? []).map((key) => [key, true])),
+  )
   /** The food's entry, once logged by an attempt whose drink then failed, so a retry logs only the drink rather than the food twice. */
   const loggedFood = useRef<nutrition.LogEntryId | null>(null)
   const [estimated, setEstimated] = useState(estimate?.estimated ?? false)
@@ -169,7 +173,7 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
     }
   }, [barcode, lookUpProduct])
 
-  const formSnapshot = JSON.stringify([name, macroText, MACROS.map(({ key }) => macroBadInput[key] === true), saveAsFood, place, servingLabel, mlText, mlBadInput, estimated, drink])
+  const formSnapshot = JSON.stringify([name, macroText, MACROS.map(({ key }) => macroBadInput[key] === true), saveAsFood, place, servingLabel, mlText, mlBadInput, estimated, drink, MACROS.map(({ key }) => drinkBadInput[key] === true)])
   const latestSnapshot = useRef(formSnapshot)
   latestSnapshot.current = formSnapshot
   /** The form as it started, or as an untouched form was left by a late prefill; unsaved input is whatever differs from it. */
@@ -197,10 +201,10 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
       : {
           name: drink.name.trim() === '' ? NAME_ERROR : undefined,
           ml: drinkMlError(drink.ml),
-          kcal: macroError(drink.kcal, true, false),
-          proteinG: macroError(drink.proteinG, true, false),
-          carbsG: macroError(drink.carbsG, true, false),
-          fatG: macroError(drink.fatG, true, false),
+          kcal: macroError(drink.kcal, true, drinkBadInput.kcal === true),
+          proteinG: macroError(drink.proteinG, true, drinkBadInput.proteinG === true),
+          carbsG: macroError(drink.carbsG, true, drinkBadInput.carbsG === true),
+          fatG: macroError(drink.fatG, true, drinkBadInput.fatG === true),
         }
   const drinkValid = drinkErrors === undefined || Object.values(drinkErrors).every((message) => message === undefined)
   const valid = values !== undefined && drinkValid && mlError === undefined && nameError === undefined && MACROS.every(({ key }) => macroErrors[key] === undefined)
@@ -382,7 +386,11 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
                 inputMode="decimal"
                 step="any"
                 value={drink[key]}
-                onInput={(event) => setDrink({ ...drink, [key]: event.currentTarget.value })}
+                onInput={(event) => {
+                  const { value, validity } = event.currentTarget
+                  setDrinkBadInput({ ...drinkBadInput, [key]: value === '' && validity.badInput })
+                  setDrink({ ...drink, [key]: value })
+                }}
                 error={saveTapped ? drinkErrors[key] : undefined}
               />
             ))}
