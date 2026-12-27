@@ -9,11 +9,11 @@ import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { Switch } from 'household-ui/ui/Switch.tsx'
 import { TextField } from 'household-ui/ui/TextField.tsx'
-import { logRecipeHref } from '../nutrition-url.ts'
+import { logRecipeHref, nutritionUrl } from '../nutrition-url.ts'
 import type { ItemsPort } from '../items/items-port.ts'
 import { BackButton } from '../shell/BackButton.tsx'
 import { CatalogueHandOff } from '../shell/CatalogueHandOff.tsx'
-import { HOME_HREF, addToCatalogueHref, navigate } from '../routes.ts'
+import { HOME_HREF, addToCatalogueHref, isPlainClick, navigate } from '../routes.ts'
 import { FlagPill } from './FlagPill.tsx'
 import { flag, ingredientDetail } from './ingredient-text.ts'
 import { hasTicks, readTicks } from '../cook/cook-ticks.ts'
@@ -85,32 +85,97 @@ function undoMarkedOut(itemsPort: ItemsPort, marking: MarkedOut): void {
   if (settled) stop()
 }
 
-const BLOCKER_TEXT = {
-  'no item': 'no Item linked',
-  'item gone': 'its Item is gone',
-  'no food': 'its Item has no Food',
-  'no quantity': 'no quantity',
-  'no grams': 'its Food has no grams per serving',
-  'no ml': 'its Food has no ml per serving',
-  'unit does not convert': 'its unit does not convert',
-} as const
+/** Where a blocking Ingredient's reason is fixed. */
+type BlockerFixPlace = 'link item' | 'new food' | 'foods' | 'recipe'
 
-/** The Recipe's Nutrition per Serving and where it comes from, or the Ingredients that keep it from being computed. */
-function NutritionSection({ shown }: { shown: recipes.ShownNutrition }) {
+/** Each reason's wording, which follows the Ingredient's name, and where it is fixed. */
+const BLOCKERS: Record<recipes.NutritionBlockerReason, { text: string; fix: BlockerFixPlace }> = {
+  'no item': { text: "isn't linked to a Catalogue item", fix: 'link item' },
+  'item gone': { text: 'is linked to a deleted Catalogue item', fix: 'recipe' },
+  'no food': { text: 'has no nutrition details', fix: 'new food' },
+  'no quantity': { text: 'has no quantity', fix: 'recipe' },
+  // The Food form has no grams per serving field, so the fix on offer is changing the Recipe's unit.
+  'no grams': { text: 'has nutrition details without grams per serving', fix: 'recipe' },
+  'no ml': { text: 'has nutrition details without ml per serving', fix: 'foods' },
+  'unit does not convert': { text: "has a unit that can't be turned into a serving", fix: 'recipe' },
+}
+
+/** A link to the Recipe's editor that records the screen left, as the app bar's Edit does, so saving goes back to it. */
+function EditRecipeLink({ href, label }: { href: string; label: string }) {
+  return (
+    <a
+      href={href}
+      class="ui-button ui-button--text"
+      aria-label={label}
+      onClick={(event) => {
+        if (!isPlainClick(event)) return
+        event.preventDefault()
+        navigate(href)
+      }}
+    >
+      Edit Recipe
+    </a>
+  )
+}
+
+/** The link to where a blocking Ingredient's reason can be fixed. */
+function BlockerFix({ blocker, recipeId, recipe, editHref }: { blocker: recipes.NutritionBlocker; recipeId: RecipeId; recipe: recipes.Recipe; editHref: string }) {
+  const name = blocker.ingredient.name.trim()
+  const index = recipe.ingredients.indexOf(blocker.ingredient)
+  const { fix } = BLOCKERS[blocker.reason]
+  if (fix === 'link item' && name !== '' && index >= 0) {
+    return (
+      <CatalogueHandOff href={addToCatalogueHref(recipeId, index, name)} aria-label={`Link ${name} to a Catalogue item`}>
+        Add to Catalogue
+      </CatalogueHandOff>
+    )
+  }
+  if (fix === 'new food') {
+    return (
+      <a href={`${nutritionUrl()}#/foods/new`} class="ui-button ui-button--text" aria-label={`Add nutrition details for ${name}`}>
+        Add in Nutrition
+      </a>
+    )
+  }
+  if (fix === 'foods') {
+    return (
+      <a href={`${nutritionUrl()}#/foods`} class="ui-button ui-button--text" aria-label={`Open Nutrition's Foods for ${name}`}>
+        Open Foods
+      </a>
+    )
+  }
+  return <EditRecipeLink href={editHref} label={`Edit the Recipe for ${name}`} />
+}
+
+/** The Recipe's Nutrition per Serving and where it comes from, or, folded away, the reasons it cannot be worked out. */
+function NutritionSection({ shown, recipeId, recipe, editHref }: { shown: recipes.ShownNutrition; recipeId: RecipeId; recipe: recipes.Recipe; editHref: string }) {
   if (shown.from === 'none') {
     if (shown.blockers.length === 0 && !shown.servingsMissing) return null
+    const count = shown.blockers.length
+    const summary =
+      count === 0
+        ? "Nutrition isn't available yet: the Recipe has no Servings"
+        : `Nutrition isn't available yet for ${count} ${count === 1 ? 'ingredient' : 'ingredients'}`
     return (
       <section class="recipe-nutrition">
         <SectionHeading level={2}>Nutrition</SectionHeading>
-        <p>Not enough to work out the Nutrition per serving:</p>
-        <ul>
-          {shown.servingsMissing && <li>The Recipe has no Servings</li>}
-          {shown.blockers.map((blocker, index) => (
-            <li key={index}>
-              {blocker.ingredient.name}: {BLOCKER_TEXT[blocker.reason]}
-            </li>
-          ))}
-        </ul>
+        <details class="recipe-nutrition__missing">
+          <summary>{summary}</summary>
+          <ul>
+            {shown.servingsMissing && (
+              <li>
+                The Recipe has no Servings{' '}
+                <EditRecipeLink href={editHref} label="Edit the Recipe to add Servings" />
+              </li>
+            )}
+            {shown.blockers.map((blocker, index) => (
+              <li key={index}>
+                {blocker.ingredient.name} {BLOCKERS[blocker.reason].text}{' '}
+                <BlockerFix blocker={blocker} recipeId={recipeId} recipe={recipe} editHref={editHref} />
+              </li>
+            ))}
+          </ul>
+        </details>
       </section>
     )
   }
@@ -410,7 +475,6 @@ export function RecipeView({ recipeId, recipe, items, foods = recipes.NO_FOODS, 
             </a>
           </p>
         )}
-        {shown !== null && <NutritionSection shown={shown} />}
         {shown !== null && shown.from !== 'none' && (
           <LogRecipe recipe={recipe} href={logRecipeHref({ name: recipe.title, perServing: shown.perServing, estimated: shown.from === 'estimate' })} onSetServings={onSetServings} goToNutrition={goToNutrition} />
         )}
@@ -445,6 +509,7 @@ export function RecipeView({ recipeId, recipe, items, foods = recipes.NO_FOODS, 
             <StepList steps={recipe.steps} />
           </section>
         )}
+        {shown !== null && <NutritionSection shown={shown} recipeId={recipeId} recipe={recipe} editHref={editHref} />}
         {recipe.notes !== undefined && (
           <section>
             <SectionHeading level={2}>Notes</SectionHeading>

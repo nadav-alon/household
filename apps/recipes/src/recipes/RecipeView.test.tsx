@@ -871,15 +871,64 @@ describe('RecipeView nutrition', () => {
     expect(screen.getByText(/Per serving \(from its Ingredients\): 100 kcal/)).toBeInTheDocument()
   })
 
-  it('names each blocking Ingredient when none can be computed', () => {
+  it('collapses the reasons to one plain line that expands to each blocking Ingredient, with where to fix it', () => {
     view(recipe({ servings: 2, ingredients: [{ name: 'Flour', itemId: id('flour'), quantity: 1, unit: 'cup' }, { name: 'Salt' }] }))
-    expect(screen.getByText('Flour: its unit does not convert')).toBeInTheDocument()
-    expect(screen.getByText('Salt: no Item linked')).toBeInTheDocument()
+    const summary = screen.getByText("Nutrition isn't available yet for 2 ingredients")
+    expect(summary.closest('details')).not.toHaveAttribute('open')
+    expect(screen.getByText(/Flour has a unit that can't be turned into a serving/)).toBeInTheDocument()
+    expect(screen.getByText(/Salt isn't linked to a Catalogue item/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Edit the Recipe for Flour' })).toHaveAttribute('href', '#/edit')
+    expect(screen.getByRole('link', { name: 'Link Salt to a Catalogue item' })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['item gone', { itemId: id('gone'), quantity: 1, unit: 'g' }, {}, "Thing is linked to a deleted Catalogue item", 'Edit the Recipe for Thing', '#/edit'],
+    ['no food', { itemId: id('milk'), quantity: 1, unit: 'g' }, {}, "Thing has no nutrition details", 'Add nutrition details for Thing', '/household/nutrition/#/foods/new'],
+    ['no quantity', { itemId: id('flour') }, {}, "Thing has no quantity", 'Edit the Recipe for Thing', '#/edit'],
+    ['no grams', { itemId: id('flour'), quantity: 1, unit: 'g' }, { gramsPerServing: undefined }, "Thing has nutrition details without grams per serving", 'Edit the Recipe for Thing', '#/edit'],
+    ['no ml', { itemId: id('flour'), quantity: 1, unit: 'ml' }, {}, "Thing has nutrition details without ml per serving", "Open Nutrition's Foods for Thing", '/household/nutrition/#/foods'],
+    ['unit does not convert', { itemId: id('flour'), quantity: 1, unit: 'cup' }, {}, "Thing has a unit that can't be turned into a serving", 'Edit the Recipe for Thing', '#/edit'],
+  ] as const)('links the "%s" reason to where it can be fixed', (_reason, ingredient, food, line, linkName, href) => {
+    const changed = new Map([[id('flour'), { ...foods.get(id('flour'))!, ...food }]])
+    render(<RecipeView recipeId={rid} recipe={recipe({ servings: 2, ingredients: [{ name: 'Thing', ...ingredient }] })} items={items} foods={changed} itemsPort={fakeItemsPort([])} {...defaults} />)
+    const link = screen.getByRole('link', { name: linkName })
+    expect(link).toHaveAttribute('href', href)
+    expect(link.closest('li')).toHaveTextContent(line)
+  })
+
+  it('links the "no item" reason to the Catalogue\'s add-Item hand-off', () => {
+    view(recipe({ servings: 2, ingredients: [{ name: 'Salt' }] }))
+    expect(screen.getByRole('link', { name: 'Link Salt to a Catalogue item' })).toHaveAttribute('href', addToCatalogueHref(rid, 0, 'Salt'))
+  })
+
+  it.each([
+    ['Edit the Recipe for Flour', { servings: 2, ingredients: [{ name: 'Flour', itemId: id('flour'), quantity: 1, unit: 'cup' }] }],
+    ['Edit the Recipe to add Servings', { ingredients: [{ name: 'Flour', itemId: id('flour'), quantity: 100, unit: 'g' }] }],
+  ] as const)('records the view as the screen left when "%s" is followed, so saving goes back to it', (linkName, fields) => {
+    history.replaceState(null, '', '#/recipes/r1')
+    view(recipe(fields as unknown as Partial<recipes.Recipe>))
+    fireEvent.click(screen.getByRole('link', { name: linkName }))
+    expect(location.hash).toBe('#/edit')
+    expect(history.state).toEqual({ from: '#/recipes/r1' })
+    history.replaceState(null, '', '#/')
+  })
+
+  it('puts the Nutrition below the Ingredients and the Steps', () => {
+    view(recipe({ servings: 2, steps: ['Mix'], ingredients: [{ name: 'Flour', itemId: id('flour'), quantity: 100, unit: 'g' }] }))
+    const heading = (text: string) => screen.getByRole('heading', { name: text })
+    expect(heading('Ingredients').compareDocumentPosition(heading('Nutrition')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(heading('Steps').compareDocumentPosition(heading('Nutrition')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('keeps Log above the Ingredients', () => {
+    view(recipe({ servings: 2, ingredients: [{ name: 'Flour', itemId: id('flour'), quantity: 100, unit: 'g' }] }))
+    expectBefore(screen.getByRole('link', { name: 'Log' }), screen.getByRole('heading', { name: 'Ingredients' }))
   })
 
   it('says why when only the Servings are missing', () => {
     view(recipe({ servings: undefined, ingredients: [{ name: 'Flour', itemId: id('flour'), quantity: 100, unit: 'g' }] }))
-    expect(screen.getByText('The Recipe has no Servings')).toBeInTheDocument()
+    expect(screen.getByText("Nutrition isn't available yet: the Recipe has no Servings")).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Edit the Recipe to add Servings' })).toBeInTheDocument()
   })
 
   it('leaves the Nutrition out while the Foods have not arrived', () => {
