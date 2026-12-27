@@ -430,8 +430,8 @@ describe('RecipeEditor adding to the Catalogue', () => {
     render(<RecipeEditor store={fakeRecipeStore([entry])} itemsPort={itemsPort()} entry={entry} />)
     expandIngredients()
 
-    expect(screen.queryByRole('link', { name: 'Add Ingredient 1 to Catalogue' })).toBeNull()
-    const href = screen.getByRole('link', { name: 'Add Ingredient 2 to Catalogue' }).getAttribute('href') as string
+    expect(screen.queryByRole('link', { name: 'Add to Catalogue: Ingredient 1, opens the Catalogue app' })).toBeNull()
+    const href = screen.getByRole('link', { name: 'Add to Catalogue: Ingredient 2, opens the Catalogue app' }).getAttribute('href') as string
     const handOff = new URL(href, location.origin)
     expect(handOff.pathname).toBe('/household/catalogue/')
     const params = new URLSearchParams(handOff.hash.replace('#/items?', ''))
@@ -444,14 +444,14 @@ describe('RecipeEditor adding to the Catalogue', () => {
     render(<RecipeEditor store={fakeRecipeStore([entry])} itemsPort={itemsPort()} entry={entry} />)
     expandIngredients()
     expect(screen.getAllByText('Not in the Catalogue yet')).toHaveLength(1)
-    expect(screen.getByRole('link', { name: 'Add Ingredient 2 to Catalogue' })).toHaveAccessibleDescription('Not in the Catalogue yet')
+    expect(screen.getByRole('link', { name: 'Add to Catalogue: Ingredient 2, opens the Catalogue app' })).toHaveAccessibleDescription('Not in the Catalogue yet')
   })
 
   it('themes the hand-off as a household-ui text button inside the spaced hand-off wrapper', () => {
     const entry = edited([{ name: 'Sea salt' }])
     render(<RecipeEditor store={fakeRecipeStore([entry])} itemsPort={itemsPort()} entry={entry} />)
     expandIngredients()
-    const link = screen.getByRole('link', { name: 'Add Ingredient 1 to Catalogue' })
+    const link = screen.getByRole('link', { name: 'Add to Catalogue: Ingredient 1, opens the Catalogue app' })
     expect(link).toHaveClass('ui-button', 'ui-button--text', 'catalogue-hand-off-link')
     expect(link.parentElement).toHaveClass('catalogue-hand-off')
   })
@@ -460,17 +460,17 @@ describe('RecipeEditor adding to the Catalogue', () => {
     const entry = edited([{ name: 'Sea salt' }])
     render(<RecipeEditor store={fakeRecipeStore([entry])} itemsPort={itemsPort()} entry={entry} />)
     expandIngredients()
-    expect(screen.getByRole('link', { name: 'Add Ingredient 1 to Catalogue' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Add to Catalogue: Ingredient 1, opens the Catalogue app' })).toBeTruthy()
 
     fireEvent.input(field('Title'), { target: { value: 'Y' } })
-    expect(screen.queryByRole('link', { name: /to Catalogue$/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /^Add to Catalogue: / })).toBeNull()
   })
 
   it('does not offer it for an Assumed Ingredient', () => {
     const entry = edited([{ name: 'Water', assumed: true }])
     render(<RecipeEditor store={fakeRecipeStore([entry])} itemsPort={itemsPort()} entry={entry} />)
     expandIngredients()
-    expect(screen.queryByRole('link', { name: /to Catalogue$/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /^Add to Catalogue: / })).toBeNull()
   })
 })
 
@@ -1175,7 +1175,7 @@ describe('RecipeEditor item picker with no match', () => {
     expect(screen.getByText(/No Items match/)).not.toHaveTextContent(SAVE_FIRST)
     const handOff = screen.getByRole('link', { name: 'Add Sea salt to the Catalogue' })
     expect(handOff).toHaveClass('ui-button', 'ui-button--text')
-    expect(handOff.getAttribute('href')).toBe(screen.getByRole('link', { name: 'Add Ingredient 1 to Catalogue' }).getAttribute('href'))
+    expect(handOff.getAttribute('href')).toBe(screen.getByRole('link', { name: 'Add to Catalogue: Ingredient 1, opens the Catalogue app' }).getAttribute('href'))
   })
 
   it('keeps the full list of Items under the message', () => {
@@ -1238,7 +1238,7 @@ describe('RecipeEditor item picker with no match', () => {
     fireEvent.input(search(), { target: { value: 'zzz' } })
     expect(screen.getByText(/No Items match/)).toBeInTheDocument()
     expect(screen.getByText(/No Items match/)).toHaveTextContent(`No Items match “zzz”. ${SAVE_FIRST}`)
-    expect(screen.queryByRole('link', { name: /Catalogue$/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /^Add to Catalogue: |to the Catalogue$/ })).toBeNull()
   })
 
   it('says to save first in the picker and on the card once an Edit has unsaved edits', () => {
@@ -1247,12 +1247,12 @@ describe('RecipeEditor item picker with no match', () => {
     expect(screen.queryByText(SAVE_FIRST)).toBeNull()
     fireEvent.input(field('Title'), { target: { value: 'Y' } })
     expect(screen.getByText(SAVE_FIRST)).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Add Ingredient 1 to Catalogue' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Add to Catalogue: Ingredient 1, opens the Catalogue app' })).toBeNull()
     openPicker('Ingredient 1')
     fireEvent.input(search(), { target: { value: 'zzz' } })
     expect(screen.getByText(/No Items match/)).toHaveTextContent(`No Items match “zzz”. ${SAVE_FIRST}`)
     expect(screen.getAllByText(SAVE_FIRST)).toHaveLength(1)
-    expect(screen.queryByRole('link', { name: /Catalogue$/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /^Add to Catalogue: |to the Catalogue$/ })).toBeNull()
   })
 
   it('says to save first on the card of a named Unlinked Ingredient in a new Recipe, with no link', () => {
@@ -1261,18 +1261,18 @@ describe('RecipeEditor item picker with no match', () => {
     fireEvent.input(field('Ingredient 1 name'), { target: { value: 'Sea salt' } })
     expect(screen.getByText('Not in the Catalogue yet')).toBeInTheDocument()
     expect(screen.getByText(SAVE_FIRST)).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Add Ingredient 1 to Catalogue' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Add to Catalogue: Ingredient 1, opens the Catalogue app' })).toBeNull()
   })
 
   it('offers neither the hand-off nor the save-first line when the Ingredient has no name', () => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
     expect(screen.queryByText(SAVE_FIRST)).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Add Ingredient 1 to Catalogue' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Add to Catalogue: Ingredient 1, opens the Catalogue app' })).toBeNull()
     openPicker('Ingredient 1')
     fireEvent.input(search(), { target: { value: 'zzz' } })
     expect(screen.queryByText(SAVE_FIRST)).toBeNull()
-    expect(screen.queryByRole('link', { name: /Catalogue$/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /^Add to Catalogue: |to the Catalogue$/ })).toBeNull()
   })
 
   it.each([
@@ -1284,7 +1284,7 @@ describe('RecipeEditor item picker with no match', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
     fireEvent.input(field('Ingredient 2 name'), { target: { value: name } })
     expect(screen.getAllByText(SAVE_FIRST)).toHaveLength(1) // Ingredient 1's card alone
-    expect(screen.queryByRole('link', { name: 'Add Ingredient 2 to Catalogue' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Add to Catalogue: Ingredient 2, opens the Catalogue app' })).toBeNull()
     openPicker('Ingredient 2')
     fireEvent.input(search(), { target: { value: 'zzz' } })
     expect(screen.getByText(/No Items match/)).not.toHaveTextContent(SAVE_FIRST)
