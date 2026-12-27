@@ -41,7 +41,7 @@ const PLURAL_UNIT: Record<recipes.IngredientUnit, string> = {
 }
 
 /** The unit as written after `quantity`: singular for a quantity above 0 up to and including 1, plural otherwise; nothing without a quantity or a unit. */
-function unitText(unit: recipes.IngredientUnit | undefined, quantity: number | undefined): string | undefined {
+export function unitText(unit: recipes.IngredientUnit | undefined, quantity: number | undefined): string | undefined {
   if (unit === undefined || quantity === undefined) return undefined
   return quantity > 0 && quantity <= 1 ? unit : PLURAL_UNIT[unit]
 }
@@ -73,7 +73,7 @@ function quantityText(quantity: number | undefined): string | undefined {
 }
 
 /** The parts that are present, joined for a row's text. */
-function joinParts(parts: ReadonlyArray<string | number | null | undefined>, separator: string): string {
+export function joinParts(parts: ReadonlyArray<string | number | null | undefined>, separator: string): string {
   return parts.filter((part) => part !== undefined && part !== null && part !== '').join(separator)
 }
 

@@ -21,10 +21,12 @@ import { useUniqueId } from 'household-ui/ui/useUniqueId.ts'
 import Add from '~icons/material-symbols/add'
 import ArrowDownward from '~icons/material-symbols/arrow-downward'
 import ArrowUpward from '~icons/material-symbols/arrow-upward'
+import ExpandMore from '~icons/material-symbols/expand-more'
 import Delete from '~icons/material-symbols/delete'
 import { SAVED_OFFLINE_MESSAGE, useOnline } from '../connectivity/connectivity.tsx'
 import type { ItemsPort, WatchedItem } from '../items/items-port.ts'
 import { InvalidRecipeError, validatedRecipe, type Recipe, type RecipeEntry, type RecipeId, type RecipeStore } from '../recipes/recipe-store.ts'
+import { joinParts, unitText } from '../recipes/ingredient-text.ts'
 import { StatePill } from '../recipes/FlagPill.tsx'
 import { BackButton } from '../shell/BackButton.tsx'
 import { CatalogueHandOff } from '../shell/CatalogueHandOff.tsx'
@@ -48,6 +50,7 @@ import {
   recipeOf,
   NUTRITION_PARTS,
   UNITS,
+  parseQuantity,
   updated,
   without,
   type IngredientDraft,
@@ -359,14 +362,20 @@ function IngredientRow({ ingredient, open, onToggle, fieldProps, items, position
   const assumed = ingredient.link.kind === 'assumed'
   const blank = ingredient.name.trim() === ''
   const toggleAssumed = (ticked: boolean) => onChange({ link: ticked ? ASSUMED : UNLINKED })
-  const amount = [ingredient.quantity.trim(), ingredient.unit].filter((part) => part !== '').join(' ')
+  const quantity = ingredient.quantity.trim()
+  // Text that is not a quantity (yet) has no plural to pick, so the unit stays as chosen.
+  const unit = ingredient.unit === '' || quantity === '' ? undefined : (unitText(ingredient.unit, parseQuantity(quantity)) ?? ingredient.unit)
+  const amount = joinParts([quantity, unit], ' ')
   const title = blank ? row : ingredient.name
   const word = LINK_WORDS[link.kind === 'none' ? (assumed ? 'assumed' : 'unlinked') : link.kind]
   return (
     <div class="row-card" role="group" aria-label={row}>
       <RowCardHeader label={row} first={position === 1} last={last} onMove={onMove} onRemove={onRemove}>
         <button type="button" class="row-card-summary" aria-expanded={open} onClick={() => onToggle(!open)}>
-          {open ? title : [title, amount, word].filter((part) => part !== '').join(' · ')}
+          <span class="row-card-summary-text">{open ? title : joinParts([title, amount, ingredient.prepNote.trim(), word], ' · ')}</span>
+          <span class="row-card-chevron">
+            <Icon symbol={ExpandMore} />
+          </span>
         </button>
       </RowCardHeader>
       {open && (
@@ -458,13 +467,13 @@ function IngredientRow({ ingredient, open, onToggle, fieldProps, items, position
   )
 }
 
-/** The word a collapsed Ingredient's summary ends with for its link. */
+/** The words a collapsed Ingredient's summary ends with, saying how it stands with the Catalogue or that it is Assumed. */
 const LINK_WORDS = {
-  live: 'linked',
-  unchecked: 'linked',
+  live: 'In Catalogue',
+  unchecked: 'In Catalogue',
   'soft-deleted': 'link broken',
   assumed: 'assumed',
-  unlinked: 'unlinked',
+  unlinked: 'Not in the Catalogue',
 } as const
 
 const SAVE_FIRST_NOTE = 'Save the Recipe first to add this to the Catalogue.'

@@ -204,6 +204,12 @@ describe('Row card', () => {
   })
 })
 
+describe('Ingredient summary chevron', () => {
+  it('turns over while its summary is expanded', () => {
+    expect(rule("\\.row-card-summary\\[aria-expanded='true'\\] \\.row-card-chevron")).toMatch(/transform:\s*rotate\(180deg\)/)
+  })
+})
+
 describe('Ingredient quantity and unit row', () => {
   it('lays the two fields side by side, each allowed to shrink so the row cannot overflow', () => {
     expect(rule('\\.quantity-unit')).toMatch(/display:\s*flex/)
