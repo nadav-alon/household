@@ -941,8 +941,8 @@ describe('RecipeView nutrition', () => {
     ['no food', { itemId: id('milk'), quantity: 1, unit: 'g' }, {}, "Thing has no nutrition details", 'Add nutrition details for Thing', '/household/nutrition/#/foods/new'],
     ['no quantity', { itemId: id('flour') }, {}, "Thing has no quantity", 'Edit the Recipe for Thing', '#/edit'],
     ['no grams', { itemId: id('flour'), quantity: 1, unit: 'g' }, { gramsPerServing: undefined }, "Thing has nutrition details without grams per serving", 'Edit the Recipe for Thing', '#/edit'],
-    ['no grams per tbsp', { itemId: id('flour'), quantity: 1, unit: 'tsp' }, {}, "Thing has nutrition details without grams per tablespoon", 'Edit the Recipe for Thing', '#/edit'],
-    ['no grams per tbsp', { itemId: id('flour'), quantity: 1, unit: 'ml' }, {}, "Thing has nutrition details without grams per tablespoon", 'Edit the Recipe for Thing', '#/edit'],
+    ['no grams per tbsp (tsp)', { itemId: id('flour'), quantity: 1, unit: 'tsp' }, {}, "Thing has nutrition details without grams per tablespoon", 'Edit the Recipe for Thing', '#/edit'],
+    ['no grams per tbsp (ml)', { itemId: id('flour'), quantity: 1, unit: 'ml' }, {}, "Thing has nutrition details without grams per tablespoon", 'Edit the Recipe for Thing', '#/edit'],
     ['unit does not convert', { itemId: id('flour'), quantity: 1, unit: 'cup' }, {}, "Thing has a unit that can't be turned into a serving", 'Edit the Recipe for Thing', '#/edit'],
   ] as const)('links the "%s" reason to where it can be fixed', (_reason, ingredient, food, line, linkName, href) => {
     const changed = new Map([[id('flour'), { ...foods.get(id('flour'))!, ...food }]])
