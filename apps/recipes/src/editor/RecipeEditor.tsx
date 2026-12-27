@@ -527,11 +527,12 @@ function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerP
   }, [open, searchId])
   const needle = query.trim().toLowerCase()
   const live = items.filter((item) => !item.deleted)
-  const pickable = live.filter((item) => item.id !== linked)
-  const matches = [...live.filter((item) => item.id === linked), ...pickable].filter((item) => item.name.toLowerCase().includes(needle))
+  const others = live.filter((item) => item.id !== linked)
+  const offered = [...live.filter((item) => item.id === linked), ...others]
+  const matches = offered.filter((item) => item.name.toLowerCase().includes(needle))
   const noMatch = needle !== '' && matches.length === 0
   // With nothing matching, the full list stays under the message, captioned as a fallback, so the picker is never a dead end.
-  const listed = matches.length === 0 ? pickable : matches
+  const listed = matches.length === 0 ? others : matches
   const close = () => {
     setOpen(false)
     setQuery('')
