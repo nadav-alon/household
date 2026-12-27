@@ -441,13 +441,13 @@ describe('RecipeView Ran out and Have it', () => {
     expect(port.stateHistory(id('flour'))).toEqual(['enough'])
     expect(noMarkAtHomeButton()).toBeNull()
     expect(markOutButton()).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent(/^flour marked as at home(Undo)?$/)
+    expect(screen.getByRole('status')).toHaveTextContent(/^flour marked as at homeUndo$/)
   })
 
   it('names the Item, not the Ingredient, in the "marked as at home" message', async () => {
     renderWith(fakeItemsPort([watched('out', 'pasta')]), { name: 'Spaghetti', itemId: id('pasta') })
     await click(screen.getByRole('button', { name: 'Have it: Spaghetti' }))
-    expect(screen.getByRole('status')).toHaveTextContent(/^pasta marked as at home(Undo)?$/)
+    expect(screen.getByRole('status')).toHaveTextContent(/^pasta marked as at homeUndo$/)
   })
 
   it('restores Running low when "Have it" follows "Ran out" on a Running low Item', async () => {
@@ -562,7 +562,7 @@ describe('RecipeView Ran out and Have it', () => {
     await click(screen.getByRole('button', { name: 'Ran out: Spaghetti' }))
     expect(screen.getByRole('status')).toHaveTextContent(/^pasta marked as out(Undo)?$/)
     await click(screen.getByRole('button', { name: 'Have it: Spaghetti' }))
-    expect(screen.getByRole('status')).toHaveTextContent(/^pasta marked as at home(Undo)?$/)
+    expect(screen.getByRole('status')).toHaveTextContent(/^pasta marked as at homeUndo$/)
   })
 
   it('undoes "Have it" back to out, and back to running low', async () => {
