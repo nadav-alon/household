@@ -11,6 +11,7 @@ import {
   increment,
   setDoc,
   writeBatch,
+  type Firestore,
 } from "firebase/firestore";
 import { ZodError } from "zod";
 import { barcode } from "../../src/core/barcode.ts";
@@ -18,6 +19,16 @@ import { categoryId } from "../../src/catalogue/category.ts";
 import { shopId } from "../../src/catalogue/shop.ts";
 import { addCatalogueItem, ItemNameTakenError } from "../../src/client/index.ts";
 import { seedLocalHousehold, signedInClient } from "./mcp-client.ts";
+
+/** What a refused add to `pantry` must leave as it was. */
+async function pantryAddState(db: Firestore) {
+  const countDocs = async (name: string) => (await getDocs(collection(db, name))).size;
+  return {
+    referenceCount: (await getDoc(doc(db, "categories", "pantry"))).data()?.referenceCount,
+    items: await countDocs("items"),
+    catalogueItems: await countDocs("catalogueItems"),
+  };
+}
 
 test("addCatalogueItem writes the Item and its CatalogueItem and counts the Category", async () => {
   await seedLocalHousehold("owner-with-recipes");
@@ -44,12 +55,7 @@ test("addCatalogueItem refuses what the schema refuses, before sending anything"
   await seedLocalHousehold("owner-with-recipes");
   const { db, close } = await signedInClient("owner@example.com");
   try {
-    const countDocs = async (name: string) => (await getDocs(collection(db, name))).size;
-    const before = {
-      referenceCount: (await getDoc(doc(db, "categories", "pantry"))).data()?.referenceCount,
-      items: await countDocs("items"),
-      catalogueItems: await countDocs("catalogueItems"),
-    };
+    const before = await pantryAddState(db);
 
     await assert.rejects(
       addCatalogueItem(db, {
@@ -64,9 +70,7 @@ test("addCatalogueItem refuses what the schema refuses, before sending anything"
       ZodError,
     );
 
-    assert.equal((await getDoc(doc(db, "categories", "pantry"))).data()?.referenceCount, before.referenceCount);
-    assert.equal(await countDocs("items"), before.items);
-    assert.equal(await countDocs("catalogueItems"), before.catalogueItems);
+    assert.deepEqual(await pantryAddState(db), before);
   } finally {
     await close();
   }
@@ -79,16 +83,10 @@ test("addCatalogueItem refuses a name an Item in the same Category has, writing 
     const add = (name: string, category: string) =>
       addCatalogueItem(db, { name, categoryId: categoryId(category), necessity: "important" });
     await add("Basmati Rice", "pantry");
-    const countDocs = async (name: string) => (await getDocs(collection(db, name))).size;
-    const state = async () => ({
-      referenceCount: (await getDoc(doc(db, "categories", "pantry"))).data()?.referenceCount,
-      items: await countDocs("items"),
-      catalogueItems: await countDocs("catalogueItems"),
-    });
-    const before = await state();
+    const before = await pantryAddState(db);
 
     await assert.rejects(add("  basmati RICE ", "pantry"), ItemNameTakenError);
-    assert.deepEqual(await state(), before);
+    assert.deepEqual(await pantryAddState(db), before);
 
     const batch = writeBatch(db);
     batch.set(doc(db, "categories", "spices"), {

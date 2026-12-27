@@ -59,10 +59,10 @@ async function isNameTaken(db: Firestore, categoryId: CategoryId, name: string) 
     ),
     getDocs(collection(db, ITEMS_COLLECTION)),
   ]);
-  const ids = new Set(inCategory.docs.filter((d) => isLive(d.data())).map((d) => d.id));
+  const liveIdsInCategory = new Set(inCategory.docs.filter((d) => isLive(d.data())).map((d) => d.id));
   return items.docs.some((d) => {
     const { name: held } = d.data();
-    return ids.has(d.id) && isLive(d.data()) && typeof held === "string" && sameName(held, name);
+    return liveIdsInCategory.has(d.id) && isLive(d.data()) && typeof held === "string" && sameName(held, name);
   });
 }
 
