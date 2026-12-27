@@ -6,7 +6,7 @@ import type { Ingredient, Recipe } from "./recipe.ts";
 /** The Items of the Catalogue by id; a soft-deleted one carries `deletedAt`. */
 export type ItemsById = ReadonlyMap<ItemId, { readonly deletedAt?: unknown }>;
 
-/** What of a Food adds up into a Recipe's Nutrition: one Serving's Nutrition and how much a Serving weighs or holds. */
+/** What of a Food adds up into a Recipe's Nutrition: one Serving's Nutrition, how much a Serving weighs or holds, and how much a tablespoon of it weighs. */
 export type FoodAmounts = Pick<Food, "perServing" | "gramsPerServing" | "gramsPerTbsp" | "mlPerServing">;
 
 /** The live Foods by the Item each is made from. */
