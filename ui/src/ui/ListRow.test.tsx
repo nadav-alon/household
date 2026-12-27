@@ -332,9 +332,10 @@ describe('ListRow leading', () => {
     expect(declaration(stylesheet, '.ui-list-row__leading', 'flex')).toBe('none')
   })
 
-  it('moves a link row\'s start inset from the link onto the row when leading content sits outside the link', () => {
+  it('moves a link or control row\'s start inset onto the row when leading content sits outside the link or label', () => {
     expect(declaration(stylesheet, '.ui-list-row--bleed.ui-list-row--leading:not(.ui-list-row--activatable)', 'padding-inline-start')).toBe('var(--ui-list-row-inset)')
     expect(declaration(stylesheet, '.ui-list-row--leading .ui-list-row__link', 'padding-inline-start')).toBe('0')
+    expect(declaration(stylesheet, '.ui-list-row--leading .ui-list-row__label', 'padding-inline-start')).toBe('0')
   })
 
   it('does not activate or follow the row when the leading control is operated', () => {
