@@ -1838,6 +1838,59 @@ describe('adding a Category from the Item dialog', () => {
     expect(dialogField('Category')).toHaveDisplayValue('First aid')
   })
 
+  describe('when the Item save fails after the Category was created', () => {
+    const created: CategoryRecord = { ...cleaning, id: catalogue.categoryId('first-aid'), name: 'First aid', defaultShopId: pharmacy.id }
+
+    async function failSave() {
+      const rendered = renderWith([], [medicine], [pharmacy])
+      createCategory.mockResolvedValue(created.id)
+      createItem.mockRejectedValueOnce(new Error('Offline'))
+      openDialog()
+      fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Plasters' } })
+      choose(screen.getByLabelText('Necessity'), 'essential')
+      chooseNewCategory()
+      fireEvent.input(screen.getByLabelText('New Category name'), { target: { value: 'First aid' } })
+      choose(screen.getByLabelText('Default Shop'), pharmacy.id)
+      fireEvent.click(screen.getByRole('button', { name: 'Create Category' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+      await screen.findByRole('alert')
+      return rendered
+    }
+
+    it('lists the created Category once, selected, when the catalogue delivers it', async () => {
+      const { publishCategories } = await failSave()
+
+      await act(() => publishCategories([medicine, created]))
+
+      expect(within(dialogField('Category')).getAllByRole('option', { name: 'First aid' })).toHaveLength(1)
+      expect(dialogField('Category')).toHaveValue(created.id)
+    })
+
+    it('keeps the created Category selected before the catalogue delivers it, and saves into it without creating it again', async () => {
+      await failSave()
+      expect(dialogField('Category')).toHaveDisplayValue('First aid')
+
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+      await waitFor(() => expect(createItem).toHaveBeenCalledTimes(2))
+      expect(createItem).toHaveBeenLastCalledWith(fakeDb, expect.objectContaining({ categoryId: created.id }))
+      expect(createCategory).toHaveBeenCalledTimes(1)
+    })
+
+    it('drops the created Category once it has been delivered and then deleted, and asks for a Category on retry', async () => {
+      const { publishCategories } = await failSave()
+      await act(() => publishCategories([medicine, created]))
+
+      await act(() => publishCategories([medicine]))
+
+      expect(within(dialogField('Category')).queryByRole('option', { name: 'First aid' })).not.toBeInTheDocument()
+      expect(dialogField('Category')).toHaveValue('')
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+      expect(dialogField('Category')).toHaveAccessibleDescription('Choose a Category.')
+      expect(createItem).toHaveBeenCalledTimes(1)
+    })
+  })
+
   it('says a Shop is needed first when there are no Shops', () => {
     renderWith([], [medicine], [])
     openDialog()
