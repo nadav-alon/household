@@ -175,7 +175,7 @@
   background-image: none;
 }
 
-/* A link row's leading content sits outside the link, so the row's inset moves from the link onto the `<li>` at the start, keeping the leading content where the link's text would have started. */
+/* A link or control row's leading content sits outside the link or label, so the row's inset moves from the link or label onto the `<li>` at the start, keeping the leading content where the text would have started. */
 .ui-list-row--bleed.ui-list-row--leading:not(.ui-list-row--activatable) {
   padding-inline-start: var(--ui-list-row-inset);
 }
