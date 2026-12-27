@@ -7,6 +7,11 @@ const themeCss = readFileSync('src/theme.css', 'utf8')
 const rulesStarting = (selector: string) => [...css.matchAll(new RegExp(`${selector}[^{,]*\\{[^}]*\\}`, 'g'))].map((m) => m[0]).join('\n')
 const rule = (selector: string) => new RegExp(`${selector}\\s*\\{[^}]*\\}`).exec(css)?.[0] ?? ''
 
+// The .tsx files under src that are not tests, as paths relative to src.
+const componentFiles = () =>
+  readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((file) => /\.tsx$/.test(file) && !/\.test\.tsx$/.test(file))
+const source = (file: string) => readFileSync(join('src', file), 'utf8')
+
 describe('screen layout', () => {
   it("pads the column inline with the kit's --shell-column-padding", () => {
     expect(rule('\\.screen')).toMatch(/padding-inline:\s*var\(--shell-column-padding\)/)
@@ -345,9 +350,7 @@ describe('Recipe view app bar title', () => {
 
   it('is scoped to the Recipe view, the one screen that carries the recipe-view class', () => {
     expect(css).toMatch(/\.shell-top-bar:has\(\+ \.recipe-view\)\s*\{/)
-    const carriers = readdirSync('src', { recursive: true, encoding: 'utf8' })
-      .filter((file) => /\.tsx$/.test(file) && !/\.test\.tsx$/.test(file))
-      .filter((file) => readFileSync(`src/${file}`, 'utf8').includes('recipe-view'))
+    const carriers = componentFiles().filter((file) => source(file).includes('recipe-view'))
     expect(carriers).toEqual([join('recipes', 'RecipeView.tsx')])
   })
 })
@@ -404,9 +407,7 @@ describe('an Ingredient state action in the trailing cluster', () => {
 
 describe('top app bar on desktop', () => {
   it('holds every screen bar\'s content to the centred column, so the actions sit over the content they act on', () => {
-    const bars = readdirSync('src', { recursive: true, encoding: 'utf8' })
-      .filter((file) => /\.tsx$/.test(file) && !/\.test\.tsx$/.test(file))
-      .flatMap((file) => [...readFileSync(join('src', file), 'utf8').matchAll(/<TopAppBar\b[^>]*>/g)].map((match) => `${file}: ${match[0]}`))
+    const bars = componentFiles().flatMap((file) => [...source(file).matchAll(/<TopAppBar\b[^>]*>/g)].map((match) => `${file}: ${match[0]}`))
     expect(bars.length).toBeGreaterThan(0)
     expect(bars.filter((bar) => !/\bcontentWidth\b/.test(bar))).toEqual([])
   })
