@@ -241,15 +241,16 @@ function IngredientLine({
       {text}
     </Button>
   )
+  const marking: ItemMarking | undefined = itemId !== undefined && item !== undefined ? { itemName: item.name, itemId, previous: item.state } : undefined
   const offersHandOff = itemId === undefined && status.kind !== 'assumed' && catalogueHref !== undefined
   const action =
-    status.kind === 'at home' && itemId !== undefined && item !== undefined ? (
+    status.kind === 'at home' && marking !== undefined ? (
       <>
-        {itemAction('Ran out', () => onMarkOut({ itemName: item.name, itemId, previous: item.state }))}
-        {item.state === 'running low' && itemAction('Have it', () => onMarkAtHome({ itemName: item.name, itemId, previous: item.state }))}
+        {itemAction('Ran out', () => onMarkOut(marking))}
+        {marking.previous === 'running low' && itemAction('Have it', () => onMarkAtHome(marking))}
       </>
-    ) : status.kind === 'missing' && status.reason === 'item out' && itemId !== undefined && item !== undefined ? (
-      itemAction('Have it', () => onMarkAtHome({ itemName: item.name, itemId, previous: item.state }))
+    ) : status.kind === 'missing' && status.reason === 'item out' && marking !== undefined ? (
+      itemAction('Have it', () => onMarkAtHome(marking))
     ) : offersHandOff && catalogueHref !== undefined ? (
       <CatalogueHandOff href={catalogueHref} aria-label={`Add to Catalogue: ${name}, opens the Catalogue app`}>
         Add to Catalogue <span aria-hidden="true">↗</span>
