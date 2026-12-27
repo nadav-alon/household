@@ -25,7 +25,16 @@ export interface LinkedDrink {
 }
 
 /** The drink being added: typed as a name and ml, carried by an estimate link, which also has macros to edit, or a saved Food. */
-type Draft = { kind: 'typed'; fields: DrinkFields } | { kind: 'link'; fields: DrinkFields; estimated: boolean } | { kind: 'food'; food: DrinkFood }
+type Draft =
+  | { kind: 'typed'; fields: DrinkFields }
+  | {
+      kind: 'link'
+      fields: DrinkFields
+      estimated: boolean
+      /** The macro fields holding text that could not be read, which the number input reports as empty, or that the estimate link gave unreadably. */
+      badInput: Partial<Record<MacroKey, boolean>>
+    }
+  | { kind: 'food'; food: DrinkFood }
 
 /** A saved Food that is a Drink. */
 type DrinkFood = SavedFood & { mlPerServing: nutrition.Milliliters }
@@ -52,17 +61,15 @@ export interface DrinkState {
  * link carried one. The Drinks among `foods` are offered in place of typing one. Its messages show only once `showErrors` is set.
  */
 export function useDrink(foods: readonly SavedFood[], showErrors: boolean, linked?: LinkedDrink): DrinkState {
-  const [draft, setDraft] = useState<Draft | null>(linked === undefined ? null : { kind: 'link', ...linked })
-  /** The drink's macro fields holding text that could not be read, which the number input reports as empty, or that the estimate link gave unreadably. */
-  const [badInput, setBadInput] = useState<Partial<Record<MacroKey, boolean>>>(() =>
-    Object.fromEntries((linked?.fields.unreadable ?? []).map((key) => [key, true])),
+  const [draft, setDraft] = useState<Draft | null>(() =>
+    linked === undefined ? null : { kind: 'link', ...linked, badInput: Object.fromEntries((linked.fields.unreadable ?? []).map((key) => [key, true])) },
   )
   const headingId = useId()
-  const snapshot = JSON.stringify([draft, MACROS.map(({ key }) => badInput[key] === true)])
-  const add = () => {
-    setBadInput({})
-    setDraft({ kind: 'typed', fields: EMPTY_DRINK })
-  }
+  // A flag cleared back to false must read the same as one never set, or the form would look changed.
+  const snapshot = JSON.stringify(
+    draft?.kind === 'link' ? { ...draft, badInput: MACROS.map(({ key }) => draft.badInput[key] === true) } : draft,
+  )
+  const add = () => setDraft({ kind: 'typed', fields: EMPTY_DRINK })
 
   if (draft === null) {
     return {
@@ -112,13 +119,14 @@ export function useDrink(foods: readonly SavedFood[], showErrors: boolean, linke
   const edit = (changes: Partial<DrinkFields>) => setDraft({ ...draft, fields: { ...fields, ...changes } })
   const ml = parseMlPerServing(fields.ml)
   const drinkMl = 'error' in ml ? undefined : ml.ml
+  const unreadable = (key: MacroKey) => draft.kind === 'link' && draft.badInput[key] === true
   const errors = {
     name: fields.name.trim() === '' ? NAME_ERROR : undefined,
     ml: drinkMl === undefined ? DRINK_ML_ERROR : undefined,
-    kcal: macroError(fields.kcal, true, badInput.kcal === true),
-    proteinG: macroError(fields.proteinG, true, badInput.proteinG === true),
-    carbsG: macroError(fields.carbsG, true, badInput.carbsG === true),
-    fatG: macroError(fields.fatG, true, badInput.fatG === true),
+    kcal: macroError(fields.kcal, true, unreadable('kcal')),
+    proteinG: macroError(fields.proteinG, true, unreadable('proteinG')),
+    carbsG: macroError(fields.carbsG, true, unreadable('carbsG')),
+    fatG: macroError(fields.fatG, true, unreadable('fatG')),
   }
   const valid = Object.values(errors).every((message) => message === undefined)
   const picked: Picked | undefined =
@@ -146,10 +154,9 @@ export function useDrink(foods: readonly SavedFood[], showErrors: boolean, linke
         {numberField('ml', 'Drink ml', fields.ml, showErrors ? errors.ml : undefined, (value) => edit({ ml: value }))}
         {draft.kind === 'link' &&
           MACROS.map(({ key, label, unit }) =>
-            numberField(key, `Drink ${label.toLowerCase()} (${unit})`, fields[key], showErrors ? errors[key] : undefined, (value, unparsed) => {
-              setBadInput({ ...badInput, [key]: unparsed })
-              edit({ [key]: value })
-            }),
+            numberField(key, `Drink ${label.toLowerCase()} (${unit})`, fields[key], showErrors ? errors[key] : undefined, (value, unparsed) =>
+              setDraft({ ...draft, fields: { ...fields, [key]: value }, badInput: { ...draft.badInput, [key]: unparsed } }),
+            ),
           )}
       </>,
     ),
