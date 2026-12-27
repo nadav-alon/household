@@ -17,6 +17,7 @@ import { HOME_HREF, addToCatalogueHref, isPlainClick, navigate } from '../routes
 import { FlagPill } from './FlagPill.tsx'
 import { flag, ingredientDetail } from './ingredient-text.ts'
 import { hasTicks, readTicks } from '../cook/cook-ticks.ts'
+import { hasNothingToCook } from '../cook/CookMode.tsx'
 import type { RecipeId } from './recipe-store.ts'
 import { classifyIngredient, ingredientLabel, isBought, isWanted, type ItemsById } from './makeability.ts'
 
@@ -369,11 +370,6 @@ function useBarTitleClamped(articleRef: RefObject<HTMLElement>, title: string): 
     }
   }, [articleRef, title])
   return clamped
-}
-
-/** Whether a Recipe has no Ingredients, Prep Steps or Steps, so there is no cook mode to open for it. */
-export function hasNothingToCook(recipe: recipes.Recipe): boolean {
-  return recipe.ingredients.length === 0 && recipe.prepSteps.length === 0 && recipe.steps.length === 0
 }
 
 export function RecipeView({ recipeId, recipe, items, foods = recipes.NO_FOODS, itemsPort, editHref, cookHref, onSetWanted, onSetServings, goToNutrition = (href) => location.assign(href) }: RecipeViewProps) {
