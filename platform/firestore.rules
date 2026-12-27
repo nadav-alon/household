@@ -659,6 +659,11 @@ service cloud.firestore {
       return !('gramsPerServing' in data) || isFinitePositive(data.gramsPerServing);
     }
 
+    /** An optional `gramsPerTbsp`: absent, or a finite number above zero. */
+    function isValidGramsPerTbsp(data) {
+      return !('gramsPerTbsp' in data) || isFinitePositive(data.gramsPerTbsp);
+    }
+
     /** Matches `foodSchema`: extra fields tolerate additive evolution. */
     function isValidFood(data) {
       return isNonEmptyString(data.name)
@@ -668,6 +673,7 @@ service cloud.firestore {
         && (!('servingLabel' in data) || data.servingLabel is string)
         && isValidMlPerServing(data)
         && isValidGramsPerServing(data)
+        && isValidGramsPerTbsp(data)
         && isValidEstimated(data)
         && (!('itemId' in data) || isNonEmptyString(data.itemId))
         && isValidDeletedAt(data);

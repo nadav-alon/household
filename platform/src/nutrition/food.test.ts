@@ -93,3 +93,11 @@ test("gramsPerServing is optional and, when present, a positive finite number", 
     assert.ok(!foodSchema.safeParse({ ...valid, gramsPerServing: value }).success, String(value));
   }
 });
+
+test("gramsPerTbsp is optional and, when present, a positive finite number", () => {
+  assert.ok(foodSchema.safeParse(valid).success);
+  assert.ok(foodSchema.safeParse({ ...valid, gramsPerTbsp: 15 }).success);
+  for (const value of [0, -1, Infinity, "15", null]) {
+    assert.ok(!foodSchema.safeParse({ ...valid, gramsPerTbsp: value }).success, String(value));
+  }
+});

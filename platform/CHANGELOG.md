@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Rules**, **Schema**: a Food takes an optional positive `gramsPerTbsp`, the mass of one level tablespoon (15 ml) in grams; a Log Entry does not copy it. `add_food` and `set_food_nutrition` take it (`set_food_nutrition` keeps it when left out) and `list_foods` returns it. Redeploy `firestore.rules`.
+
 ## v0.33.0
 
 - **Rules**, **Schema**: a Food and a Log Entry take an optional positive `gramsPerServing`, the mass of one serving in grams; a Log Entry's is fixed after logging, as `mlPerServing` is. `add_food` and `set_food_nutrition` take it (`set_food_nutrition` keeps it when left out), `list_foods` returns it, and `log_food` from a Food copies it. Redeploy `firestore.rules`.

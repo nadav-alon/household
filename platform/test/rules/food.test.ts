@@ -273,6 +273,13 @@ test("collection validation: gramsPerServing, where present, must be a positive 
   }
 });
 
+test("collection validation: gramsPerTbsp, where present, must be a positive number", async () => {
+  await assertMemberWrite("Food with grams per tablespoon", { ...validFood, gramsPerTbsp: 15 }, "accept");
+  for (const [name, value] of [["zero", 0], ["negative", -1], ["string", "15"], ["infinity", Infinity]] as const) {
+    await assertMemberWrite(`gramsPerTbsp ${name}`, { ...validFood, gramsPerTbsp: value }, "reject");
+  }
+});
+
 test("itemFoods: an unclaimed linked Food can still be soft-deleted, and relinking needs the new Item's claim", async () => {
   await seedHousehold(rulesTestEnv.env, alice);
   await seedFood(rulesTestEnv.env, foodId("schnitzel"));
