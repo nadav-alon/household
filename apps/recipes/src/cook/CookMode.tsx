@@ -15,7 +15,7 @@ import type { RecipeId } from '../recipes/recipe-store.ts'
 import { flag, ingredientDetail } from '../recipes/ingredient-text.ts'
 import { useOnline } from '../connectivity/connectivity.tsx'
 import { useWakeLock } from './use-wake-lock.ts'
-import { NO_TICKS, readTicks, resumeStage, writeTicks, type Stage, type Ticks } from './cook-ticks.ts'
+import { hasTicks, NO_TICKS, readTicks, resumeStage, writeTicks, type Stage, type Ticks } from './cook-ticks.ts'
 
 const STAGE_LABEL: Record<Stage, string> = { gather: 'Gather', prep: 'Prep', cook: 'Cook' }
 
@@ -118,7 +118,7 @@ export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: Coo
     setTicks(NO_TICKS)
     writeTicks(recipeId, recipe, NO_TICKS)
   }
-  const anyTicked = ticks.gather.length + ticks.prep.length + ticks.cook.length > 0
+  const anyTicked = hasTicks(ticks)
   const startOver = () => {
     const before = { ticks, stage }
     clear()
