@@ -108,19 +108,6 @@ function contrastRatio(a: number, b: number): number {
   return (hi + 0.05) / (lo + 0.05)
 }
 
-/** The contrast generated on-container text reaches on its container (WCAG AAA). */
-const onContainerContrast = 7
-
-/** The tone of `palette` nearest `container` that reaches `onContainerContrast` on it: darker in light, lighter in dark. */
-function onContainerArgb(palette: TonalPalette, container: number, mode: ColourMode): number {
-  const step = mode === 'light' ? -1 : 1
-  for (let tone = Math.round(Hct.fromInt(container).tone); tone >= 0 && tone <= 100; tone += step) {
-    const argb = palette.tone(tone)
-    if (contrastRatio(argb, container) >= onContainerContrast) return argb
-  }
-  return palette.tone(mode === 'light' ? 0 : 100)
-}
-
 /** The tone every primary, secondary and tertiary container takes: pale in light, deep in dark, so containers sit quietly beside the saturated `primary`. */
 const containerTones = { light: 90, dark: 30 } as const
 
@@ -189,6 +176,21 @@ function containerArgb(derived: SchemeFidelity, role: keyof typeof containerPale
   return containerPalette(derived, role, mode).tone(containerTones[mode])
 }
 
+/** The contrast generated on-container text reaches on its container (WCAG AAA). */
+const onContainerContrast = 7
+
+/** The tone of `palette` nearest `container` that reaches `onContainerContrast` on it: darker in light, lighter in dark. */
+function onContainerArgb(derived: SchemeFidelity, role: keyof typeof containerPalettes, mode: ColourMode): number {
+  const palette = containerPalette(derived, role, mode)
+  const container = palette.tone(containerTones[mode])
+  const step = mode === 'light' ? -1 : 1
+  for (let tone = Math.round(Hct.fromInt(container).tone); tone >= 0 && tone <= 100; tone += step) {
+    const argb = palette.tone(tone)
+    if (contrastRatio(argb, container) >= onContainerContrast) return argb
+  }
+  return palette.tone(mode === 'light' ? 0 : 100)
+}
+
 /** M3's fixed hue for error. */
 const errorHue = 25
 /** How far, in HCT hue, error keeps from primary so destructive text does not read as primary text. */
@@ -232,10 +234,7 @@ function roleHex(derived: SchemeFidelity, role: ColourRoleName, mode: ColourMode
     return hexColour(hexFromArgb(argb))
   }
   if (isContainerRole(role)) return hexColour(hexFromArgb(containerArgb(derived, role, mode)))
-  if (isOnContainerRole(role)) {
-    const container = containerOf[role]
-    return hexColour(hexFromArgb(onContainerArgb(containerPalette(derived, container, mode), containerArgb(derived, container, mode), mode)))
-  }
+  if (isOnContainerRole(role)) return hexColour(hexFromArgb(onContainerArgb(derived, containerOf[role], mode)))
   if (isWarningRole(role)) {
     return hexColour(hexFromArgb(warningPalette.tone(warningTones[role][mode])))
   }
