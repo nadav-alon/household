@@ -920,6 +920,11 @@ describe('RecipeView nutrition', () => {
     expect(order('Steps').compareDocumentPosition(order('Nutrition')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('keeps Log above the Ingredients', () => {
+    view(recipe({ servings: 2, ingredients: [{ name: 'Flour', itemId: id('flour'), quantity: 100, unit: 'g' }] }))
+    expectBefore(screen.getByRole('link', { name: 'Log' }), screen.getByRole('heading', { name: 'Ingredients' }))
+  })
+
   it('says why when only the Servings are missing', () => {
     view(recipe({ servings: undefined, ingredients: [{ name: 'Flour', itemId: id('flour'), quantity: 100, unit: 'g' }] }))
     expect(screen.getByText("Nutrition isn't available yet: the Recipe has no Servings")).toBeInTheDocument()

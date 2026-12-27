@@ -475,6 +475,9 @@ export function RecipeView({ recipeId, recipe, items, foods = recipes.NO_FOODS, 
             </a>
           </p>
         )}
+        {shown !== null && shown.from !== 'none' && (
+          <LogRecipe recipe={recipe} href={logRecipeHref({ name: recipe.title, perServing: shown.perServing, estimated: shown.from === 'estimate' })} onSetServings={onSetServings} goToNutrition={goToNutrition} />
+        )}
         {recipe.ingredients.length > 0 && (
           <section>
             <SectionHeading level={2}>Ingredients</SectionHeading>
@@ -507,9 +510,6 @@ export function RecipeView({ recipeId, recipe, items, foods = recipes.NO_FOODS, 
           </section>
         )}
         {shown !== null && <NutritionSection shown={shown} recipeId={recipeId} recipe={recipe} editHref={editHref} />}
-        {shown !== null && shown.from !== 'none' && (
-          <LogRecipe recipe={recipe} href={logRecipeHref({ name: recipe.title, perServing: shown.perServing, estimated: shown.from === 'estimate' })} onSetServings={onSetServings} goToNutrition={goToNutrition} />
-        )}
         {recipe.notes !== undefined && (
           <section>
             <SectionHeading level={2}>Notes</SectionHeading>
