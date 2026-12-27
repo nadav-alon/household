@@ -1,7 +1,7 @@
 import { nutrition } from 'data-platform'
 import { TextField } from 'household-ui/ui/TextField.tsx'
 import { MACRO_ERROR } from '../food-field-errors.ts'
-import type { MacroKey } from '../macros.ts'
+import { CALORIES, MACROS, type MacroKey } from '../macros.ts'
 
 /** The text of each macro field. */
 export type MacroText = Record<MacroKey, string>
@@ -10,12 +10,17 @@ export type MacroText = Record<MacroKey, string>
  * The message for a macro's text, or undefined when it is a number of zero or more; a blank one is fine
  * unless it is required. `badInput` marks a value that could not be read, leaving the text empty.
  */
-export function macroError(text: string, required: boolean, badInput: boolean): string | undefined {
+function macroError(text: string, required: boolean, badInput: boolean): string | undefined {
   if (badInput) return MACRO_ERROR
   if (text.trim() === '') return required ? MACRO_ERROR : undefined
   const value = Number(text)
   if (!Number.isFinite(value) || value < 0) return MACRO_ERROR
   return undefined
+}
+
+/** The message for each macro field. Only Calories is required; a blank macro is saved as 0. */
+export function macroErrors(text: MacroText, badInput: Partial<Record<MacroKey, boolean>>): Record<MacroKey, string | undefined> {
+  return Object.fromEntries(MACROS.map(({ key }) => [key, macroError(text[key], key === CALORIES.key, badInput[key] === true)])) as Record<MacroKey, string | undefined>
 }
 
 /** The per-Serving Nutrition the macro texts hold; only call it once every text is valid. */

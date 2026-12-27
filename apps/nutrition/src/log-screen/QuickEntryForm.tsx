@@ -18,7 +18,7 @@ import { LookupNote, type LookupStatus } from '../open-food-facts/LookupNote.tsx
 import { useLeaveGuard } from '../use-leave-guard.tsx'
 import { newEntryInitial, useConfirmFields } from './confirm-fields.tsx'
 import { logWithDrink, type LogStepProps, type Picked } from './log-picked.ts'
-import { macroError, numberField, toNutrition, type MacroText } from './macro-fields.tsx'
+import { macroErrors, numberField, toNutrition, type MacroText } from './macro-fields.tsx'
 import { useDrink } from './use-drink.tsx'
 
 /** The Household's Foods as they are now. */
@@ -148,13 +148,10 @@ export function QuickEntryForm({ log, stock, foods, savedFoods, day, now, estima
 
   const trimmedName = name.trim()
   const nameError = trimmedName === '' ? NAME_ERROR : undefined
-  // Only Calories is required; a blank macro is saved as 0.
-  const macroErrors = Object.fromEntries(
-    MACROS.map(({ key }) => [key, macroError(macroText[key], key === CALORIES.key, macroBadInput[key] === true)]),
-  ) as Record<MacroKey, string | undefined>
+  const errors = macroErrors(macroText, macroBadInput)
   const ml = parseMlPerServing(mlText, mlBadInput)
   const mlError = 'error' in ml ? ml.error : undefined
-  const valid = values !== undefined && drink.valid && mlError === undefined && nameError === undefined && MACROS.every(({ key }) => macroErrors[key] === undefined)
+  const valid = values !== undefined && drink.valid && mlError === undefined && nameError === undefined && MACROS.every(({ key }) => errors[key] === undefined)
 
   async function handleSubmit(event: JSX.TargetedEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -237,7 +234,7 @@ export function QuickEntryForm({ log, stock, foods, savedFoods, day, now, estima
   }
 
   const macroField = ({ key, fieldLabel }: Macro) =>
-    numberField(key, fieldLabel, macroText[key], shows(key) ? macroErrors[key] : undefined, (value, unparsed) => {
+    numberField(key, fieldLabel, macroText[key], shows(key) ? errors[key] : undefined, (value, unparsed) => {
       touch(key)
       setMacroBadInput({ ...macroBadInput, [key]: unparsed })
       setMacroText({ ...macroText, [key]: value })
