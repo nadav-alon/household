@@ -1,4 +1,5 @@
 export * from "./necessity.ts";
+export * from "./same-name.ts";
 export * from "./shop.ts";
 export * from "./category.ts";
 export * from "./tag.ts";
