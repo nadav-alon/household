@@ -112,7 +112,7 @@ describe('TargetsScreen', () => {
       expect(within(section).getByRole('heading', { name: 'Water buttons', level: 2 })).toBeInTheDocument()
       expect(within(section).getByLabelText('Glass (ml)')).toBeInTheDocument()
       expect(within(section).getByLabelText('Bottle (ml)')).toBeInTheDocument()
-      expect(within(section).getByText(/Glass and Bottle buttons on the day/)).toBeInTheDocument()
+      expect(within(section).getByText(/Glass and Bottle buttons on the day/)).toHaveClass('supporting-text')
       expect(within(section).queryByLabelText('Hydration (ml) (optional)')).not.toBeInTheDocument()
       expect(section.closest('form')).not.toBeNull()
     })
@@ -475,7 +475,7 @@ describe('TargetsScreen', () => {
       const note = screen.getByText(/Google account linked in the Google Health app/)
       expect(toggle.closest('label')?.nextElementSibling).toBe(note)
       expect(toggle).toHaveAccessibleDescription(note.textContent!)
-      const rule = cssRule('.switch-note')
+      const rule = cssRule('.supporting-text')
       expect(rule).toContain('color: var(--md-sys-color-on-surface-variant)')
       for (const property of ['size', 'line-height', 'weight', 'tracking']) {
         expect(rule).toContain(`var(--md-sys-typescale-body-medium-${property})`)

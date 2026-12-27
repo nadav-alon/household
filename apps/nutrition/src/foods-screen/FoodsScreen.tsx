@@ -72,9 +72,9 @@ export function FoodsScreen({ foods, form, onOpenForm, onCloseForm, lookUpProduc
     <main class="screen foods">
       <SearchBar label="Search foods" value={query} onChange={setQuery} />
       {list.length === 0 ? (
-        <p>No foods yet.</p>
+        <p class="supporting-text">No foods yet.</p>
       ) : shown.length === 0 ? (
-        <p>No foods match.</p>
+        <p class="supporting-text">No foods match.</p>
       ) : (
         <ul class="food-list">
           {shown.map((food) => (

@@ -306,7 +306,7 @@ export function LogScreen({ log, foods, items, recipes, day, now, onDone, onSave
           <section aria-label="Foods" class="log-foods">
             <SectionHeading level={3}>Foods</SectionHeading>
             {found.length === 0 ? (
-              <p>No foods match.</p>
+              <p class="supporting-text">No foods match.</p>
             ) : (
               <ul class="entry-list">
                 {found.map((food) => (
