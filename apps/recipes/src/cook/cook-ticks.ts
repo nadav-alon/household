@@ -57,6 +57,30 @@ export function writeTicks(id: RecipeId, recipe: recipes.Recipe, ticks: Ticks): 
   }
 }
 
+/** Where cook mode was before Start over, for Undo to bring back. */
+export interface Cleared {
+  ticks: Ticks
+  stage: Stage
+}
+
+/** The cook mode on screen for each Recipe. */
+const screens = new Map<RecipeId, (cleared: Cleared) => void>()
+
+/** Has Undo restore through this cook mode, so that it shows what came back; returns what to call when it leaves the screen. */
+export function showCook(id: RecipeId, restore: (cleared: Cleared) => void): () => void {
+  screens.set(id, restore)
+  return () => {
+    if (screens.get(id) === restore) screens.delete(id)
+  }
+}
+
+/** Brings back what Start over cleared, whether or not the cook mode it was tapped in is still on screen. */
+export function undoStartOver(id: RecipeId, recipe: recipes.Recipe, cleared: Cleared): void {
+  const restore = screens.get(id)
+  if (restore) restore(cleared)
+  else writeTicks(id, recipe, cleared.ticks)
+}
+
 /** Where the Recipe's cook mode opens: the first unticked item of the first stage that has one, else the first stage. */
 export function resumeStage(recipe: recipes.Recipe, stages: readonly Stage[], ticks: Ticks): Stage {
   const sizes: Record<Stage, number> = { gather: recipe.ingredients.length, prep: recipe.prepSteps.length, cook: recipe.steps.length }

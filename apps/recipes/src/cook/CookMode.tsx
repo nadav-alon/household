@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { recipes } from 'data-platform'
 import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
 import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
@@ -15,7 +15,7 @@ import type { RecipeId } from '../recipes/recipe-store.ts'
 import { flag, ingredientDetail } from '../recipes/ingredient-text.ts'
 import { useOnline } from '../connectivity/connectivity.tsx'
 import { useWakeLock } from './use-wake-lock.ts'
-import { hasTicks, NO_TICKS, readTicks, resumeStage, writeTicks, type Stage, type Ticks } from './cook-ticks.ts'
+import { hasTicks, NO_TICKS, readTicks, resumeStage, showCook, undoStartOver, writeTicks, type Stage, type Ticks } from './cook-ticks.ts'
 
 const STAGE_LABEL: Record<Stage, string> = { gather: 'Gather', prep: 'Prep', cook: 'Cook' }
 
@@ -112,6 +112,13 @@ export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: Coo
     setTicks(next)
     writeTicks(recipeId, recipe, next)
   }
+  // Registered anew on each render, so that Undo acts on the latest ticks and Recipe.
+  useLayoutEffect(() =>
+    showCook(recipeId, (cleared) => {
+      saveTicks(cleared.ticks)
+      setStage(cleared.stage)
+    }),
+  )
   const toggle = (which: Stage, index: number) => {
     const ticked = ticks[which].includes(index) ? ticks[which].filter((i) => i !== index) : [...ticks[which], index]
     saveTicks({ ...ticks, [which]: ticked })
@@ -125,10 +132,7 @@ export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: Coo
       text: 'Progress cleared',
       action: {
         label: 'Undo',
-        onAction: () => {
-          saveTicks(before.ticks)
-          setStage(before.stage)
-        },
+        onAction: () => undoStartOver(recipeId, recipe, before),
       },
     })
   }

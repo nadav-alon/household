@@ -103,6 +103,29 @@ describe('CookMode Start over and Done', () => {
     expect(localStorage.length).toBe(1)
   })
 
+  it('Undo restores a cook mode that was left and opened again since Start over', () => {
+    render(<SnackbarHost />)
+    const first = cook()
+    tickSomething()
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
+    first.unmount()
+    cook()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(within(stepper()).getByRole('button', { name: 'Cook', pressed: true })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Whisk' })).toBeChecked()
+  })
+
+  it('Undo after leaving cook mode keeps the ticks for the next visit', () => {
+    render(<SnackbarHost />)
+    const first = cook()
+    tickSomething()
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
+    first.unmount()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    cook()
+    expect(screen.getByRole('checkbox', { name: /Flour/ })).toBeChecked()
+  })
+
   it('hides Start over while nothing is ticked', () => {
     cook()
     expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull()
