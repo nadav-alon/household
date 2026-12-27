@@ -2,9 +2,9 @@ import { useEffect, useState } from 'preact/hooks'
 
 /**
  * The width at which the screen column reaches its `max-width`: household-ui's `--shell-content-width`
- * (720px), which `src/screens.css` gives `.screen`. From 600px the column already starts at the bar title,
- * so this is only where the Home button turns into a bar action. A media query cannot read a custom
- * property, so keep this in step with that token. recipes renders no side rail, so the rail width is not added.
+ * (720px), which `src/screens.css` gives `.screen`. The Home button turns into a bar action here. A media
+ * query cannot read a custom property, so keep this in step with that token. recipes renders no side rail,
+ * so the rail width is not added.
  */
 export const WIDE_VIEWPORT_QUERY = '(min-width: 45rem)'
 

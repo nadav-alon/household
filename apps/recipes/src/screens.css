@@ -353,7 +353,7 @@ main.screen.sign-in {
   min-block-size: 3rem;
 }
 
-/* A screen waiting for its data: the progress indicator and its label, centred in the window under the app bar, not in the start-aligned column the other screens use. */
+/* A screen waiting for its data: the progress indicator and its label, centred in the window under the app bar. */
 .screen--loading {
   width: 100%;
   margin-inline: auto;
