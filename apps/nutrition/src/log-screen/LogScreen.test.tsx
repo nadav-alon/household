@@ -13,7 +13,7 @@ import { fakeRecipes } from '../recipes/fake-recipes.ts'
 import { fakeLogStore } from '../log/fake-log-store.ts'
 import type { LogEntry, LogStore } from '../log/log-store.ts'
 import { quickToast, schnitzel } from '../log/log-store.contract.ts'
-import type { EstimateLink } from '../estimate-link.ts'
+import { parseEstimateLink, type EstimateLink } from '../estimate-link.ts'
 import { expectOneBackInAppBar, renderInAppBar } from '../test/render-in-app-bar.tsx'
 import { cssRule, matchesWideRule } from '../test/css-rule.ts'
 import { expectKitCheckbox } from '../test/kit-checkbox.ts'
@@ -1044,6 +1044,19 @@ describe('LogScreen opened from an estimate link', () => {
     expect(screen.getByLabelText('Estimated')).toBeChecked()
     expectMealType('Lunch')
     expect(screen.getByLabelText('Eaten at')).toHaveValue('2026-03-10T13:05')
+  })
+
+  it('blocks saving a macro the estimate link gave unreadably, until it is typed', async () => {
+    const { log, onDone } = await setupLink(parseEstimateLink('name=Soup&kcal=200&protein=abc&fat=-3')!)
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.getAllByText('Enter a number, zero or more.')).toHaveLength(2)
+    expect(onDone).not.toHaveBeenCalled()
+    expect(entriesOn(log, TODAY)).toEqual([])
+    fireEvent.input(screen.getByLabelText('Protein (g)'), { target: { value: '4' } })
+    fireEvent.input(screen.getByLabelText('Fat (g)'), { target: { value: '2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(entriesOn(log, TODAY)).toEqual([expect.objectContaining({ nutrition: { kcal: 200, proteinG: 4, carbsG: 0, fatG: 2 } })])
   })
 
   it('saves nothing until Save, then saves the Food and logs it with the servings', async () => {

@@ -23,7 +23,7 @@ type MacroText = Record<MacroKey, string>
 
 /**
  * The message for a macro's text, or undefined when it is a number of zero or more; a blank one is fine
- * unless it is required. `badInput` marks text the number input could not parse, which it reports as empty.
+ * unless it is required. `badInput` marks a value that could not be read, leaving the text empty.
  */
 function macroError(text: string, required: boolean, badInput: boolean): string | undefined {
   if (badInput) return MACRO_ERROR
@@ -95,8 +95,10 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
     carbsG: estimate?.carbsG ?? '',
     fatG: estimate?.fatG ?? '',
   })
-  /** The macro fields holding text the number input could not parse, which it reports as empty. */
-  const [macroBadInput, setMacroBadInput] = useState<Partial<Record<MacroKey, boolean>>>({})
+  /** The macro fields holding text the number input could not parse, which it reports as empty, or that the estimate link gave unreadably. */
+  const [macroBadInput, setMacroBadInput] = useState<Partial<Record<MacroKey, boolean>>>(() =>
+    Object.fromEntries((estimate?.unreadable ?? []).map((key) => [key, true])),
+  )
   const macroBadInputRef = useRef(macroBadInput)
   macroBadInputRef.current = macroBadInput
   const [saveAsFood, setSaveAsFood] = useState(estimate !== undefined || itemId !== undefined)
