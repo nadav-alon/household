@@ -15,7 +15,7 @@ import type { RecipeId } from '../recipes/recipe-store.ts'
 import { flag, ingredientDetail } from '../recipes/ingredient-text.ts'
 import { useOnline } from '../connectivity/connectivity.tsx'
 import { useWakeLock } from './use-wake-lock.ts'
-import { hasTicks, mergeTicks, NO_TICKS, readTicks, resumeStage, forgetUndo, offerUndo, showCook, writeTicks, type Stage, type Ticks } from './cook-ticks.ts'
+import { hasTicks, mergeTicks, NO_TICKS, readTicks, resumeStage, fingerprint, forgetUndo, offerUndo, showCook, writeTicks, type Stage, type Ticks } from './cook-ticks.ts'
 
 const STAGE_LABEL: Record<Stage, string> = { gather: 'Gather', prep: 'Prep', cook: 'Cook' }
 
@@ -103,10 +103,17 @@ function StepsList({ steps, ticked, onToggle }: { steps: readonly string[]; tick
 export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: CookModeProps) {
   const stages = stagesOf(recipe)
   const mayDim = useWakeLock()
-  const [ticks, setTicks] = useState<Ticks>(() => readTicks(recipeId, recipe))
+  // Ticks are held with the words they are positions in, as the Recipe can be edited while cook mode is open.
+  const words = fingerprint(recipe)
+  const [held, setHeld] = useState(() => ({ words, ticks: readTicks(recipeId, recipe) }))
+  let ticks = held.ticks
+  if (held.words !== words) {
+    ticks = readTicks(recipeId, recipe)
+    setHeld({ words, ticks })
+  }
   const [stage, setStage] = useState<Stage>(() => resumeStage(recipe, stages, ticks))
   const saveTicks = (next: Ticks) => {
-    setTicks(next)
+    setHeld({ words, ticks: next })
     writeTicks(recipeId, recipe, next)
   }
   // Registered anew on each render, so that Undo acts on the latest ticks and Recipe.

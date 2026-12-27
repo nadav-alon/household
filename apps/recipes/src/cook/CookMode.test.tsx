@@ -412,4 +412,26 @@ describe('CookMode ticks', () => {
     cook(recipe({ prepSteps: ['Sift the flour twice'] }))
     expect(screen.getByRole('checkbox', { name: /Flour/ })).not.toBeChecked()
   })
+
+  it.each([
+    ['Ingredients', { ingredients: [{ name: 'Rye flour', quantity: 200, unit: 'g' as const }, { name: 'Eggs' }] }],
+    ['Prep Steps', { prepSteps: ['Sift the flour twice'] }],
+    ['Steps', { steps: ['Whisk', 'Flip'] }],
+  ])('shows nothing ticked and keeps no stored ticks when the %s are edited while open', (_, edit) => {
+    const view = cook()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Flour/i }))
+    view.rerender(<CookMode recipeId={rid} recipe={recipe(edit)} items={items} backHref="#/" onSetWanted={onSetWanted} />)
+    for (const box of screen.getAllByRole('checkbox')) expect(box).not.toBeChecked()
+    expect(localStorage.length).toBe(0)
+  })
+
+  it('keeps the ticks when a change while open keeps the words', () => {
+    const view = cook()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Flour/ }))
+    const [, eggs] = recipe().ingredients
+    const linked = recipe({ ingredients: [{ name: 'Flour', quantity: 200, unit: 'g', itemId: 'flour' as core.ItemId }, eggs!], wanted: true })
+    view.rerender(<CookMode recipeId={rid} recipe={linked} items={items} backHref="#/" onSetWanted={onSetWanted} />)
+    expect(screen.getByRole('checkbox', { name: /Flour/i })).toBeChecked()
+    expect(localStorage.length).toBe(1)
+  })
 })

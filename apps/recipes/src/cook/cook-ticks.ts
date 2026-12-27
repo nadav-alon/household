@@ -17,7 +17,7 @@ const storageKey = (id: RecipeId) => `recipes:cook:${id}`
  * these makes them meaningless, and a Recipe whose fingerprint differs from the one they were saved with has none.
  * Linking an Ingredient to an Item changes no words and keeps them.
  */
-function fingerprint(recipe: recipes.Recipe): string {
+export function fingerprint(recipe: recipes.Recipe): string {
   const ingredients = recipe.ingredients.map(({ name, quantity, unit, prepNote }) => [name, quantity, unit, prepNote])
   return JSON.stringify([ingredients, recipe.prepSteps, recipe.steps])
 }
