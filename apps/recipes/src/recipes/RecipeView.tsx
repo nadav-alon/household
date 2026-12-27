@@ -17,6 +17,7 @@ import { HOME_HREF, addToCatalogueHref, isPlainClick, navigate } from '../routes
 import { FlagPill } from './FlagPill.tsx'
 import { flag, ingredientDetail } from './ingredient-text.ts'
 import { hasTicks, readTicks } from '../cook/cook-ticks.ts'
+import { hasNothingToCook } from '../cook/CookMode.tsx'
 import type { RecipeId } from './recipe-store.ts'
 import { classifyIngredient, ingredientLabel, isBought, isWanted, type ItemsById } from './makeability.ts'
 
@@ -454,7 +455,6 @@ export function RecipeView({ recipeId, recipe, items, foods = recipes.NO_FOODS, 
 
   const shown = foods === null ? null : recipes.shownNutrition(recipe, items, foods)
   const resuming = hasTicks(readTicks(recipeId, recipe))
-  const nothingToCook = recipe.ingredients.length === 0 && recipe.prepSteps.length === 0 && recipe.steps.length === 0
   const host = recipe.sourceUrl === undefined ? undefined : sourceHost(recipe.sourceUrl)
 
   return (
@@ -472,7 +472,7 @@ export function RecipeView({ recipeId, recipe, items, foods = recipes.NO_FOODS, 
           </Button>
         </TopAppBarActions>
         {failure !== null && <AlertBanner message={failure} />}
-        {nothingToCook ? (
+        {hasNothingToCook(recipe) ? (
           <section class="recipe-empty">
             <p>No ingredients or steps yet</p>
             <Button variant="tonal" onClick={() => navigate(editHref)}>

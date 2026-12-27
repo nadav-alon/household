@@ -30,6 +30,11 @@ export interface CookModeProps {
   onSetWanted: (wanted: boolean) => Promise<void>
 }
 
+/** Whether a Recipe has no Ingredients, Prep Steps or Steps, so there is no cook mode to open for it. */
+export function hasNothingToCook(recipe: recipes.Recipe): boolean {
+  return recipe.ingredients.length === 0 && recipe.prepSteps.length === 0 && recipe.steps.length === 0
+}
+
 /**
  * The stages a Recipe is cooked in, in order. A stage with nothing in it is left out; Cook is always there,
  * so the way to finish is too.

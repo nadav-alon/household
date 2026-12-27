@@ -51,6 +51,40 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Gather', pressed: true })).toBeInTheDocument()
   })
 
+  it('shows the Recipe view, not cook mode, at the cook URL of a Recipe with nothing to cook', async () => {
+    location.hash = cookRecipeHref(r1)
+    const empty = fakeRecipeStore([{ id: r1, recipe: { title: 'Omelette', ingredients: [], prepSteps: [], steps: [] } }])
+    render(<App recipeStore={empty} itemsPort={fakeItemsPort([])} />)
+    expect(screen.getByText('No ingredients or steps yet')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Done' })).toBeNull()
+    await waitFor(() => expect(location.hash).toBe(recipeHref(r1)))
+  })
+
+  it('goes back to Home, not into cook mode, after editing a Recipe opened at its cook URL with nothing to cook', async () => {
+    location.hash = HOME_HREF
+    const empty = fakeRecipeStore([{ id: r1, recipe: { title: 'Omelette', ingredients: [], prepSteps: [], steps: [] } }])
+    render(<App recipeStore={empty} itemsPort={fakeItemsPort([])} />)
+    location.hash = cookRecipeHref(r1)
+    await waitFor(() => expect(location.hash).toBe(recipeHref(r1)))
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+    await waitFor(() => expect(location.hash).toBe(editRecipeHref(r1)))
+    fireEvent.click(await screen.findByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(location.hash).toBe(recipeHref(r1)))
+    history.back()
+    await waitFor(() => expect(location.hash).toBe(HOME_HREF))
+  })
+
+  it.each([
+    ['an Ingredient', { ingredients: [{ name: 'Eggs' }] }, 'Gather'],
+    ['a Prep Step', { prepSteps: ['Crack the eggs'] }, 'Prep'],
+    ['a Step', { steps: ['Whisk'] }, 'Cook'],
+  ])('opens cook mode at the cook URL of a Recipe with only %s', (_, content, stage) => {
+    location.hash = cookRecipeHref(r1)
+    const recipeStore = fakeRecipeStore([{ id: r1, recipe: { title: 'Omelette', ingredients: [], prepSteps: [], steps: [], ...content } }])
+    render(<App recipeStore={recipeStore} itemsPort={fakeItemsPort([])} />)
+    expect(screen.getByRole('button', { name: stage, pressed: true })).toBeInTheDocument()
+  })
+
   it('switches "Want to make" on and off for a Recipe through the store, live', async () => {
     location.hash = recipeHref(r1)
     render(<App recipeStore={store()} itemsPort={fakeItemsPort([])} />)
