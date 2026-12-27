@@ -16,7 +16,7 @@ import { estimatedMark } from '../foods/EstimatedMark.tsx'
 import { kcalProteinText, roundForDisplay, sumNutrition } from '../foods/supporting-line.ts'
 import type { LogEntry, LogStore } from '../log/log-store.ts'
 import type { SyncChip } from '../google-health/use-google-health-push.ts'
-import { MACROS, type MacroKey } from '../macros.ts'
+import { CALORIES, MACRO_ROW, MACROS, type MacroKey } from '../macros.ts'
 import { mealTypeLabel } from '../log/meal-type-label.ts'
 import { HydrationSection } from './HydrationSection.tsx'
 import { useSwipe } from './use-swipe.ts'
@@ -45,9 +45,6 @@ export interface DayScreenProps {
   /** Entries waiting on Google Health; null when nothing waits or the Member does not push. */
   syncChip: SyncChip | null
 }
-
-const CALORIES = MACROS.find((macro) => macro.key === 'kcal')!
-const MACRO_ROW = MACROS.filter((macro) => macro.key !== 'kcal')
 
 /** The side a swiped-to Day slides in from. */
 type SlideSide = 'from-left' | 'from-right'

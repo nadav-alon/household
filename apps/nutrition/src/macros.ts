@@ -37,3 +37,9 @@ export const MACROS: readonly Macro[] = [
   macro('carbsG', 'Carbs', 'g', nutrition.grams),
   macro('fatG', 'Fat', 'g', nutrition.grams),
 ]
+
+/** Calories, which screens set apart from the other macros. */
+export const CALORIES: Macro = MACROS.find((macro) => macro.key === 'kcal')!
+
+/** The macros other than Calories, which screens lay out in one row. */
+export const MACRO_ROW: readonly Macro[] = MACROS.filter((macro) => macro.key !== CALORIES.key)

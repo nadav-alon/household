@@ -10,7 +10,7 @@ import { useFocusFirstInvalid } from '../use-focus-first-invalid.ts'
 import { errorMessage } from '../error-message.ts'
 import { findSameFood, type FoodFields, type Foods, type SavedFood } from '../foods/foods.ts'
 import { MACRO_ERROR, NAME_ERROR } from '../food-field-errors.ts'
-import { MACROS, type Macro, type MacroKey } from '../macros.ts'
+import { CALORIES, MACRO_ROW, MACROS, type Macro, type MacroKey } from '../macros.ts'
 import { MlPerServingField } from '../MlPerServingField.tsx'
 import { parseMlPerServing } from '../ml-per-serving.ts'
 import type { ProductLookup } from '../open-food-facts/open-food-facts.ts'
@@ -276,8 +276,8 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
           }}
           error={shows('name') ? nameError : undefined}
         />
-        {macroField(MACROS[0])}
-        <div class="macro-row">{MACROS.slice(1).map(macroField)}</div>
+        {macroField(CALORIES)}
+        <div class="macro-row">{MACRO_ROW.map(macroField)}</div>
         <MlPerServingField
           value={mlText}
           error={saveTapped ? mlError : undefined}
