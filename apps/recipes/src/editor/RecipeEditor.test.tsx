@@ -463,14 +463,14 @@ describe('RecipeEditor adding to the Catalogue', () => {
     expect(screen.getByRole('link', { name: 'Add to Catalogue: Ingredient 1, opens the Catalogue app' })).toBeTruthy()
 
     fireEvent.input(field('Title'), { target: { value: 'Y' } })
-    expect(screen.queryByRole('link', { name: /^Add to Catalogue: / })).toBeNull()
+    expect(screen.queryByRole('link', { name: /^Add to Catalogue\b/ })).toBeNull()
   })
 
   it('does not offer it for an Assumed Ingredient', () => {
     const entry = edited([{ name: 'Water', assumed: true }])
     render(<RecipeEditor store={fakeRecipeStore([entry])} itemsPort={itemsPort()} entry={entry} />)
     expandIngredients()
-    expect(screen.queryByRole('link', { name: /^Add to Catalogue: / })).toBeNull()
+    expect(screen.queryByRole('link', { name: /^Add to Catalogue\b/ })).toBeNull()
   })
 })
 
@@ -1238,7 +1238,7 @@ describe('RecipeEditor item picker with no match', () => {
     fireEvent.input(search(), { target: { value: 'zzz' } })
     expect(screen.getByText(/No Items match/)).toBeInTheDocument()
     expect(screen.getByText(/No Items match/)).toHaveTextContent(`No Items match “zzz”. ${SAVE_FIRST}`)
-    expect(screen.queryByRole('link', { name: /^Add to Catalogue: |to the Catalogue$/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /^Add to Catalogue\b|to the Catalogue$/ })).toBeNull()
   })
 
   it('says to save first in the picker and on the card once an Edit has unsaved edits', () => {
@@ -1252,7 +1252,7 @@ describe('RecipeEditor item picker with no match', () => {
     fireEvent.input(search(), { target: { value: 'zzz' } })
     expect(screen.getByText(/No Items match/)).toHaveTextContent(`No Items match “zzz”. ${SAVE_FIRST}`)
     expect(screen.getAllByText(SAVE_FIRST)).toHaveLength(1)
-    expect(screen.queryByRole('link', { name: /^Add to Catalogue: |to the Catalogue$/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /^Add to Catalogue\b|to the Catalogue$/ })).toBeNull()
   })
 
   it('says to save first on the card of a named Unlinked Ingredient in a new Recipe, with no link', () => {
@@ -1272,7 +1272,7 @@ describe('RecipeEditor item picker with no match', () => {
     openPicker('Ingredient 1')
     fireEvent.input(search(), { target: { value: 'zzz' } })
     expect(screen.queryByText(SAVE_FIRST)).toBeNull()
-    expect(screen.queryByRole('link', { name: /^Add to Catalogue: |to the Catalogue$/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /^Add to Catalogue\b|to the Catalogue$/ })).toBeNull()
   })
 
   it.each([
