@@ -28,11 +28,17 @@ export interface CategoryDraft {
   shopId: string
 }
 
+/** A {@link CategoryDraft} that has passed {@link validateCategoryDraft}. */
+export interface ValidCategoryDraft {
+  name: string
+  shopId: catalogue.ShopId
+}
+
 /** The trimmed name and the default Shop, or the message to show and the field it belongs to; the Shop must be one currently in `shops`. */
 export function validateCategoryDraft(
   draft: CategoryDraft,
   shops: readonly ShopRecord[],
-): { name: string; shopId: catalogue.ShopId } | { error: string; field: keyof CategoryDraft } {
+): ValidCategoryDraft | { error: string; field: keyof CategoryDraft } {
   const name = draft.name.trim()
   if (name.length === 0) return { error: 'A Category needs a name.', field: 'name' }
   const shop = shops.find((candidate) => candidate.id === draft.shopId)
