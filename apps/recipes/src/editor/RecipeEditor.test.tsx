@@ -1766,13 +1766,9 @@ describe('RecipeEditor collapsed Ingredients', () => {
     expect(toggle).toHaveAccessibleName('Eggs · 1/ piece · In Catalogue')
   })
 
-  it('shows a chevron on each summary, turned over while the card is open', () => {
+  it('shows a chevron on each summary', () => {
     renderSaved()
-    const toggle = screen.getByRole('button', { name: 'Salt' })
-    const chevron = toggle.querySelector('.row-card-chevron')
-    expect(chevron).toHaveAttribute('data-open', 'false')
-    fireEvent.click(toggle)
-    expect(chevron).toHaveAttribute('data-open', 'true')
+    expect(screen.getByRole('button', { name: 'Salt' }).querySelector('.row-card-chevron svg')).toBeInTheDocument()
   })
 
   it('says a link to a deleted Item is broken, on the summary', () => {

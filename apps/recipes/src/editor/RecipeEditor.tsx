@@ -368,7 +368,7 @@ function IngredientRow({ ingredient, open, onToggle, fieldProps, items, position
       <RowCardHeader label={row} first={position === 1} last={last} onMove={onMove} onRemove={onRemove}>
         <button type="button" class="row-card-summary" aria-expanded={open} onClick={() => onToggle(!open)}>
           <span class="row-card-summary-text">{open ? title : joinParts([title, amount, ingredient.prepNote.trim(), word], ' · ')}</span>
-          <span class="row-card-chevron" data-open={open}>
+          <span class="row-card-chevron">
             <Icon symbol={ExpandMore} />
           </span>
         </button>

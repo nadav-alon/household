@@ -279,7 +279,7 @@ main.screen.sign-in {
   transition: transform 150ms;
 }
 
-.row-card-chevron[data-open='true'] {
+.row-card-summary[aria-expanded='true'] .row-card-chevron {
   transform: rotate(180deg);
 }
 
