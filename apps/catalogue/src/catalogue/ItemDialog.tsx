@@ -247,10 +247,23 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
   const [categoryError, setCategoryError] = useState<{ field: keyof CategoryDraft; message: string } | null>(null)
   /** The Category the Member defined in the prompt, created only when the Item is saved so discarding leaves none behind; it is the Item's Category until another is chosen. */
   const [pendingCategory, setPendingCategory] = useState<ValidCategoryDraft | null>(null)
-  /** A Category this dialog has already created, kept for when the save around it failed and the live list has yet to deliver it. */
+  /** A Category this dialog has already created, kept for when the save around it failed and the live list has yet to deliver it; dropped if it is delivered and then deleted. */
   const [createdByDialog, setCreatedByDialog] = useState<Pick<CategoryRecord, 'id' | 'name' | 'defaultShopId'> | null>(null)
+  /** The id of the dialog-created Category once `categories` has listed it, which tells a deleted one from one still on its way. */
+  const deliveredCategoryId = useRef<catalogue.CategoryId | null>(null)
   /** The "+ New Category" prompt: `null` while it is closed. */
   const [categoryDraft, setCategoryDraft] = useState<CategoryDraft | null>(null)
+
+  useLayoutEffect(() => {
+    if (createdByDialog === null) return
+    const { id } = createdByDialog
+    if (isLiveReference(categories, id)) {
+      deliveredCategoryId.current = id
+    } else if (deliveredCategoryId.current === id) {
+      setCreatedByDialog(null)
+      setValues((current) => (current.categoryId === id ? { ...current, categoryId: '' } : current))
+    }
+  }, [categories, createdByDialog])
 
   /** Sets a field, and drops its shown error once the new value is valid, without waiting for the next Save. */
   function set(field: Exclude<keyof ItemFormValues, 'state'>, value: string) {

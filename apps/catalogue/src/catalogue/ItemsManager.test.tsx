@@ -1876,6 +1876,19 @@ describe('adding a Category from the Item dialog', () => {
       expect(createItem).toHaveBeenLastCalledWith(fakeDb, expect.objectContaining({ categoryId: created.id }))
       expect(createCategory).toHaveBeenCalledTimes(1)
     })
+
+    it('drops the created Category once it has been delivered and then deleted, and asks for a Category on retry', async () => {
+      const { publishCategories } = await failSave()
+      await act(() => publishCategories([medicine, created]))
+
+      await act(() => publishCategories([medicine]))
+
+      expect(within(dialogField('Category')).queryByRole('option', { name: 'First aid' })).not.toBeInTheDocument()
+      expect(dialogField('Category')).toHaveValue('')
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+      expect(dialogField('Category')).toHaveAccessibleDescription('Choose a Category.')
+      expect(createItem).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('says a Shop is needed first when there are no Shops', () => {
