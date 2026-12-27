@@ -1,5 +1,5 @@
 import type { ItemId } from "../core/index.ts";
-import { kcal, grams, scaleNutrition, type Nutrition } from "../nutrition/nutrition.ts";
+import { kcal, grams, scaleNutrition, type Grams, type Nutrition } from "../nutrition/nutrition.ts";
 import type { Food } from "../nutrition/food.ts";
 import type { Ingredient, Recipe } from "./recipe.ts";
 
@@ -35,19 +35,28 @@ const foodServings = (value: number) => value as FoodServings
 /** How much of which Food one Ingredient amounts to, or the reason it cannot be told. */
 type Amount = { readonly food: FoodAmounts; readonly servings: FoodServings } | { readonly reason: NutritionBlockerReason }
 
+declare const tablespoonsBrand: unique symbol
+/** A count of level tablespoons, at least 0 and finite. */
+type Tablespoons = number & { readonly [tablespoonsBrand]: true }
+const isTablespoons = (value: number): value is Tablespoons => Number.isFinite(value) && value >= 0
+function tablespoons(value: number): Tablespoons {
+  if (!isTablespoons(value)) throw new Error(`Not Tablespoons: ${JSON.stringify(value)}`)
+  return value
+}
+
 const TSP_PER_TBSP = 3
 const ML_PER_TBSP = 15
 
-/** `mass` grams of a Food as Servings, when the mass of its Serving is known. */
-function byGrams(food: FoodAmounts, mass: number): Amount {
+/** `mass` of a Food as Servings, when the mass of its Serving is known. */
+function byGrams(food: FoodAmounts, mass: Grams): Amount {
   if (food.gramsPerServing === undefined) return { reason: "no grams" }
   return { food, servings: foodServings(mass / food.gramsPerServing) }
 }
 
-/** `count` level tablespoons of a Food as Servings, through its mass. */
-function byTablespoons(food: FoodAmounts, count: number): Amount {
+/** `count` of a Food as Servings, through its mass. */
+function byTablespoons(food: FoodAmounts, count: Tablespoons): Amount {
   if (food.gramsPerTbsp === undefined) return { reason: "no grams per tbsp" }
-  return byGrams(food, count * food.gramsPerTbsp)
+  return byGrams(food, grams(count * food.gramsPerTbsp))
 }
 
 function amountOf(ingredient: Ingredient, items: ItemsById, foods: FoodsByItemId): Amount {
@@ -63,15 +72,15 @@ function amountOf(ingredient: Ingredient, items: ItemsById, foods: FoodsByItemId
       return { food, servings: foodServings(quantity) }
     case "g":
     case "kg":
-      return byGrams(food, unit === "kg" ? quantity * 1000 : quantity)
+      return byGrams(food, grams(unit === "kg" ? quantity * 1000 : quantity))
     case "tsp":
-      return byTablespoons(food, quantity / TSP_PER_TBSP)
+      return byTablespoons(food, tablespoons(quantity / TSP_PER_TBSP))
     case "tbsp":
-      return byTablespoons(food, quantity)
+      return byTablespoons(food, tablespoons(quantity))
     case "ml":
     case "l": {
       const volume = unit === "l" ? quantity * 1000 : quantity
-      if (food.mlPerServing === undefined) return byTablespoons(food, volume / ML_PER_TBSP)
+      if (food.mlPerServing === undefined) return byTablespoons(food, tablespoons(volume / ML_PER_TBSP))
       return { food, servings: foodServings(volume / food.mlPerServing) }
     }
     default:
