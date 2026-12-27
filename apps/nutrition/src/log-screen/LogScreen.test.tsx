@@ -1104,6 +1104,16 @@ describe('LogScreen opened from an estimate link', () => {
       expect(drink?.eatenAt).toEqual(food?.eatenAt)
     })
 
+    it('keeps the drink on the link’s Estimated flag when the food’s is unticked', async () => {
+      const { log, onDone } = await setupLink(withDrink)
+      fireEvent.click(screen.getByLabelText('Estimated'))
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(onDone).toHaveBeenCalled())
+      const entries = entriesOn(log, TODAY)
+      expect(entries.find((entry) => entry.name === 'Coke')).toMatchObject({ estimated: true })
+      expect(entries.find((entry) => entry.name === 'Shawarma plate')).not.toHaveProperty('estimated')
+    })
+
     it('logs only the food once the drink is removed', async () => {
       const { log, onDone } = await setupLink(withDrink)
       fireEvent.click(screen.getByRole('button', { name: 'Remove drink' }))

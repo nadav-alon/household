@@ -319,7 +319,8 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
       source: { kind: 'quick' },
       perServing: drinkNutrition(edited),
       mlPerServing: ml.ml,
-      ...(estimated && { estimated: true as const }),
+      // The link's own flag: the form's checkbox speaks for the food.
+      ...(estimate?.estimated && { estimated: true as const }),
     }
     return logPicked(log, picked, { ...values, servings: toServings(1) })
   }
