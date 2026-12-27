@@ -12,14 +12,40 @@ export const NO_TICKS: Ticks = { gather: [], prep: [], cook: [] }
 /** What a Recipe's ticks are kept under, on this phone. */
 const storageKey = (id: RecipeId) => `recipes:cook:${id}`
 
+declare const fingerprintBrand: unique symbol
+
 /**
  * What the ticks are about: the words of the Ingredients and steps. The ticks are positions, so any edit to
  * these makes them meaningless, and a Recipe whose fingerprint differs from the one they were saved with has none.
  * Linking an Ingredient to an Item changes no words and keeps them.
  */
-export function fingerprint(recipe: recipes.Recipe): string {
+export type Fingerprint = string & { readonly [fingerprintBrand]: true }
+
+/** The guard: the JSON of the Ingredients' words, the Prep Steps and the Steps. */
+export function isFingerprint(value: string): value is Fingerprint {
+  try {
+    const parsed: unknown = JSON.parse(value)
+    if (!Array.isArray(parsed) || parsed.length !== 3 || !parsed.every((part) => Array.isArray(part))) return false
+    const [ingredients, prepSteps, steps] = parsed as [unknown[], unknown[], unknown[]]
+    return (
+      ingredients.every((words) => Array.isArray(words) && words.length === 4) &&
+      [...prepSteps, ...steps].every((step) => typeof step === 'string')
+    )
+  } catch {
+    return false
+  }
+}
+
+/** The constructor: narrows, or throws naming the offending value. */
+export function fingerprint(value: string): Fingerprint {
+  if (!isFingerprint(value)) throw new Error(`Not a Fingerprint: ${JSON.stringify(value)}`)
+  return value
+}
+
+/** The Recipe's Fingerprint. */
+export function fingerprintOf(recipe: recipes.Recipe): Fingerprint {
   const ingredients = recipe.ingredients.map(({ name, quantity, unit, prepNote }) => [name, quantity, unit, prepNote])
-  return JSON.stringify([ingredients, recipe.prepSteps, recipe.steps])
+  return fingerprint(JSON.stringify([ingredients, recipe.prepSteps, recipe.steps]))
 }
 
 export const hasTicks = (ticks: Ticks) => ticks.gather.length + ticks.prep.length + ticks.cook.length > 0
@@ -40,7 +66,7 @@ export function readTicks(id: RecipeId, recipe: recipes.Recipe): Ticks {
     const saved: unknown = JSON.parse(localStorage.getItem(storageKey(id)) ?? 'null')
     if (typeof saved !== 'object' || saved === null) return NO_TICKS
     const { fingerprint: savedFor, ticks } = saved as { fingerprint?: unknown; ticks?: Partial<Record<Stage, unknown>> }
-    if (savedFor !== fingerprint(recipe)) {
+    if (savedFor !== fingerprintOf(recipe)) {
       // An edit made them meaningless; editing the words back must not bring them back.
       localStorage.removeItem(storageKey(id))
       return NO_TICKS
@@ -56,7 +82,7 @@ export function readTicks(id: RecipeId, recipe: recipes.Recipe): Ticks {
 /** Keeps the Recipe's ticks on this phone; ticks not kept (no storage, or it is full) are still ticks until cook mode closes. */
 export function writeTicks(id: RecipeId, recipe: recipes.Recipe, ticks: Ticks): void {
   try {
-    if (hasTicks(ticks)) localStorage.setItem(storageKey(id), JSON.stringify({ fingerprint: fingerprint(recipe), ticks }))
+    if (hasTicks(ticks)) localStorage.setItem(storageKey(id), JSON.stringify({ fingerprint: fingerprintOf(recipe), ticks }))
     else localStorage.removeItem(storageKey(id))
   } catch {
     // Storage is unavailable; the ticks live in memory only.
@@ -101,7 +127,7 @@ function undoStartOver(id: RecipeId, recipe: recipes.Recipe, cleared: Cleared): 
   const screen = screens.get(id)
   // The cleared ticks are positions in the Recipe as it was: an edit since then forgets them.
   if (screen) {
-    if (fingerprint(screen.recipe) === fingerprint(recipe)) screen.restore(cleared)
+    if (fingerprintOf(screen.recipe) === fingerprintOf(recipe)) screen.restore(cleared)
   } else if (!savedForOtherWords(id, recipe)) writeTicks(id, recipe, mergeTicks(readTicks(id, recipe), cleared.ticks))
 }
 
@@ -109,7 +135,7 @@ function undoStartOver(id: RecipeId, recipe: recipes.Recipe, cleared: Cleared): 
 function savedForOtherWords(id: RecipeId, recipe: recipes.Recipe): boolean {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey(id)) ?? 'null') as { fingerprint?: unknown } | null
-    return saved !== null && saved.fingerprint !== fingerprint(recipe)
+    return saved !== null && saved.fingerprint !== fingerprintOf(recipe)
   } catch {
     return false
   }
