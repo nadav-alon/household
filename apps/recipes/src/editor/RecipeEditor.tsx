@@ -437,7 +437,7 @@ function IngredientRow({ ingredient, open, onToggle, fieldProps, items, position
           {handOff.kind === 'save-first' ? (
             <p>{SAVE_FIRST_NOTE}</p>
           ) : (
-            <CatalogueHandOff href={handOff.href} aria-label={`Add ${row} to Catalogue`} aria-describedby={handOffNoteId}>
+            <CatalogueHandOff href={handOff.href} aria-label={`Add to Catalogue: ${row}, opens the Catalogue app`} aria-describedby={handOffNoteId}>
               Add to Catalogue
             </CatalogueHandOff>
           )}
