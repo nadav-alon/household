@@ -64,7 +64,8 @@ export function loggedText(name: string, mealType: ConfirmValues['mealType']): s
 }
 
 /**
- * Tells the user `picked` was logged under `values`' Meal Type, with an Undo that soft-deletes entry `id`. When
+ * Tells the user `picked` was logged under `values`' Meal Type, with an Undo that soft-deletes entry `id`, and with
+ * it every entry in `alsoUndo`: those logged by the same save. When
  * `picked` is a Food linked to an Item that is not out, the Item's next stock action is offered beside Undo. The
  * snackbar outlives the step that logged, so a failure is reported on the snackbar, not in screen state.
  */
