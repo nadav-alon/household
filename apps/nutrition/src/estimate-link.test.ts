@@ -40,6 +40,7 @@ describe('parseEstimateLink', () => {
       fatG: '',
       servings: '1',
       estimated: false,
+      unreadable: ['kcal', 'proteinG', 'fatG'],
     })
   })
 

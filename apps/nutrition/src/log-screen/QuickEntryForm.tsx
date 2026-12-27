@@ -10,7 +10,7 @@ import { useFocusFirstInvalid } from '../use-focus-first-invalid.ts'
 import { errorMessage } from '../error-message.ts'
 import { findSameFood, type FoodFields, type Foods, type SavedFood } from '../foods/foods.ts'
 import { MACRO_ERROR, NAME_ERROR } from '../food-field-errors.ts'
-import { MACROS, type MacroKey } from '../macros.ts'
+import { CALORIES, MACRO_ROW, MACROS, type Macro, type MacroKey } from '../macros.ts'
 import { MlPerServingField } from '../MlPerServingField.tsx'
 import { parseMlPerServing } from '../ml-per-serving.ts'
 import type { ProductLookup } from '../open-food-facts/open-food-facts.ts'
@@ -21,9 +21,13 @@ import { logPicked, showLogged, type LogStepProps, type Picked } from './log-pic
 
 type MacroText = Record<MacroKey, string>
 
-/** The message for a macro's text, or undefined when it is a number of zero or more. */
-function macroError(text: string): string | undefined {
-  if (text.trim() === '') return MACRO_ERROR
+/**
+ * The message for a macro's text, or undefined when it is a number of zero or more; a blank one is fine
+ * unless it is required. `badInput` marks a value that could not be read, leaving the text empty.
+ */
+function macroError(text: string, required: boolean, badInput: boolean): string | undefined {
+  if (badInput) return MACRO_ERROR
+  if (text.trim() === '') return required ? MACRO_ERROR : undefined
   const value = Number(text)
   if (!Number.isFinite(value) || value < 0) return MACRO_ERROR
   return undefined
@@ -91,6 +95,12 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
     carbsG: estimate?.carbsG ?? '',
     fatG: estimate?.fatG ?? '',
   })
+  /** The macro fields holding text the number input could not parse, which it reports as empty, or that the estimate link gave unreadably. */
+  const [macroBadInput, setMacroBadInput] = useState<Partial<Record<MacroKey, boolean>>>(() =>
+    Object.fromEntries((estimate?.unreadable ?? []).map((key) => [key, true])),
+  )
+  const macroBadInputRef = useRef(macroBadInput)
+  macroBadInputRef.current = macroBadInput
   const [saveAsFood, setSaveAsFood] = useState(estimate !== undefined || itemId !== undefined)
   const [place, setPlace] = useState(estimate?.place ?? '')
   const [servingLabel, setServingLabel] = useState('')
@@ -128,7 +138,7 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
         rebaseOnPrefill.current = latestSnapshot.current === initialSnapshot.current
         // The Member's own typing wins over what arrives late: only a field still as it started is filled.
         setName((typed) => (typed === startName.current ? product.name : typed))
-        setMacroText((typed) => Object.fromEntries(MACROS.map(({ key }) => [key, typed[key] === '' ? product.perServing[key] : typed[key]])) as MacroText)
+        setMacroText((typed) => Object.fromEntries(MACROS.map(({ key }) => [key, typed[key] === '' && macroBadInputRef.current[key] !== true ? product.perServing[key] : typed[key]])) as MacroText)
         setServingLabel((typed) => (typed === '' ? (product.servingLabel ?? '') : typed))
         if (!estimatedTouched.current) setEstimated(true)
         setLookup('found')
@@ -140,7 +150,7 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
     }
   }, [barcode, lookUpProduct])
 
-  const formSnapshot = JSON.stringify([name, macroText, saveAsFood, place, servingLabel, mlText, mlBadInput, estimated])
+  const formSnapshot = JSON.stringify([name, macroText, MACROS.map(({ key }) => macroBadInput[key] === true), saveAsFood, place, servingLabel, mlText, mlBadInput, estimated])
   const latestSnapshot = useRef(formSnapshot)
   latestSnapshot.current = formSnapshot
   /** The form as it started, or as an untouched form was left by a late prefill; unsaved input is whatever differs from it. */
@@ -156,12 +166,10 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
 
   const trimmedName = name.trim()
   const nameError = trimmedName === '' ? NAME_ERROR : undefined
-  const macroErrors: Record<MacroKey, string | undefined> = {
-    kcal: macroError(macroText.kcal),
-    proteinG: macroError(macroText.proteinG),
-    carbsG: macroError(macroText.carbsG),
-    fatG: macroError(macroText.fatG),
-  }
+  // Only Calories is required; a blank macro is saved as 0.
+  const macroErrors = Object.fromEntries(
+    MACROS.map(({ key }) => [key, macroError(macroText[key], key === CALORIES.key, macroBadInput[key] === true)]),
+  ) as Record<MacroKey, string | undefined>
   const ml = parseMlPerServing(mlText, mlBadInput)
   const mlError = 'error' in ml ? ml.error : undefined
   const valid = values !== undefined && mlError === undefined && nameError === undefined && MACROS.every(({ key }) => macroErrors[key] === undefined)
@@ -246,11 +254,29 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
     }
   }
 
+  const macroField = ({ key, fieldLabel }: Macro) => (
+    <TextField
+      key={key}
+      label={fieldLabel}
+      type="number"
+      inputMode="decimal"
+      step="any"
+      value={macroText[key]}
+      onInput={(event) => {
+        const { value, validity } = event.currentTarget
+        touch(key)
+        setMacroBadInput({ ...macroBadInput, [key]: value === '' && validity.badInput })
+        setMacroText({ ...macroText, [key]: value })
+      }}
+      error={shows(key) ? macroErrors[key] : undefined}
+    />
+  )
+
   return (
     <main class="screen log-quick">
       <BackArrow onClick={() => leave(onBack)} />
       <h2 class="screen-headline">Quick entry</h2>
-      <form ref={formRef} class="stack" onSubmit={handleSubmit}>
+      <form ref={formRef} class="stack" noValidate onSubmit={handleSubmit}>
         <TextField
           label="Name"
           value={name}
@@ -260,21 +286,8 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
           }}
           error={shows('name') ? nameError : undefined}
         />
-        {MACROS.map(({ key, fieldLabel }) => (
-          <TextField
-            key={key}
-            label={fieldLabel}
-            type="number"
-            inputMode="decimal"
-            step="any"
-            value={macroText[key]}
-            onInput={(event) => {
-              touch(key)
-              setMacroText({ ...macroText, [key]: event.currentTarget.value })
-            }}
-            error={shows(key) ? macroErrors[key] : undefined}
-          />
-        ))}
+        {macroField(CALORIES)}
+        <div class="macro-row">{MACRO_ROW.map(macroField)}</div>
         <MlPerServingField
           value={mlText}
           error={saveTapped ? mlError : undefined}
