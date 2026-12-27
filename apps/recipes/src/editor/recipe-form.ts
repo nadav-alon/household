@@ -198,7 +198,8 @@ function isWebAddress(value: string): boolean {
   return protocol === 'http:' || protocol === 'https:'
 }
 
-function isNutritionBlank(nutrition: NutritionDraft): boolean {
+/** Whether no Nutrition per Serving has been entered, so none is required or saved. */
+export function isNutritionBlank(nutrition: NutritionDraft): boolean {
   return nutrition.kind === '' && NUTRITION_PARTS.every((part) => nutrition[part].trim() === '')
 }
 
@@ -229,14 +230,6 @@ export function fieldProblems(draft: RecipeDraft): Problem[] {
   if (sourceUrl !== '' && !isWebAddress(sourceUrl)) {
     found.push({ message: 'Enter a full web address, such as https://example.com/soup.', field: fieldId.sourceUrl })
   }
-  if (!isNutritionBlank(draft.nutrition)) {
-    for (const part of NUTRITION_PARTS) {
-      if (parseMacro(part, draft.nutrition[part]) === undefined) {
-        found.push({ message: 'Enter a number, zero or above.', field: fieldId.nutrition(part) })
-      }
-    }
-    if (draft.nutrition.kind === '') found.push({ message: 'Say whether this is from the source or an estimate.', field: fieldId.nutrition('kind') })
-  }
   filledIngredients(draft.ingredients).forEach((ingredient) => {
     const quantity = ingredient.quantity.trim()
     if (ingredient.name.trim() === '') found.push({ message: 'Name the Ingredient.', field: fieldId.ingredient(ingredient, 'name') })
@@ -247,6 +240,14 @@ export function fieldProblems(draft: RecipeDraft): Problem[] {
       found.push({ message: 'Enter a quantity, or clear the unit.', field: fieldId.ingredient(ingredient, 'quantity') })
     }
   })
+  if (!isNutritionBlank(draft.nutrition)) {
+    for (const part of NUTRITION_PARTS) {
+      if (parseMacro(part, draft.nutrition[part]) === undefined) {
+        found.push({ message: 'Enter a number, zero or above.', field: fieldId.nutrition(part) })
+      }
+    }
+    if (draft.nutrition.kind === '') found.push({ message: 'Say whether this is from the source or an estimate.', field: fieldId.nutrition('kind') })
+  }
   return found
 }
 
