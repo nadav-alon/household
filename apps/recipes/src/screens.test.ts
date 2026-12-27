@@ -175,6 +175,21 @@ describe('Editor section Add button', () => {
   })
 })
 
+describe('Editor section rhythm', () => {
+  it('stands a section spacing-2 beyond the form gap from what surrounds it, and its heading spacing-2 from its content', () => {
+    expect(rule('\\.screen > \\* \\+ \\.editor-section,\\s*\\.editor-section \\+ :not\\(\\.editor-section\\)')).toMatch(
+      /margin-top:\s*var\(--md-sys-spacing-2\)/,
+    )
+    expect(rule('\\.editor-section > :first-child')).toMatch(/margin-bottom:\s*calc\(-1 \* var\(--md-sys-spacing-2\)\)/)
+    // The negative margin above halves this gap, so the heading's spacing-2 depends on it.
+    expect(rule('\\.editor-section')).toMatch(/gap:\s*var\(--md-sys-spacing-4\)/)
+  })
+
+  it('stands Delete Recipe spacing-2 beyond the form gap from the Notes group above it', () => {
+    expect(rule('\\.screen > \\.ui-button--destructive')).toMatch(/margin-top:\s*var\(--md-sys-spacing-2\)/)
+  })
+})
+
 describe('Row card', () => {
   it('is outlined in a theme colour-role token, with a gap between consecutive cards', () => {
     const card = rule('\\.row-card')
