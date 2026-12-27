@@ -13,7 +13,7 @@ import type { SavedFood } from '../foods/foods.ts'
 import { MACROS, type MacroKey } from '../macros.ts'
 import { parseMlPerServing } from '../ml-per-serving.ts'
 import { pickedFood, type Picked } from './log-picked.ts'
-import { macroError, numberField, toNutrition } from './macro-fields.tsx'
+import { macroErrors, numberField, toNutrition } from './macro-fields.tsx'
 
 /** The message for a drink whose ml is empty or not above zero. */
 const DRINK_ML_ERROR = 'Enter the drink’s ml, a number above zero.'
@@ -119,14 +119,10 @@ export function useDrink(foods: readonly SavedFood[], showErrors: boolean, linke
   const edit = (changes: Partial<DrinkFields>) => setDraft({ ...draft, fields: { ...fields, ...changes } })
   const ml = parseMlPerServing(fields.ml)
   const drinkMl = 'error' in ml ? undefined : ml.ml
-  const unreadable = (key: MacroKey) => draft.kind === 'link' && draft.badInput[key] === true
   const errors = {
     name: fields.name.trim() === '' ? NAME_ERROR : undefined,
     ml: drinkMl === undefined ? DRINK_ML_ERROR : undefined,
-    kcal: macroError(fields.kcal, true, unreadable('kcal')),
-    proteinG: macroError(fields.proteinG, true, unreadable('proteinG')),
-    carbsG: macroError(fields.carbsG, true, unreadable('carbsG')),
-    fatG: macroError(fields.fatG, true, unreadable('fatG')),
+    ...macroErrors(fields, draft.kind === 'link' ? draft.badInput : {}),
   }
   const valid = Object.values(errors).every((message) => message === undefined)
   const picked: Picked | undefined =

@@ -1291,6 +1291,36 @@ describe('LogScreen opened from an estimate link', () => {
       expect(entriesOn(log, TODAY).find((entry) => entry.name === 'Coke')).toMatchObject({ nutrition: { kcal: 140 } })
     })
 
+    it('saves a drink’s blank Protein, Carbs and Fat as 0', async () => {
+      const { log, onDone } = await setupLink(withDrink)
+      for (const label of ['Drink protein (g)', 'Drink carbs (g)', 'Drink fat (g)']) {
+        fireEvent.input(screen.getByLabelText(label), { target: { value: '' } })
+      }
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(onDone).toHaveBeenCalled())
+      expect(entriesOn(log, TODAY).find((entry) => entry.name === 'Coke')).toMatchObject({ nutrition: { kcal: 139, proteinG: 0, carbsG: 0, fatG: 0 } })
+    })
+
+    it('blocks saving a drink with blank Calories, with a message', async () => {
+      const { log, onDone } = await setupLink(withDrink)
+      fireEvent.input(screen.getByLabelText('Drink calories (kcal)'), { target: { value: '' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      expect(screen.getByText('Enter a number, zero or more.')).toBeInTheDocument()
+      expect(onDone).not.toHaveBeenCalled()
+      expect(entriesOn(log, TODAY)).toEqual([])
+    })
+
+    it.each(['Drink calories (kcal)', 'Drink protein (g)', 'Drink carbs (g)', 'Drink fat (g)'])('blocks saving %s text the number input cannot parse, with a message', async (label) => {
+      const { log, onDone } = await setupLink(withDrink)
+      const input = screen.getByLabelText(label)
+      Object.defineProperty(input, 'validity', { value: { badInput: true }, configurable: true })
+      fireEvent.input(input, { target: { value: '' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      expect(screen.getByText('Enter a number, zero or more.')).toBeInTheDocument()
+      expect(onDone).not.toHaveBeenCalled()
+      expect(entriesOn(log, TODAY)).toEqual([])
+    })
+
     it('shows no drink fields for a link without one', async () => {
       await setupLink(full)
       expect(screen.queryByLabelText('Drink name')).not.toBeInTheDocument()
