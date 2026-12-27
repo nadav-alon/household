@@ -1747,6 +1747,25 @@ describe('RecipeEditor collapsed Ingredients', () => {
     expect(screen.getByRole('button', { name: 'Oil · 1 tbsp' })).toBeInTheDocument()
   })
 
+  it('keeps the unit singular for a fraction below one, stored or typed', () => {
+    const halves: RecipeEntry = { id: entry.id, recipe: { ...entry.recipe, ingredients: [{ name: 'Milk', quantity: 0.5, unit: 'cup' }] } }
+    render(<RecipeEditor store={fakeRecipeStore([halves])} itemsPort={itemsPort()} entry={halves} />)
+    const toggle = screen.getByRole('button', { name: 'Milk · 1/2 cup' })
+    fireEvent.click(toggle)
+    fireEvent.input(field('Ingredient 1 quantity'), { target: { value: '¾' } })
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAccessibleName('Milk · ¾ cup')
+  })
+
+  it('shows the unit as chosen beside text that is not a quantity', () => {
+    renderSaved()
+    const toggle = screen.getByRole('button', { name: 'Eggs · 4 pieces · In Catalogue' })
+    fireEvent.click(toggle)
+    fireEvent.input(field('Ingredient 1 quantity'), { target: { value: '1/' } })
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAccessibleName('Eggs · 1/ piece · In Catalogue')
+  })
+
   it('shows a chevron on each summary, turned over while the card is open', () => {
     renderSaved()
     const toggle = screen.getByRole('button', { name: 'Salt' })

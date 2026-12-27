@@ -120,7 +120,7 @@ const FRACTION_OR_MIXED_NUMBER = /^(?:(?<whole>\d+)\s+)?(?<numerator>\d+)\/(?<de
  * The number a quantity's text stands for: plain decimal text (no exponent, hex or `Infinity`), a
  * fraction (`1/2`) or a mixed number (`1 1/2`), or a vulgar-fraction character alone or after a whole number (`½`, `1½`). A fraction's numerator and denominator must both be above zero. Undefined unless that number is finite and above zero.
  */
-function parseQuantity(text: string): number | undefined {
+export function parseQuantity(text: string): number | undefined {
   const vulgar = VULGAR_FRACTION.exec(text)?.groups
   const fraction = FRACTION_OR_MIXED_NUMBER.exec(text)?.groups
   if (fraction && (Number(fraction.numerator) === 0 || Number(fraction.denominator) === 0)) return undefined

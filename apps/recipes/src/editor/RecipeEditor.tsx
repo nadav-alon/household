@@ -49,6 +49,7 @@ import {
   recipeOf,
   NUTRITION_PARTS,
   UNITS,
+  parseQuantity,
   updated,
   without,
   type IngredientDraft,
@@ -357,7 +358,8 @@ function IngredientRow({ ingredient, open, onToggle, fieldProps, items, position
   const blank = ingredient.name.trim() === ''
   const toggleAssumed = (ticked: boolean) => onChange({ link: ticked ? ASSUMED : UNLINKED })
   const quantity = ingredient.quantity.trim()
-  const unit = ingredient.unit === '' ? undefined : unitText(ingredient.unit, quantity === '' ? undefined : Number(quantity))
+  // Text that is not a quantity (yet) has no plural to pick, so the unit stays as chosen.
+  const unit = ingredient.unit === '' || quantity === '' ? undefined : (unitText(ingredient.unit, parseQuantity(quantity)) ?? ingredient.unit)
   const amount = [quantity, unit].filter((part) => part !== undefined && part !== '').join(' ')
   const title = blank ? row : ingredient.name
   const word = LINK_WORDS[link.kind === 'none' ? (assumed ? 'assumed' : 'unlinked') : link.kind]
