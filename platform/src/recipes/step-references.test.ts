@@ -58,6 +58,17 @@ test("formatAmount rounds to whole grams and shows spoons as fractions", () => {
   assert.equal(formatAmount({ name: "egg", quantity: 2 }), "2 egg");
 });
 
+test("formatAmount writes less than 1 kg or l in grams or ml, and never reads 0 for a positive amount", () => {
+  const salt = { name: "salt", quantity: 1, unit: "kg" } as const;
+  const some = referenceAmount(salt, { kind: "exact", quantity: 4, unit: "g" });
+  assert.equal(some && formatAmount(some), "4 g salt");
+  assert.equal(formatAmount({ name: "flour", quantity: 1 / 3, unit: "kg" }), "333 g flour");
+  assert.equal(formatAmount({ name: "milk", quantity: 0.25, unit: "l" }), "250 ml milk");
+  assert.equal(formatAmount({ name: "flour", quantity: 1.5, unit: "kg" }), "1.5 kg flour");
+  assert.equal(formatAmount({ name: "saffron", quantity: 0.25, unit: "g" }), "¼ g saffron");
+  assert.equal(formatAmount({ name: "saffron", quantity: 0.01, unit: "tsp" }), "0.01 tsp saffron");
+});
+
 test("ingredientUses lists every use of one Ingredient in order with its amount", () => {
   const recipe = {
     ingredients: [{ name: "flour", quantity: 120, unit: "g" as const }, { name: "salt" }],

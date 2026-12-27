@@ -120,6 +120,8 @@ const FRACTIONS: ReadonlyArray<readonly [number, string]> = [
 ];
 
 function formatCount(value: number): string {
+  // Too small for any fraction or two decimals: one significant figure, so it never reads 0.
+  if (value < 0.02) return String(Number(value.toPrecision(1)));
   const whole = Math.floor(value);
   const rest = value - whole;
   if (rest < 0.02) return String(whole);
@@ -129,13 +131,22 @@ function formatCount(value: number): string {
   return String(Math.round(value * 100) / 100);
 }
 
-/** An amount as shown: whole grams and ml, spoons, cups and pieces as ½, ⅓, ¼; the name alone when there is no quantity. */
+/** Whole grams and ml; a fraction of one only where the whole number would read 0. */
+function formatWhole(value: number): string {
+  const whole = Math.round(value);
+  return whole === 0 ? formatCount(value) : String(whole);
+}
+
+/** An amount as shown: whole grams and ml (kg and l below 1 are written in them), spoons, cups and pieces as ½, ⅓, ¼; the name alone when there is no quantity. */
 export function formatAmount(amount: ReferenceAmount): string {
   const { name, quantity, unit } = amount;
   if (quantity === undefined) return name;
   if (unit === undefined) return `${formatCount(quantity)} ${name}`;
-  if (unit === "g" || unit === "ml") return `${Math.round(quantity)} ${unit} ${name}`;
-  if (unit === "kg" || unit === "l") return `${Math.round(quantity * 100) / 100} ${unit} ${name}`;
+  if (unit === "g" || unit === "ml") return `${formatWhole(quantity)} ${unit} ${name}`;
+  if (unit === "kg" || unit === "l") {
+    if (quantity >= 1) return `${Math.round(quantity * 100) / 100} ${unit} ${name}`;
+    return `${formatWhole(quantity * UNIT_KINDS[unit].factor)} ${unit === "kg" ? "g" : "ml"} ${name}`;
+  }
   return `${formatCount(quantity)} ${unit} ${name}`;
 }
 
