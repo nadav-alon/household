@@ -25,7 +25,7 @@ import { choose } from '../testing/select.ts'
 import { nextTask } from '../testing/nextTask.ts'
 import { dialogField, addNewItem } from '../testing/addItem.ts'
 import { resetPendingPop } from 'household-ui/testing/pendingPop.ts'
-import { teardownDialogs } from 'household-ui/testing/dialog.ts'
+import { stubViewport, teardownDialogs } from 'household-ui/testing/dialog.ts'
 import StorefrontIcon from '~icons/material-symbols/storefront'
 import SellIcon from '~icons/material-symbols/sell'
 import { declaration, mediaBlock, outsideMediaBlock, tokenUsage } from '../testing/css.ts'
@@ -804,12 +804,13 @@ describe('the Item dialog layout', () => {
     expect(document.activeElement).toBe(screen.getByLabelText('Name'))
   })
 
-  it('opens with focus in Name when editing', () => {
+  it.each([412, 915])('opens with focus on the title, so no field has it, when editing at %ipx wide', (width) => {
+    stubViewport(width)
     renderWith([bandages], [medicine], [pharmacy])
     fireEvent.click(screen.getByRole('button', { name: /^Bandages/ }))
 
-    expect(screen.getByRole('dialog', { name: 'Edit Item' })).toBeInTheDocument()
-    expect(document.activeElement).toBe(screen.getByLabelText('Name'))
+    const dialog = screen.getByRole('dialog', { name: 'Edit Item' })
+    expect(document.activeElement).toBe(within(dialog).getByRole('heading', { name: 'Edit Item' }))
   })
 
   it('moves focus to the first invalid field when Add fails validation', () => {
