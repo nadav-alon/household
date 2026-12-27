@@ -5,6 +5,7 @@ import {
   SchemeFidelity,
   Hct,
   TonalPalette,
+  labFromArgb,
 } from '@material/material-color-utilities'
 
 declare const hexColourBrand: unique symbol
@@ -107,23 +108,10 @@ function contrastRatio(a: number, b: number): number {
   return (hi + 0.05) / (lo + 0.05)
 }
 
-/** The contrast generated on-container text reaches on its container (WCAG AAA). */
-const onContainerContrast = 7
-
-/** The tone of `palette` nearest `container` that reaches `onContainerContrast` on it: darker in light, lighter in dark. */
-function onContainerArgb(palette: TonalPalette, container: number, mode: ColourMode): number {
-  const step = mode === 'light' ? -1 : 1
-  for (let tone = Math.round(Hct.fromInt(container).tone); tone >= 0 && tone <= 100; tone += step) {
-    const argb = palette.tone(tone)
-    if (contrastRatio(argb, container) >= onContainerContrast) return argb
-  }
-  return palette.tone(mode === 'light' ? 0 : 100)
-}
-
 /** The tone every primary, secondary and tertiary container takes: pale in light, deep in dark, so containers sit quietly beside the saturated `primary`. */
 const containerTones = { light: 90, dark: 30 } as const
 
-/** Which of the scheme's palettes each container role is a tone of. */
+/** Which of the scheme's palettes each container role is a tone of, except that the light secondary container may take a lower chroma of its palette's hue: see `lightSecondaryContainerPalette`. */
 const containerPalettes = {
   primaryContainer: 'primaryPalette',
   secondaryContainer: 'secondaryPalette',
@@ -145,12 +133,62 @@ function isOnContainerRole(role: ColourRoleName): role is keyof typeof container
   return role in containerOf
 }
 
-function containerPalette(derived: SchemeFidelity, container: keyof typeof containerPalettes): TonalPalette {
+/** The CIE76 ΔE the light secondary container keeps from the primary container, so the FAB stands out from the tonal buttons. */
+const minimumPrimaryContainerDifference = 5
+/** The CIE76 ΔE a capped secondary container keeps from the higher surfaces, so it still reads as filled; about the smallest a viewer can tell apart. */
+const minimumSurfaceDifference = 2.3
+
+/** CIE76 colour difference of two `0xAARRGGBB` colours. */
+function colourDifference(a: number, b: number): number {
+  const [la, lb] = [a, b].map((argb) => labFromArgb(argb))
+  return Math.hypot(la[0] - lb[0], la[1] - lb[1], la[2] - lb[2])
+}
+
+/**
+ * The secondary palette for the light secondary container. At tone 90 the sRGB gamut clips the primary and secondary palettes to
+ * the same colour for some seeds; only then is the chroma lowered, to the highest that is apart from both the primary container
+ * and the surfaces cards and dialogs are painted with. A seed with no such chroma keeps the scheme's palette.
+ */
+function lightSecondaryContainerPalette(derived: SchemeFidelity): TonalPalette {
+  const palette = derived.secondaryPalette
+  const tone = containerTones.light
+  const primary = derived.primaryPalette.tone(tone)
+  if (colourDifference(palette.tone(tone), primary) >= minimumPrimaryContainerDifference) return palette
+  const surfaces = [MaterialDynamicColors.surfaceContainerHigh, MaterialDynamicColors.surfaceContainerHighest]
+    .map((surface) => surface.getArgb(derived))
+  for (let chroma = Math.floor(palette.chroma); chroma >= 0; chroma--) {
+    const capped = TonalPalette.fromHueAndChroma(palette.hue, chroma)
+    const argb = capped.tone(tone)
+    if (
+      colourDifference(argb, primary) >= minimumPrimaryContainerDifference &&
+      surfaces.every((surface) => colourDifference(argb, surface) >= minimumSurfaceDifference)
+    ) return capped
+  }
+  return palette
+}
+
+function containerPalette(derived: SchemeFidelity, container: keyof typeof containerPalettes, mode: ColourMode): TonalPalette {
+  if (container === 'secondaryContainer' && mode === 'light') return lightSecondaryContainerPalette(derived)
   return derived[containerPalettes[container]]
 }
 
 function containerArgb(derived: SchemeFidelity, role: keyof typeof containerPalettes, mode: ColourMode): number {
-  return containerPalette(derived, role).tone(containerTones[mode])
+  return containerPalette(derived, role, mode).tone(containerTones[mode])
+}
+
+/** The contrast generated on-container text reaches on its container (WCAG AAA). */
+const onContainerContrast = 7
+
+/** The tone of `palette` nearest `container` that reaches `onContainerContrast` on it: darker in light, lighter in dark. */
+function onContainerArgb(derived: SchemeFidelity, role: keyof typeof containerPalettes, mode: ColourMode): number {
+  const palette = containerPalette(derived, role, mode)
+  const container = palette.tone(containerTones[mode])
+  const step = mode === 'light' ? -1 : 1
+  for (let tone = Math.round(Hct.fromInt(container).tone); tone >= 0 && tone <= 100; tone += step) {
+    const argb = palette.tone(tone)
+    if (contrastRatio(argb, container) >= onContainerContrast) return argb
+  }
+  return palette.tone(mode === 'light' ? 0 : 100)
 }
 
 /** M3's fixed hue for error. */
@@ -196,10 +234,7 @@ function roleHex(derived: SchemeFidelity, role: ColourRoleName, mode: ColourMode
     return hexColour(hexFromArgb(argb))
   }
   if (isContainerRole(role)) return hexColour(hexFromArgb(containerArgb(derived, role, mode)))
-  if (isOnContainerRole(role)) {
-    const container = containerOf[role]
-    return hexColour(hexFromArgb(onContainerArgb(containerPalette(derived, container), containerArgb(derived, container, mode), mode)))
-  }
+  if (isOnContainerRole(role)) return hexColour(hexFromArgb(onContainerArgb(derived, containerOf[role], mode)))
   if (isWarningRole(role)) {
     return hexColour(hexFromArgb(warningPalette.tone(warningTones[role][mode])))
   }
