@@ -1,9 +1,27 @@
 import { INGREDIENT_UNITS, type Ingredient, type IngredientUnit, type Recipe } from "./recipe.ts";
 
+declare const shareBrand: unique symbol;
+
+/** A share of an Ingredient, as written: a fraction above 0 and at most the whole. */
+export type Share = { readonly numerator: number; readonly denominator: number; readonly [shareBrand]: true };
+
+export function isShare(value: { readonly numerator: number; readonly denominator: number }): value is Share {
+  const { numerator, denominator } = value;
+  return Number.isInteger(numerator) && Number.isInteger(denominator) && numerator > 0 && numerator <= denominator;
+}
+
+export function share(numerator: number, denominator: number): Share {
+  const value = { numerator, denominator };
+  if (!isShare(value)) {
+    throw new Error(`Share must be above 0 and at most the whole, got ${numerator}/${denominator}`);
+  }
+  return value;
+}
+
 /** How much of an Ingredient a reference uses: all of it, a share of it, or an exact amount. */
 export type ReferenceUse =
   | { readonly kind: "all" }
-  | { readonly kind: "share"; readonly numerator: number; readonly denominator: number }
+  | { readonly kind: "share"; readonly share: Share }
   | { readonly kind: "exact"; readonly quantity: number; readonly unit?: IngredientUnit };
 
 /**
@@ -27,12 +45,10 @@ const EXACT = /^(\d+(?:\.\d+)?)(?:\s*([a-z]+))?$/;
 function parseUse(raw: string | undefined): ReferenceUse | undefined {
   if (raw === undefined) return { kind: "all" };
   const text = raw.trim();
-  const share = SHARE.exec(text);
-  if (share !== null) {
-    const numerator = Number(share[1]);
-    const denominator = Number(share[2]);
-    if (numerator > 0 && numerator <= denominator) return { kind: "share", numerator, denominator };
-    return undefined;
+  const fraction = SHARE.exec(text);
+  if (fraction !== null) {
+    const written = { numerator: Number(fraction[1]), denominator: Number(fraction[2]) };
+    return isShare(written) ? { kind: "share", share: written } : undefined;
   }
   const exact = EXACT.exec(text);
   if (exact !== null) {
@@ -109,7 +125,7 @@ export function referenceAmount(ingredient: Ingredient, use: ReferenceUse): Refe
     case "all":
       return amount(quantity);
     case "share":
-      return amount((quantity * use.numerator) / use.denominator);
+      return amount((quantity * use.share.numerator) / use.share.denominator);
     case "exact": {
       if (unit === undefined || use.unit === undefined) return unit === use.unit ? amount(use.quantity) : undefined;
       if (!sameKind(unit, use.unit)) return undefined;

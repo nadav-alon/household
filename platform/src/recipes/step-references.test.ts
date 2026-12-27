@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { recipeSchema, type Ingredient } from "./recipe.ts";
-import { formatAmount, formatQuantity, ingredientFraction, ingredientUses, parseStep, referenceAmount, stepReferenceProblems } from "./step-references.ts";
+import { formatAmount, formatQuantity, ingredientFraction, ingredientUses, parseStep, referenceAmount, share, stepReferenceProblems } from "./step-references.ts";
 
 test("parseStep splits a Step into text and the three kinds of reference", () => {
   const parts = parseStep("Mix {flour}, add {sugar: 1/2} and {salt: 60 g} well");
@@ -11,7 +11,7 @@ test("parseStep splits a Step into text and the three kinds of reference", () =>
       "Mix ",
       { name: "flour", use: { kind: "all" } },
       ", add ",
-      { name: "sugar", use: { kind: "share", numerator: 1, denominator: 2 } },
+      { name: "sugar", use: { kind: "share", share: share(1, 2) } },
       " and ",
       { name: "salt", use: { kind: "exact", quantity: 60, unit: "g" } },
       " well",
@@ -32,7 +32,7 @@ const salt = { name: "salt" };
 
 test("referenceAmount works out all, a share and an exact amount", () => {
   assert.deepEqual(referenceAmount(flour, { kind: "all" }), flour);
-  assert.deepEqual(referenceAmount(flour, { kind: "share", numerator: 1, denominator: 2 }), { ...flour, quantity: 60 });
+  assert.deepEqual(referenceAmount(flour, { kind: "share", share: share(1, 2) }), { ...flour, quantity: 60 });
   assert.deepEqual(referenceAmount(flour, { kind: "exact", quantity: 0.03, unit: "kg" }), { ...flour, quantity: 30 });
 });
 
@@ -44,14 +44,14 @@ test("referenceAmount converts only between units of the same kind", () => {
 });
 
 test("an Ingredient with no quantity gives its name alone", () => {
-  assert.deepEqual(referenceAmount(salt, { kind: "share", numerator: 1, denominator: 2 }), { name: "salt" });
+  assert.deepEqual(referenceAmount(salt, { kind: "share", share: share(1, 2) }), { name: "salt" });
   assert.equal(formatAmount({ name: "salt" }), "salt");
 });
 
 test("formatAmount rounds to whole grams and shows spoons as fractions", () => {
-  const third = referenceAmount({ name: "flour", quantity: 100, unit: "g" }, { kind: "share", numerator: 1, denominator: 3 });
+  const third = referenceAmount({ name: "flour", quantity: 100, unit: "g" }, { kind: "share", share: share(1, 3) });
   assert.equal(third && formatAmount(third), "33 g flour");
-  const half = referenceAmount({ name: "salt", quantity: 1, unit: "tsp" }, { kind: "share", numerator: 1, denominator: 2 });
+  const half = referenceAmount({ name: "salt", quantity: 1, unit: "tsp" }, { kind: "share", share: share(1, 2) });
   assert.equal(half && formatAmount(half), "½ tsp salt");
   assert.equal(formatAmount({ name: "salt", quantity: 1 / 3, unit: "tsp" }), "⅓ tsp salt");
   assert.equal(formatAmount({ name: "salt", quantity: 1.25, unit: "tsp" }), "1¼ tsp salt");
@@ -121,6 +121,12 @@ test("ingredientFraction refuses what is not a fraction of an Ingredient", () =>
   assert.equal(ingredientFraction(1.5), 1.5);
   assert.throws(() => ingredientFraction(-0.5), /-0\.5/);
   assert.throws(() => ingredientFraction(Number.NaN), /NaN/);
+});
+
+test("share refuses what is not a share of an Ingredient", () => {
+  for (const [numerator, denominator] of [[3, 0], [0, 2], [3, 2], [0.5, 1]] as const) {
+    assert.throws(() => share(numerator, denominator), /Share must be/);
+  }
 });
 
 test("ingredientUses lists every use of one Ingredient in order with its amount", () => {
