@@ -41,8 +41,8 @@
   }
 }
 
-/* The Recipe view's Cook button, and the Edit Recipe button that stands in for it on a Recipe with nothing to cook, fill the column on a phone
-   and, from 600px, hug their labels at the column's start. */
+/* The Recipe view's Cook button, the Edit Recipe button that stands in for it on a Recipe with nothing to cook, and Cook mode's Next and Done
+   buttons fill the column on a phone and, from 600px, hug their labels at the column's start. */
 @media (min-width: 600px) {
   .recipe-view > .ui-button--filled {
     align-self: flex-start;
@@ -51,10 +51,7 @@
   .recipe-empty > .ui-button {
     align-self: flex-start;
   }
-}
 
-/* Cook mode's Next and Done buttons do the same: full width on a phone, hugging their label from 600px. */
-@media (min-width: 600px) {
   .cook-mode > .ui-button--filled {
     align-self: flex-start;
   }

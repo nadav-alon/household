@@ -122,10 +122,10 @@ describe('Edit Recipe button on a Recipe with nothing to cook', () => {
 })
 
 describe('Next and Done buttons on Cook mode', () => {
-  const block = /@media \(min-width: 600px\)\s*\{\s*\.cook-mode > \.ui-button--filled\s*\{[^}]*\}/.exec(css)?.[0] ?? ''
+  const wide = [...css.matchAll(/@media \(min-width: 600px\)\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g)].map(([block]) => block).join('\n')
 
   it('hug their label at the start of the column from 600px', () => {
-    expect(block).toMatch(/align-self:\s*flex-start/)
+    expect(wide).toMatch(/\.cook-mode > \.ui-button--filled\s*\{[^}]*align-self:\s*flex-start/)
   })
 
   it('stay full width below 600px', () => {
