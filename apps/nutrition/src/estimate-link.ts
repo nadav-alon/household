@@ -1,14 +1,17 @@
 import { MACROS, type MacroKey } from './macros.ts'
 
-/** The drink an estimate link carries, as the text of each field of the form's drink section. */
-export interface EstimateDrink {
+/** A drink being added beside what is logged, as the text of each of its fields. */
+export interface DrinkFields {
   readonly name: string
-  /** Empty when the link gave none or an invalid one, so the form asks for it. */
   readonly ml: string
   readonly kcal: string
   readonly proteinG: string
   readonly carbsG: string
   readonly fatG: string
+}
+
+/** The drink an estimate link carries. `ml` is empty when the link gave none or an invalid one, so the form asks for it. */
+export interface EstimateDrink extends DrinkFields {
   /** The macros the link gave a value for that is not a number of zero or more; absent when there are none. */
   readonly unreadable?: readonly MacroKey[]
 }

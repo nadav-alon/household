@@ -5,7 +5,7 @@ import { Button } from 'household-ui/ui/Button.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { TextField } from 'household-ui/ui/TextField.tsx'
-import type { EstimateDrink } from '../estimate-link.ts'
+import type { DrinkFields, EstimateDrink } from '../estimate-link.ts'
 import { NAME_ERROR } from '../food-field-errors.ts'
 import { byName } from '../foods/matches.ts'
 import { supportingLine } from '../foods/supporting-line.ts'
@@ -25,7 +25,7 @@ export interface LinkedDrink {
 }
 
 /** The drink being added: typed as a name and ml, carried by an estimate link, which also has macros to edit, or a saved Food. */
-type Draft = { kind: 'typed'; fields: EstimateDrink } | { kind: 'link'; fields: EstimateDrink; estimated: boolean } | { kind: 'food'; food: DrinkFood }
+type Draft = { kind: 'typed'; fields: DrinkFields } | { kind: 'link'; fields: DrinkFields; estimated: boolean } | { kind: 'food'; food: DrinkFood }
 
 /** A saved Food that is a Drink. */
 type DrinkFood = SavedFood & { mlPerServing: nutrition.Milliliters }
@@ -34,7 +34,7 @@ function isDrink(food: SavedFood): food is DrinkFood {
   return food.mlPerServing !== undefined
 }
 
-const EMPTY_DRINK: EstimateDrink = { name: '', ml: '', kcal: '0', proteinG: '0', carbsG: '0', fatG: '0' }
+const EMPTY_DRINK: DrinkFields = { name: '', ml: '', kcal: '0', proteinG: '0', carbsG: '0', fatG: '0' }
 
 export interface DrinkState {
   /** The "Add a drink" button, or the drink's fields once added. */
@@ -109,7 +109,7 @@ export function useDrink(foods: readonly SavedFood[], showErrors: boolean, linke
 
   const drinks = draft.kind === 'typed' ? foods.filter(isDrink).sort(byName) : []
   const { fields } = draft
-  const edit = (changes: Partial<EstimateDrink>) => setDraft({ ...draft, fields: { ...fields, ...changes } })
+  const edit = (changes: Partial<DrinkFields>) => setDraft({ ...draft, fields: { ...fields, ...changes } })
   const ml = parseMlPerServing(fields.ml)
   const drinkMl = 'error' in ml ? undefined : ml.ml
   const errors = {
