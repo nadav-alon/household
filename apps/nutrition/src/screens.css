@@ -15,6 +15,8 @@
   min-width: 0;
   margin: 0 auto;
   padding: var(--md-sys-spacing-4);
+  /* Inline padding is the kit's column padding (24dp from 840px), which the FAB is also placed by, so both meet the content edge. */
+  padding-inline: var(--shell-column-padding);
   overflow-wrap: anywhere;
 }
 
@@ -92,6 +94,25 @@ main.screen.sign-in p {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--md-sys-spacing-2);
+}
+
+/* A field in the row is a third of the screen wide, too narrow at 360px for "Protein (g)" at the kit's inset, so these are inset half as far. */
+.macro-row .ui-field__control {
+  padding-inline: var(--md-sys-spacing-2);
+}
+
+.macro-row .ui-field__label {
+  inset-inline-start: var(--md-sys-spacing-2);
+  max-width: calc(100% - 2 * var(--md-sys-spacing-2));
+}
+
+/* Keeps the outline's notch around the floated label at its narrower inset. */
+.macro-row .ui-field__outline {
+  padding-inline: var(--md-sys-spacing-1);
+}
+
+.macro-row .ui-field__error {
+  margin-inline: var(--md-sys-spacing-2);
 }
 
 /* The Day screen's macro bars: eaten against Target, turning to the error colour when over. */
@@ -214,7 +235,7 @@ main.screen.sign-in p {
   min-width: 0;
 }
 
-/* The Day summary card sits 16dp above the first Meal Type: the screen's 8dp gap plus this margin. */
+/* The Day summary card sits 16dp above the first Meal Type: the slide's 8dp gap plus this margin. */
 .day-screen .day-summary {
   margin-bottom: calc(var(--md-sys-spacing-4) - var(--md-sys-spacing-2));
 }
@@ -228,16 +249,6 @@ main.screen.sign-in p {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-}
-
-/* A Meal Type's subtotal and the Hydration total: supporting text, quieter than its name. */
-.day-screen .meal-subtotal,
-.day-screen .hydration-total {
-  color: var(--md-sys-color-on-surface-variant);
-  font-size: var(--md-sys-typescale-body-medium-size);
-  line-height: var(--md-sys-typescale-body-medium-line-height);
-  font-weight: var(--md-sys-typescale-body-medium-weight);
-  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
 }
 
 /* The Hydration heading is a 48dp-high activatable row: title and total, then the expand/collapse icon. */
@@ -257,11 +268,22 @@ main.screen.sign-in p {
   cursor: pointer;
 }
 
+/* The Log button floats over the inline end of whatever rests behind it, so the rows with something trailing stop short of it;
+   the rest of the Day, the summary card above all, keeps its full width. 6rem covers the extended FAB labelled Log: its width follows
+   its content, so revisit this if the label, icon or FAB padding changes. The extra class outranks these rows' own padding. */
+.day-screen .day-slide .entry-list,
+.day-screen .day-slide .meal-heading,
+.day-screen .day-slide .hydration-toggle {
+  padding-inline-end: calc(6rem + var(--md-sys-spacing-4));
+}
+
 /* The Hydration section's heading, preset buttons and list sit 8dp apart. */
 .day-screen .hydration {
   display: flex;
   flex-direction: column;
   gap: var(--md-sys-spacing-2);
+  /* 16dp before the next section: the slide's 8dp gap plus this margin, so the controls group with Hydration. */
+  margin-bottom: calc(var(--md-sys-spacing-4) - var(--md-sys-spacing-2));
 }
 
 /* The preset buttons wrap, 8dp apart, so their 48dp targets never touch. */
@@ -320,13 +342,26 @@ main.screen.sign-in p {
   margin-block-start: 48px;
 }
 
+/* The Foods section on a search: heading, message or list, and Quick entry in a column with an 8dp gap, Quick entry 8dp further (16dp) below what precedes it. */
+.log-foods {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-2);
+}
+
+.log-foods > .ui-button {
+  align-self: flex-start;
+  margin-block-start: var(--md-sys-spacing-2);
+}
+
 /* From 600px a form's buttons hug their label and sit at the end of the column; on a phone they keep the column's full width.
-   Listed by form, not as every button in a screen: the sign-in button stays centred and the Day's Today button stays put. */
+   Listed by form or section, not as every button in a screen: the sign-in button stays centred and the Day's Today button stays put. */
 @media (min-width: 600px) {
   .stack > .ui-button,
   .log-screen > .ui-button,
   .food-form > .ui-button,
-  .log-entry > .ui-button {
+  .log-entry > .ui-button,
+  .log-foods > .ui-button {
     align-self: flex-end;
   }
 
@@ -334,24 +369,16 @@ main.screen.sign-in p {
   .destructive-action {
     align-self: flex-end;
   }
-
-  /* Quick entry for a search with no match sits in a plain section, not a flex column. */
-  .log-screen section > .ui-button {
-    display: flex;
-    width: fit-content;
-    margin-inline-start: auto;
-  }
 }
 
 /* The snackbar floats over the foot of the page (see household-ui's Snackbar.css): its bottom offset is the navigation's clearance
-   plus spacing-4, the FAB's height and spacing-4 again, and it is then as tall as its text. The body already clears the navigation,
+   plus spacing-4 (the Log screen mounts no FAB), and it is then as tall as its text. The body already clears the navigation,
    so while a message shows the Log screen keeps only the offset above the bar plus the snackbar's height, leaving Quick entry and
    the last Recents row clear of it and tappable. --snackbar-height allows two lines, for a long food name wrapping beside Undo.
    With no message the region is empty and the screen adds no band. */
 body:has(.ui-snackbar:not(:empty)) .log-screen {
-  --fab-height: 3.5rem;
   --snackbar-height: 4rem;
-  padding-block-end: calc(2 * var(--md-sys-spacing-4) + var(--fab-height) + var(--snackbar-height));
+  padding-block-end: calc(var(--md-sys-spacing-4) + var(--snackbar-height));
 }
 
 /* A swipe that changes the Day brings the new one in from the side the finger came from. The Log button stays put. */
@@ -391,8 +418,24 @@ body:has(.ui-snackbar:not(:empty)) .log-screen {
   border-block-start: 1px solid var(--md-sys-color-outline-variant);
 }
 
-/* A switch's note: supporting text, body-medium in on-surface-variant, directly under the switch label. */
-.switch-note {
+/* Supporting text (a switch's note, a section's explanation, an empty state, a section's total): body-medium in on-surface-variant, so it does not compete with content. */
+.supporting-text {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+  font-weight: var(--md-sys-typescale-body-medium-weight);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
+
+/* A field focused after a failed Save scrolls to just below the sticky app bar. */
+.food-form .ui-field__control,
+.log-quick .ui-field__control {
+  scroll-margin-top: calc(var(--shell-top-bar-height) + var(--md-sys-spacing-4));
+}
+
+/* A field's hint: supporting text, body-medium in on-surface-variant, inset like the field's error and pulled up out of the column's gap to sit under its field. */
+.stack .field-hint {
+  margin: calc(var(--md-sys-spacing-1) - var(--md-sys-spacing-4)) var(--md-sys-spacing-4) 0;
   color: var(--md-sys-color-on-surface-variant);
   font-size: var(--md-sys-typescale-body-medium-size);
   line-height: var(--md-sys-typescale-body-medium-line-height);

@@ -1,8 +1,10 @@
 import type { ComponentChildren } from 'preact'
 import { useState } from 'preact/hooks'
 import AddIcon from '~icons/material-symbols/add'
+import BlockIcon from '~icons/material-symbols/block'
 import HomeIcon from '~icons/material-symbols/home'
 import SettingsIcon from '~icons/material-symbols/settings'
+import TrendingDownIcon from '~icons/material-symbols/trending-down'
 import { AlertBanner } from '../src/ui/AlertBanner.tsx'
 import { Button } from '../src/ui/Button.tsx'
 import { CentredCard } from '../src/ui/CentredCard.tsx'
@@ -88,6 +90,17 @@ function SegmentedStates() {
       <SegmentedButton
         iconOnly
         label="View"
+        options={[
+          { value: 'home', label: 'Home', icon: HomeIcon },
+          { value: 'settings', label: 'Settings', icon: SettingsIcon },
+        ]}
+        value={view}
+        onChange={setView}
+      />
+      <SegmentedButton
+        iconOnly
+        labelled
+        label="View, labelled"
         options={[
           { value: 'home', label: 'Home', icon: HomeIcon },
           { value: 'settings', label: 'Settings', icon: SettingsIcon },
@@ -409,6 +422,16 @@ export const entries: Record<string, () => ComponentChildren> = {
       <State name="supporting and trailing">
         <ul>
           <ListRow headline="Milk" supporting="Fridge" trailing="2 left" />
+        </ul>
+      </State>
+      <State name="supporting icon">
+        <ul>
+          <ListRow headline="Milk" supporting="Running low" supportingIcon={TrendingDownIcon} />
+        </ul>
+      </State>
+      <State name="supporting icon, urgent">
+        <ul>
+          <ListRow headline="Milk" supporting="Out" supportingIcon={BlockIcon} supportingTone="urgent" />
         </ul>
       </State>
       <State name="muted">

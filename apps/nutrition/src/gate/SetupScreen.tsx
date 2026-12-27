@@ -31,7 +31,7 @@ export function SetupScreen({ onConfigured, initialError }: SetupScreenProps) {
 
   return (
     <CentredCard appName={APP_NAME} title="Set up">
-      <p>Paste your Household's Firebase web config, or open a device-transfer link from the Catalogue.</p>
+      <p>Paste your household's Firebase web config, or open a device-transfer link from the Catalogue.</p>
       <form class="stack" onSubmit={handleSubmit}>
         <TextArea
           label="Firebase web config"

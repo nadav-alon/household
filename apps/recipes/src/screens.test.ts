@@ -7,6 +7,26 @@ const themeCss = readFileSync('src/theme.css', 'utf8')
 const rulesStarting = (selector: string) => [...css.matchAll(new RegExp(`${selector}[^{,]*\\{[^}]*\\}`, 'g'))].map((m) => m[0]).join('\n')
 const rule = (selector: string) => new RegExp(`${selector}\\s*\\{[^}]*\\}`).exec(css)?.[0] ?? ''
 
+const from600 = /@media \(min-width: 600px\)\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g
+const wideRules = [...css.matchAll(from600)].map(([block]) => block).join('\n')
+// Everything a phone can get, max-width media blocks included.
+const phoneCss = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(from600, '')
+
+// The selectors of the rules that would stop a filled button under .parent from filling the column on a phone.
+const narrowingOnPhone = (parent: string) => {
+  const inside = new RegExp(`\\.${parent}\\s*>|\\.${parent}(?![\\w-]).*\\.ui-button`)
+  const anyButton = /^(?:\.screen\s*>?\s*)?\.ui-button[\w-]*$/
+  const container = new RegExp(`^[a-z]*(?:\\.(?:screen|${parent}))+$`)
+  return [...phoneCss.matchAll(/([^{}]*)\{([^{}]*)\}/g)]
+    .filter(([, selector = '', body = '']) =>
+      selector
+        .split(',')
+        .map((part) => part.trim())
+        .some((part) => (/align-self/.test(body) && (inside.test(part) || anyButton.test(part))) || (/align-items:(?!\s*(?:stretch|normal))/.test(body) && container.test(part))),
+    )
+    .map(([, selector = '']) => selector.trim())
+}
+
 describe('screen layout', () => {
   it("pads the column inline with the kit's --shell-column-padding", () => {
     expect(rule('\\.screen')).toMatch(/padding-inline:\s*var\(--shell-column-padding\)/)
@@ -101,11 +121,27 @@ describe('Cook button on the Recipe view', () => {
   })
 
   it('stays full width below 600px', () => {
-    const outsideMedia = css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')
-    const hugging = [...outsideMedia.matchAll(/([^{}]*)\{([^}]*)\}/g)].filter(
-      ([, selector, body]) => /align-self/.test(body ?? '') && (selector ?? '').split(',').some((part) => /\.recipe-view\s*>/.test(part) || /^\s*\.ui-button[\w-]*\s*$/.test(part)),
-    )
-    expect(hugging.map(([, selector]) => selector?.trim()), 'a rule outside a media block sets align-self on a .recipe-view child or on every .ui-button').toEqual([])
+    expect(narrowingOnPhone('recipe-view')).toEqual([])
+  })
+})
+
+describe('Edit Recipe button on a Recipe with nothing to cook', () => {
+  it('hugs its label at the start of the column from 600px', () => {
+    expect(wideRules).toMatch(/\.recipe-empty > \.ui-button\s*\{[^}]*align-self:\s*flex-start/)
+  })
+
+  it('stays full width below 600px', () => {
+    expect(css.match(/\.recipe-empty[^{}]*\{[^}]*align-self/g)).toHaveLength(1)
+  })
+})
+
+describe('Next and Done buttons on Cook mode', () => {
+  it('hug their label at the start of the column from 600px', () => {
+    expect(wideRules).toMatch(/\.cook-mode > \.ui-button--filled\s*\{[^}]*align-self:\s*flex-start/)
+  })
+
+  it('stay full width below 600px', () => {
+    expect(narrowingOnPhone('cook-mode')).toEqual([])
   })
 })
 
@@ -163,6 +199,21 @@ describe('Editor section Add button', () => {
   })
 })
 
+describe('Editor section rhythm', () => {
+  it('stands a section spacing-2 beyond the form gap from what surrounds it, and its heading spacing-2 from its content', () => {
+    expect(rule('\\.screen > \\* \\+ \\.editor-section,\\s*\\.editor-section \\+ :not\\(\\.editor-section\\)')).toMatch(
+      /margin-top:\s*var\(--md-sys-spacing-2\)/,
+    )
+    expect(rule('\\.editor-section > :first-child')).toMatch(/margin-bottom:\s*calc\(-1 \* var\(--md-sys-spacing-2\)\)/)
+    // The negative margin above halves this gap, so the heading's spacing-2 depends on it.
+    expect(rule('\\.editor-section')).toMatch(/gap:\s*var\(--md-sys-spacing-4\)/)
+  })
+
+  it('stands Delete Recipe spacing-2 beyond the form gap from the Notes group above it', () => {
+    expect(rule('\\.screen > \\.ui-button--destructive')).toMatch(/margin-top:\s*var\(--md-sys-spacing-2\)/)
+  })
+})
+
 describe('Row card', () => {
   it('is outlined in a theme colour-role token, with a gap between consecutive cards', () => {
     const card = rule('\\.row-card')
@@ -201,6 +252,12 @@ describe('Row card', () => {
     expect(header).toMatch(/display:\s*flex/)
     expect(header).toMatch(/justify-content:\s*space-between/)
     expect(rule('\\.row-card-title')).toMatch(/min-width:\s*0/)
+  })
+})
+
+describe('Ingredient summary chevron', () => {
+  it('turns over while its summary is expanded', () => {
+    expect(rule("\\.row-card-summary\\[aria-expanded='true'\\] \\.row-card-chevron")).toMatch(/transform:\s*rotate\(180deg\)/)
   })
 })
 
@@ -274,28 +331,11 @@ describe.each(['catalogue-hand-off-link', 'source-link'])('the .%s text-action l
   })
 })
 
-const noButtonSnackbar = ':root:not(:has(.ui-fab)) .ui-snackbar'
-const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
 describe('floating button and snackbar placement', () => {
   it('declares no bottom bar and no side rail, so household-ui places them for an app without either', () => {
     const root = rule(':root')
     expect(root).toMatch(/--shell-bar-height:\s*0(rem)?\s*;/)
     expect(root).toMatch(/--shell-rail-width:\s*0(rem)?\s*;/)
-  })
-
-  it('sits one spacing step above the safe-area clearance when no floating button is on the page, at every width', () => {
-    const outsideMedia = css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')
-    const snackbar = new RegExp(`${escapeRegExp(noButtonSnackbar)}\\s*\\{[^}]*\\}`).exec(outsideMedia)?.[0] ?? ''
-    expect(snackbar).toMatch(/bottom:\s*calc\(var\(--shell-bottom-clearance\)\s*\+\s*var\(--md-sys-spacing-4\)\)\s*;/)
-  })
-
-  it('leaves household-ui\'s offset above the button while the button is shown', () => {
-    const settingBottom = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]*\.ui-snackbar[^{}]*)\{([^}]*)\}/g)]
-      .filter((m) => /(^|[;\s])bottom\s*:/.test(m[2]))
-      .map((m) => m[1].trim())
-    expect(settingBottom.length).toBeGreaterThan(0)
-    expect(settingBottom.every((selector) => selector === noButtonSnackbar)).toBe(true)
   })
 
   it('loads the override after household-ui tokens so it wins', () => {
@@ -462,5 +502,13 @@ describe('loading screen', () => {
 describe('an Ingredient state action in the trailing cluster', () => {
   it('is at least 48px tall', () => {
     expect(rule('\\.trailing-cluster > button\\.ui-button')).toMatch(/min-height:\s*48px/)
+  })
+})
+
+describe('the Recipe view\'s Ingredient rows at phone width', () => {
+  it('wraps the trailing cluster within a capped slot, so the name keeps room', () => {
+    expect(rule('\\.recipe-view \\.ui-list-row__trailing')).toMatch(/flex:\s*0 1 auto/)
+    expect(rule('\\.recipe-view \\.ui-list-row__trailing')).toMatch(/max-width:\s*60%/)
+    expect(rule('\\.recipe-view \\.trailing-cluster')).toMatch(/flex-wrap:\s*wrap/)
   })
 })

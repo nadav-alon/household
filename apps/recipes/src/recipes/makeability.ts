@@ -62,6 +62,8 @@ export interface RecipeMakeability {
   missing: number
   /** The Missing Ingredients, in the Recipe's order, each with why it is Missing. */
   missingIngredients: { ingredient: recipes.Ingredient; reason: MissingReason }[]
+  /** The Ingredients at home whose Item is running low, in the Recipe's order. */
+  runningLowIngredients: recipes.Ingredient[]
 }
 
 /** The most Missing Ingredients a Recipe can have and still be Almost makeable. */
@@ -74,9 +76,13 @@ export function classifyRecipe(recipe: recipes.Recipe, items: ItemsById): Recipe
     return status?.kind === 'missing' ? [{ ingredient, reason: status.reason }] : []
   })
   const missing = missingIngredients.length
+  const runningLowIngredients = recipe.ingredients.filter((_, i) => {
+    const status = statuses[i]
+    return status?.kind === 'at home' && status.runningLow
+  })
   const makeability =
     missing === 0 ? 'makeable' : missing <= ALMOST_MAKEABLE_MAX_MISSING ? 'almost makeable' : 'neither'
-  return { ingredients: statuses, makeability, missing, missingIngredients }
+  return { ingredients: statuses, makeability, missing, missingIngredients, runningLowIngredients }
 }
 
 /**

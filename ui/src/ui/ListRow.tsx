@@ -9,8 +9,6 @@ interface ListRowBaseProps {
   /** Content pinned to the row's start, such as a selection Checkbox. It sits outside the row's link, label or text button, so operating it never activates the row. */
   leading?: ComponentChildren
   supporting?: string
-  /** A decorative icon before the supporting text; it and the text then take the tertiary colour, as for a state such as "Running low". Ignored without `supporting`. */
-  supportingIcon?: IconSymbol
   /** Content pinned to the row's end, such as a status. */
   trailing?: ComponentChildren
   /** Below 600px, drops the trailing slot under the text so a wide control never squeezes the headline. */
@@ -21,7 +19,20 @@ interface ListRowBaseProps {
   destructive?: boolean
 }
 
+type SupportingIconProps =
+  | {
+      /** A decorative icon before the supporting text; it and the text then take the tertiary colour, as for a state such as "Running low". Ignored without `supporting`. */
+      supportingIcon: IconSymbol
+      /** `'urgent'` sets the icon and supporting text in the error colour instead of the tertiary one. */
+      supportingTone?: 'urgent'
+    }
+  | {
+      supportingIcon?: IconSymbol
+      supportingTone?: never
+    }
+
 export type ListRowProps = ListRowBaseProps &
+  SupportingIconProps &
   (
     | {
         /** Makes the whole row a native link to this href; `trailing` is then decoration inside the link, and `onFollow` handles the click. */
@@ -55,7 +66,7 @@ export type ListRowProps = ListRowBaseProps &
   )
 
 /** A native `<li>`; render inside a `<ul>` or `<ol>`. */
-export function ListRow({ headline, leading, supporting, supportingIcon, trailing, control, muted = false, destructive = false, stackTrailing = false, onActivate, href, onFollow, 'aria-expanded': ariaExpanded, 'aria-controls': ariaControls }: ListRowProps) {
+export function ListRow({ headline, leading, supporting, supportingIcon, supportingTone, trailing, control, muted = false, destructive = false, stackTrailing = false, onActivate, href, onFollow, 'aria-expanded': ariaExpanded, 'aria-controls': ariaControls }: ListRowProps) {
   const id = useUniqueId()
   const headlineId = `${id}-headline`
   const supportingId = `${id}-supporting`
@@ -65,7 +76,7 @@ export function ListRow({ headline, leading, supporting, supportingIcon, trailin
         {headline}
       </span>
       {supporting ? (
-        <span class={`ui-list-row__supporting${supportingIcon ? ' ui-list-row__supporting--with-icon' : ''}`} id={supportingId}>
+        <span class={`ui-list-row__supporting${supportingIcon ? ' ui-list-row__supporting--with-icon' : ''}${supportingTone === 'urgent' ? ' ui-list-row__supporting--urgent' : ''}`} id={supportingId}>
           {supportingIcon ? <Icon symbol={supportingIcon} size="1.125rem" /> : null}
           {supporting}
         </span>
@@ -100,7 +111,7 @@ export function ListRow({ headline, leading, supporting, supportingIcon, trailin
     destructive && 'ui-list-row--destructive',
     (control || href !== undefined) && 'ui-list-row--labelled',
     stackTrailing && 'ui-list-row--stack-trailing',
-    activatable && 'ui-list-row--bleed',
+    (activatable || control) && 'ui-list-row--bleed',
     onActivate && 'ui-list-row--activatable ui-state-layer',
     supporting && 'ui-list-row--two-line',
     leading && 'ui-list-row--leading',

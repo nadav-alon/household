@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
 import { CategoriesManager } from './CategoriesManager.tsx'
 import { type CategoryRecord } from './categories.ts'
-import type { ShopRecord } from './shops.ts'
+import { SHOP_NAME_TAKEN_MESSAGE, type ShopRecord } from './shops.ts'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 import { actionLabels, keepEditing } from '../testing/dialog.ts'
 import { resetHash } from '../testing/hash.ts'
@@ -63,7 +63,9 @@ beforeEach(() => {
 })
 
 function openEditor(categoryName: string) {
-  fireEvent.click(screen.getByRole('button', { name: `Edit ${categoryName}` }))
+  // The row button's name also carries the Shop's, so find the row by its headline, matched whole.
+  const row = screen.getByText(categoryName, { selector: 'span' }).closest('li')!
+  fireEvent.click(within(row).getByRole('button'))
 }
 
 function renderWith(categories: CategoryRecord[], shops: ShopRecord[]) {
@@ -87,6 +89,23 @@ function renderWith(categories: CategoryRecord[], shops: ShopRecord[]) {
 }
 
 describe('CategoriesManager', () => {
+  it('confirms Add Category and Edit Category with text buttons, as Shops does', () => {
+    renderWith([medicine], [pharmacy, grocery])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Category' }))
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add' })).toHaveClass('ui-button--text')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    openEditor('Medicine')
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' })).toHaveClass('ui-button--text')
+  })
+
+  it('offers Add Category as an extended button with its label showing, as Shops does', () => {
+    renderWith([medicine], [pharmacy, grocery])
+
+    expect(screen.getByRole('button', { name: 'Add Category' })).toHaveClass('ui-fab--extended')
+  })
+
   it('has a back arrow in the top app bar’s leading slot that returns to Settings', () => {
     watchCategories.mockReturnValue(categoriesUnsubscribe)
     watchShops.mockReturnValue(shopsUnsubscribe)
@@ -210,6 +229,17 @@ describe('CategoriesManager', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create Shop' }))
 
     expect(screen.getByLabelText('New Shop name')).toHaveAccessibleDescription('A Shop needs a name.')
+    expect(createShop).not.toHaveBeenCalled()
+  })
+
+  it('refuses a new Shop name another Shop has, in any case or spacing, without creating a Shop', () => {
+    renderWith([], [grocery])
+    fireEvent.click(screen.getByRole('button', { name: 'Add Category' }))
+    choose(screen.getByLabelText('Default Shop'), '+new')
+    fireEvent.input(screen.getByLabelText('New Shop name'), { target: { value: ' gROCERY ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create Shop' }))
+
+    expect(screen.getByLabelText('New Shop name')).toHaveAccessibleDescription(SHOP_NAME_TAKEN_MESSAGE)
     expect(createShop).not.toHaveBeenCalled()
   })
 

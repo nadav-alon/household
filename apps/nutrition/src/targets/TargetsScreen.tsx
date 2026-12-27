@@ -60,7 +60,7 @@ const ALL_FIELDS: readonly { readonly key: FieldKey; readonly fieldLabel: string
 const blankDraft = Object.fromEntries(ALL_FIELDS.map(({ key }) => [key, ''])) as Draft
 const sizeRequired = 'Enter a size in ml.'
 
-const notANumber = 'Enter a number, or leave it empty for no Target.'
+const notANumber = 'Enter a number, or leave it empty for no target.'
 
 /** What a field's text is: empty, not a number, a number at or below zero, or a number above zero. */
 function parse(text: string, badInput: boolean): 'empty' | 'invalid' | 'notPositive' | 'ok' {
@@ -78,7 +78,7 @@ function validate(draft: Draft, badInput: BadInput): Errors {
   for (const { key } of FIELDS) {
     const parsed = parse(draft[key], badInput[key] === true)
     if (parsed === 'invalid') errors[key] = notANumber
-    else if (parsed === 'notPositive') errors[key] = 'Must be above zero. Leave it empty for no Target.'
+    else if (parsed === 'notPositive') errors[key] = 'Must be above zero. Leave it empty for no target.'
   }
   for (const { key } of SIZE_FIELDS) {
     if (parse(draft[key], badInput[key] === true) !== 'ok') errors[key] = sizeRequired
@@ -218,7 +218,7 @@ export function TargetsScreen({ targets: port, settings }: TargetsScreenProps) {
       commitSaved(Object.fromEntries(FIELDS.map(({ key }) => [key, current[key]])))
       showSnackbar({ text: 'Targets saved' })
     } catch (error) {
-      setSaveError(error instanceof Error ? error.message : 'Could not save your Targets.')
+      setSaveError(error instanceof Error ? error.message : 'Could not save your targets.')
     } finally {
       setSaving(false)
     }
@@ -256,7 +256,7 @@ export function TargetsScreen({ targets: port, settings }: TargetsScreenProps) {
           <SectionHeading level={2} id={waterHeadingId}>
             Water buttons
           </SectionHeading>
-          <p>Sets how much the Glass and Bottle buttons on the Day add. These are sizes, not Targets.</p>
+          <p class="supporting-text">Sets how much the Glass and Bottle buttons on the day add. These are sizes, not targets.</p>
           {SIZE_FIELDS.map(renderField)}
         </section>
         {saveError !== null && <p role="alert">{saveError}</p>}

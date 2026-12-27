@@ -39,11 +39,11 @@ export function FoodsScreen({ foods, form, onOpenForm, onCloseForm, lookUpProduc
   const [listError, setListError] = useState<string | null>(null)
 
   useEffect(() => {
-    return foods.watch(setList, (error) => setListError(errorMessage(error, 'Could not load Foods.')))
+    return foods.watch(setList, (error) => setListError(errorMessage(error, 'Could not load foods.')))
   }, [foods])
 
   useEffect(() => {
-    return foods.watchItems(setItems, (error) => setListError(errorMessage(error, 'Could not load Items.')))
+    return foods.watchItems(setItems, (error) => setListError(errorMessage(error, 'Could not load items.')))
   }, [foods])
 
   // The list is a navigation destination and has no Back; the form, opened from it, does.
@@ -61,7 +61,7 @@ export function FoodsScreen({ foods, form, onOpenForm, onCloseForm, lookUpProduc
     if (food === undefined) {
       return (
         <StatusScreen onBack={onCloseForm}>
-          <p>That Food is no longer there.</p>
+          <p>That food is no longer there.</p>
         </StatusScreen>
       )
     }
@@ -72,9 +72,9 @@ export function FoodsScreen({ foods, form, onOpenForm, onCloseForm, lookUpProduc
     <main class="screen foods">
       <SearchBar label="Search foods" value={query} onChange={setQuery} />
       {list.length === 0 ? (
-        <p>No Foods yet.</p>
+        <p class="supporting-text">No foods yet.</p>
       ) : shown.length === 0 ? (
-        <p>No Foods match.</p>
+        <p class="supporting-text">No foods match.</p>
       ) : (
         <ul class="food-list">
           {shown.map((food) => (

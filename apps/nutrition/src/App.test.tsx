@@ -12,6 +12,7 @@ import { fakeRecipes } from './recipes/fake-recipes.ts'
 import { fakeGoogleHealth, type FakeGoogleHealth } from './google-health/fake-google-health.ts'
 import { fakeLogStore, type FakeLogStore } from './log/fake-log-store.ts'
 import { servings } from './log/servings.ts'
+import { fakeSyncPort } from './pwa/fake-sync-port.ts'
 import { fakeSettingsPort } from './settings/fake-settings-port.ts'
 import { fakeWaterLog } from './water/fake-water-log.ts'
 import { fakeTargetsPort } from './targets/fake-targets-port.ts'
@@ -21,7 +22,7 @@ import { chooseInDiscardDialog, discardDialog, noDialogOpen } from './test/disca
 const today = dayOf(new Date())
 
 function ports(): AppPorts {
-  return { log: fakeLogStore(), foods: fakeFoods(), items: fakeItems(), recipes: fakeRecipes(), targets: fakeTargetsPort(), settings: fakeSettingsPort(), water: fakeWaterLog(), googleHealth: fakeGoogleHealth(), lookUpProduct: async () => undefined }
+  return { log: fakeLogStore(), foods: fakeFoods(), items: fakeItems(), recipes: fakeRecipes(), targets: fakeTargetsPort(), settings: fakeSettingsPort(), water: fakeWaterLog(), googleHealth: fakeGoogleHealth(), lookUpProduct: async () => undefined, sync: fakeSyncPort() }
 }
 
 afterEach(() => {
@@ -34,8 +35,19 @@ beforeEach(() => {
   resetSnackbar()
 })
 
+describe('App offline', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('says so while the device is offline', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    render(<App {...ports()} />)
+
+    expect(screen.getByText('Offline. Changes will sync when you reconnect.')).toBeInTheDocument()
+  })
+})
+
 describe('App refused writes', () => {
-  const rolledBack = 'A Log Entry could not be saved and was rolled back.'
+  const rolledBack = 'A log entry could not be saved and was rolled back.'
 
   it('tells the Member on the Day when the server refuses a write', () => {
     const p = ports()
@@ -60,7 +72,7 @@ describe('App refused writes', () => {
     render(<App {...p} />)
     fireEvent.click(screen.getByRole('link', { name: 'Foods' }))
     act(() => foods.refuseWrite())
-    expect(screen.getByText('A change to a Food was refused and rolled back.')).toBeInTheDocument()
+    expect(screen.getByText('A change to a food was refused and rolled back.')).toBeInTheDocument()
   })
 
   it('stops listening once the app is gone', () => {
@@ -504,7 +516,7 @@ describe('App routes', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(title)
   })
 
-  it('titles a Food being edited "Edit food", and a Log Entry "Log Entry"', async () => {
+  it('titles a Food being edited "Edit food", and a Log Entry "Log entry"', async () => {
     const p = ports()
     const id = await p.foods.add({
       name: 'Apple',
@@ -518,7 +530,7 @@ describe('App routes', () => {
     first.unmount()
     location.hash = `#/day/${today}/entry/nope`
     render(<App {...p} />)
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Log Entry')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Log entry')
   })
 
   it('opens the Log screen for the viewed Day', () => {
@@ -547,7 +559,7 @@ describe('App routes', () => {
     open(today)
     render(<App {...p} />)
     expect(await screen.findByLabelText('Name')).toHaveValue('Protein drink')
-    expect(screen.getByLabelText('Save as Food')).toBeChecked()
+    expect(screen.getByLabelText('Save as food')).toBeChecked()
     expect(location.search).toBe('')
     expect(location.hash).toBe(`#/day/${today}/log`)
   })

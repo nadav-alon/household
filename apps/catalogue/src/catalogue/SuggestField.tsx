@@ -17,6 +17,8 @@ export function suggestByName<T extends Suggestion>(records: readonly T[], text:
 
 export interface SuggestFieldProps<T extends Suggestion> {
   label: string
+  /** The input's `name`, for finding it in its form. */
+  name?: string
   error?: string
   value: string
   onInput: (value: string) => void
@@ -32,7 +34,7 @@ export interface SuggestFieldProps<T extends Suggestion> {
  * A text field with icon buttons inside its trailing edge and, under it, the names it suggests as the
  * Member types. A suggestion is chosen by click or tap, or from the input with ArrowUp/ArrowDown and Enter; the input keeps focus throughout.
  */
-export function SuggestField<T extends Suggestion>({ label, error, value, onInput, onKeyDown, suggestions, onChoose, trailing }: SuggestFieldProps<T>) {
+export function SuggestField<T extends Suggestion>({ label, name, error, value, onInput, onKeyDown, suggestions, onChoose, trailing }: SuggestFieldProps<T>) {
   const [active, setActive] = useState<number | null>(null)
   const activeIndex = active !== null && active < suggestions.length ? active : null
   const listId = `${label.replace(/\s+/g, '-').toLowerCase()}-suggestions`
@@ -56,6 +58,7 @@ export function SuggestField<T extends Suggestion>({ label, error, value, onInpu
   return (
     <div class="suggest-field">
       <TextField
+        name={name}
         label={label}
         error={error}
         value={value}

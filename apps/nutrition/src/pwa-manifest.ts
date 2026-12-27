@@ -24,7 +24,7 @@ const versioned = ({ file, ...rest }: (typeof iconFiles)[number]) => ({
 export const manifest: Partial<ManifestOptions> = {
   name: APP_NAME,
   short_name: APP_NAME,
-  description: 'Log what you eat against your daily Targets',
+  description: 'Log what you eat against your daily targets',
   theme_color: SEED,
   background_color: themeRole('background'),
   display: 'standalone',

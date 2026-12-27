@@ -29,6 +29,8 @@ import { useRoute } from './use-route.ts'
 import { addItemLink } from './catalogue-add-item-link.ts'
 import { guardedExit } from './exit-guard.ts'
 import { url } from './url.ts'
+import { OfflineStrip } from './pwa/OfflineStrip.tsx'
+import type { SyncPort } from './pwa/sync-port.ts'
 import Restaurant from '~icons/material-symbols/restaurant'
 import Target from '~icons/material-symbols/target'
 import Today from '~icons/material-symbols/today'
@@ -44,17 +46,19 @@ export interface AppPorts {
   settings: SettingsPort
   water: WaterLog
   googleHealth: GoogleHealth
+  /** Whether the writes above have reached the server. */
+  sync: SyncPort
   /** How a new Food started from an Item with a barcode is prefilled. */
   lookUpProduct: ProductLookup
 }
 
 /** The signed-in app: the Member's Day as home, with the screens reached from it. */
-export function App({ log: store, foods, items, recipes, targets, settings, water: waterLog, googleHealth, lookUpProduct }: AppPorts) {
+export function App({ log: store, foods, items, recipes, targets, settings, water: waterLog, googleHealth, lookUpProduct, sync }: AppPorts) {
   const { log, water, chip } = useGoogleHealthPush(store, waterLog, settings, googleHealth)
   // Whichever screen the Member is on, a write the server rolled back is told to them.
-  useRefusalSnackbar(log, 'A Log Entry could not be saved and was rolled back.')
-  useRefusalSnackbar(foods, 'A change to a Food was refused and rolled back.')
-  useRefusalSnackbar(water, 'A Water Entry could not be saved and was rolled back.')
+  useRefusalSnackbar(log, 'A log entry could not be saved and was rolled back.')
+  useRefusalSnackbar(foods, 'A change to a food was refused and rolled back.')
+  useRefusalSnackbar(water, 'A water entry could not be saved and was rolled back.')
   const { now, today } = useNow()
   const { route, hashFor, go, back, replace } = useRoute(today)
   const destinations = DESTINATIONS.map((destination) => ({ ...destination, href: hashFor(routeFor(destination.key, today)) }))
@@ -65,6 +69,7 @@ export function App({ log: store, foods, items, recipes, targets, settings, wate
     <TopAppBar title={titleOf(route, now)}>
       <AccountAction />
       <Navigation destinations={destinations} active={activeDestination(route)} onSelect={(key) => guardedExit(() => go(routeFor(key, today)))} />
+      <OfflineStrip sync={sync} />
       {route.name === 'day' && (
         <DayScreen
           log={log}
@@ -131,7 +136,7 @@ function titleOf(route: Route, now: Date): string {
     case 'log':
       return `Log · ${dayLabel(route.day, now)}`
     case 'entry':
-      return 'Log Entry'
+      return 'Log entry'
     case 'foods':
       return route.form === undefined ? 'Foods' : route.form === 'new' ? 'Add food' : 'Edit food'
     case 'targets':

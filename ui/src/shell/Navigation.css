@@ -69,6 +69,7 @@
     flex-direction: column;
     gap: var(--md-sys-spacing-3);
     padding-block: var(--md-sys-spacing-6);
+    background: var(--md-sys-color-surface);
   }
 
   .shell-navigation__item {

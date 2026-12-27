@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { recipes } from 'data-platform'
 import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
 import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
+import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { SegmentedButton } from 'household-ui/ui/SegmentedButton.tsx'
 import { returnTo } from '../routes.ts'
@@ -14,7 +15,7 @@ import type { RecipeId } from '../recipes/recipe-store.ts'
 import { flag, ingredientDetail } from '../recipes/ingredient-text.ts'
 import { useOnline } from '../connectivity/connectivity.tsx'
 import { useWakeLock } from './use-wake-lock.ts'
-import { NO_TICKS, readTicks, resumeStage, writeTicks, type Stage, type Ticks } from './cook-ticks.ts'
+import { hasTicks, mergeTicks, NO_TICKS, readTicks, resumeStage, forgetUndo, offerUndo, showCook, writeTicks, type Stage, type Ticks } from './cook-ticks.ts'
 
 const STAGE_LABEL: Record<Stage, string> = { gather: 'Gather', prep: 'Prep', cook: 'Cook' }
 
@@ -103,19 +104,38 @@ export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: Coo
   const mayDim = useWakeLock()
   const [ticks, setTicks] = useState<Ticks>(() => readTicks(recipeId, recipe))
   const [stage, setStage] = useState<Stage>(() => resumeStage(recipe, stages, ticks))
-  const toggle = (which: Stage, index: number) => {
-    const ticked = ticks[which].includes(index) ? ticks[which].filter((i) => i !== index) : [...ticks[which], index]
-    const next = { ...ticks, [which]: ticked }
+  const saveTicks = (next: Ticks) => {
     setTicks(next)
     writeTicks(recipeId, recipe, next)
   }
-  const clear = () => {
-    setTicks(NO_TICKS)
-    writeTicks(recipeId, recipe, NO_TICKS)
+  // Registered anew on each render, so that Undo acts on the latest ticks and Recipe.
+  useLayoutEffect(() =>
+    showCook(recipeId, recipe, (cleared) => {
+      saveTicks(mergeTicks(ticks, cleared.ticks))
+      setStage(cleared.stage)
+    }),
+  )
+  const toggle = (which: Stage, index: number) => {
+    const ticked = ticks[which].includes(index) ? ticks[which].filter((i) => i !== index) : [...ticks[which], index]
+    saveTicks({ ...ticks, [which]: ticked })
+  }
+  const anyTicked = hasTicks(ticks)
+  const startOver = () => {
+    const undo = offerUndo(recipeId, recipe, { ticks, stage })
+    saveTicks(NO_TICKS)
+    setStage(stages[0]!)
+    showSnackbar({
+      text: 'Progress cleared',
+      action: {
+        label: 'Undo',
+        onAction: undo,
+      },
+    })
   }
   const [failure, setFailure] = useState<string | null>(null)
   const finish = () => {
-    clear()
+    saveTicks(NO_TICKS)
+    forgetUndo(recipeId)
     returnTo(backHref)
   }
   // Done was pressed on a Wanted Recipe and its un-Want write has not settled. Offline, a write reaches the local copy
@@ -137,17 +157,16 @@ export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: Coo
     <TopAppBar title={recipe.title}>
       <main class="screen cook-mode">
         <BackButton fallback={backHref} />
-        <TopAppBarActions>
-          <Button
-            variant="text"
-            onClick={() => {
-              clear()
-              setStage(stages[0]!)
-            }}
-          >
-            Start over
-          </Button>
-        </TopAppBarActions>
+        {anyTicked && (
+          <TopAppBarActions>
+            <Button
+              variant="text"
+              onClick={startOver}
+            >
+              Start over
+            </Button>
+          </TopAppBarActions>
+        )}
         {failure !== null && <AlertBanner message={failure} />}
         {mayDim && <p class="cook-wake-note">Your screen may sleep while you cook.</p>}
         <SegmentedButton

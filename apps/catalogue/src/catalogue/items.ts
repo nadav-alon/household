@@ -22,6 +22,7 @@ import {
 } from 'firebase/firestore'
 import { catalogue, core } from 'data-platform'
 import type { CategoryRecord } from './categories.ts'
+import { sameName } from './names.ts'
 import type { ShopRecord } from './shops.ts'
 import type { TagRecord } from './tags.ts'
 import { reportFailure, reportWriteRejection } from './writeRejections.ts'
@@ -68,6 +69,14 @@ export function matchesSearch(item: ItemRecord, search: string, tags: readonly P
 /** Whether `item` carries at least one of `tagIds`. */
 export function carriesAnyTag(item: ItemRecord, tagIds: readonly catalogue.TagId[]): boolean {
   return item.tagIds.some((id) => tagIds.includes(id))
+}
+
+/** The refusal shown under the name field when another live Item in the Category already has the name. */
+export const ITEM_NAME_TAKEN_MESSAGE = 'An Item with this name already exists in this Category.'
+
+/** The live Item among `items` in Category `categoryId` named `name`, ignoring case and surrounding spaces; undefined when none is. */
+export function findItemByName(items: readonly ItemRecord[], categoryId: catalogue.CategoryId, name: string): ItemRecord | undefined {
+  return items.find((item) => item.categoryId === categoryId && sameName(item.name, name))
 }
 
 export interface ItemInput {

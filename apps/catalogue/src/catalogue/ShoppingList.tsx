@@ -11,6 +11,7 @@ import { Select } from 'household-ui/ui/Select.tsx'
 import { createTag } from './tags.ts'
 import type { ShopRecord } from './shops.ts'
 import { AlertBanner } from './AlertBanner.tsx'
+import { alertLevel } from './alerts.ts'
 import { ItemDialog } from './ItemDialog.tsx'
 import { RestoreDeletedItemOffer } from '../scan/RestoreDeletedItemOffer.tsx'
 import { UnknownBarcodeChooser } from '../scan/UnknownBarcodeChooser.tsx'
@@ -21,7 +22,7 @@ import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { FilterChip } from 'household-ui/ui/FilterChip.tsx'
 import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
-import { Button } from 'household-ui/ui/Button.tsx'
+import { Button, buttonClass } from 'household-ui/ui/Button.tsx'
 import { Icon } from 'household-ui/ui/Icon.tsx'
 import CheckIcon from '~icons/material-symbols/check'
 import { STATE_ICONS } from './stateIcons.ts'
@@ -183,7 +184,7 @@ export function ShoppingList({ db }: ShoppingListProps) {
       </div>
       {sortByAisle && noStorePlacesAnAisle && (
         <p class="shopping-list__sort-hint">
-          <a href={hashOf(SETTINGS_SHOPS)}>Add a Store and order its aisles in Settings → Shops</a>
+          <a class={buttonClass('text')} href={hashOf(SETTINGS_SHOPS)}>Add a Store and order its aisles in Settings → Shops</a>
         </p>
       )}
       <ScanEntry onScan={handleScan} />
@@ -259,6 +260,7 @@ export function ShoppingList({ db }: ShoppingListProps) {
       <ItemDialog
         open={newItemBarcode !== undefined}
         barcode={newItemBarcode?.value}
+        items={items ?? []}
         categories={categories}
         shops={shops}
         tags={tags}
@@ -275,6 +277,7 @@ export function ShoppingList({ db }: ShoppingListProps) {
         open={itemToRestore !== undefined}
         item={itemToRestore}
         restoring
+        items={items ?? []}
         categories={categories}
         shops={shops}
         tags={tags}
@@ -310,8 +313,13 @@ interface ShoppingListRowProps {
 }
 
 function ShoppingListRow({ item, neededBy, onTick }: ShoppingListRowProps) {
-  const runningLow = item.state === 'running low'
-  const flag = runningLow ? { supporting: 'Running low', supportingIcon: STATE_ICONS['running low'] } : {}
+  const supportingTone = alertLevel(item.necessity, item.state) === 'now' ? ('urgent' as const) : undefined
+  const flag =
+    item.state === 'out'
+      ? { supporting: 'Out', supportingIcon: STATE_ICONS.out, supportingTone }
+      : item.state === 'running low'
+        ? { supporting: 'Running low', supportingIcon: STATE_ICONS['running low'], supportingTone }
+        : {}
   return (
     <ListRow
       headline={item.name}

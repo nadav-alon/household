@@ -9,11 +9,11 @@ import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { Switch } from 'household-ui/ui/Switch.tsx'
 import { TextField } from 'household-ui/ui/TextField.tsx'
-import { logRecipeHref } from '../nutrition-url.ts'
+import { logRecipeHref, nutritionUrl } from '../nutrition-url.ts'
 import type { ItemsPort } from '../items/items-port.ts'
 import { BackButton } from '../shell/BackButton.tsx'
 import { CatalogueHandOff } from '../shell/CatalogueHandOff.tsx'
-import { HOME_HREF, addToCatalogueHref, navigate } from '../routes.ts'
+import { HOME_HREF, addToCatalogueHref, isPlainClick, navigate } from '../routes.ts'
 import { FlagPill } from './FlagPill.tsx'
 import { flag, ingredientDetail } from './ingredient-text.ts'
 import { hasTicks, readTicks } from '../cook/cook-ticks.ts'
@@ -27,7 +27,7 @@ export interface RecipeViewProps {
   items: ItemsById
   /** The live Foods by Item, which a Recipe's Nutrition is added up from; `null` while they have not arrived or could not be read, when the Nutrition is left out. */
   foods?: recipes.FoodsByItemId | null
-  /** Where "Mark out" writes an Item's State. */
+  /** Where "Ran out" writes an Item's State. */
   itemsPort: ItemsPort
   /** Where the link to the Recipe's editor points. */
   editHref: string
@@ -45,23 +45,33 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-/** The Item a "Mark at home" tap marks, named in its snackbar. */
+/** The Item a "Ran out" or "Have it" tap marks, named in its snackbar. */
 interface ItemMarking {
   /** The name of the Item whose State changes, which the snackbar names rather than the Ingredient. */
   itemName: string
   itemId: core.ItemId
-}
-
-/** What "Mark out" changed, so Undo can put the Item back. */
-interface MarkedOut extends ItemMarking {
+  /** The Item's State before the tap, which Undo puts back. */
   previous: core.State
 }
 
+/** What an Undo of a marking puts back. */
+interface MarkingUndo {
+  itemId: core.ItemId
+  /** The State the marking gave the Item; Undo acts only while the Item still has it. */
+  set: core.State
+  /** The State Undo puts back. */
+  restore: core.State
+  /** Called just before Undo writes `restore`. */
+  onRestore?: () => void
+  /** Called when that write is refused. */
+  onRefused?: () => void
+}
+
 /**
- * Puts a marked-out Item back, but only while it is still the `out` that marking set; a newer State is left alone.
+ * Puts a marked Item back to `restore`, but only while it is still the `set` State that marking gave it; a newer State is left alone.
  * It reads the Item from the port when called, so it holds after the Recipe view is gone.
  */
-function undoMarkedOut(itemsPort: ItemsPort, marking: MarkedOut): void {
+function undoMarking(itemsPort: ItemsPort, { itemId, set, restore, onRestore, onRefused }: MarkingUndo): void {
   let settled = false
   let stop: (() => void) | undefined
   const finish = () => {
@@ -72,8 +82,12 @@ function undoMarkedOut(itemsPort: ItemsPort, marking: MarkedOut): void {
     (items) => {
       if (settled) return
       // The write starts before the watch ends, while the port still knows the Item's State.
-      if (items.find((item) => item.id === marking.itemId)?.state === 'out') {
-        itemsPort.setItemState(marking.itemId, marking.previous).catch((error: unknown) => showSnackbar({ text: messageOf(error) }))
+      if (items.find((item) => item.id === itemId)?.state === set) {
+        onRestore?.()
+        itemsPort.setItemState(itemId, restore).catch((error: unknown) => {
+          onRefused?.()
+          showSnackbar({ text: messageOf(error) })
+        })
       }
       finish()
     },
@@ -85,32 +99,97 @@ function undoMarkedOut(itemsPort: ItemsPort, marking: MarkedOut): void {
   if (settled) stop()
 }
 
-const BLOCKER_TEXT = {
-  'no item': 'no Item linked',
-  'item gone': 'its Item is gone',
-  'no food': 'its Item has no Food',
-  'no quantity': 'no quantity',
-  'no grams': 'its Food has no grams per serving',
-  'no ml': 'its Food has no ml per serving',
-  'unit does not convert': 'its unit does not convert',
-} as const
+/** Where a blocking Ingredient's reason is fixed. */
+type BlockerFixPlace = 'link item' | 'new food' | 'foods' | 'recipe'
 
-/** The Recipe's Nutrition per Serving and where it comes from, or the Ingredients that keep it from being computed. */
-function NutritionSection({ shown }: { shown: recipes.ShownNutrition }) {
+/** Each reason's wording, which follows the Ingredient's name, and where it is fixed. */
+const BLOCKERS: Record<recipes.NutritionBlockerReason, { text: string; fix: BlockerFixPlace }> = {
+  'no item': { text: "isn't linked to a Catalogue item", fix: 'link item' },
+  'item gone': { text: 'is linked to a deleted Catalogue item', fix: 'recipe' },
+  'no food': { text: 'has no nutrition details', fix: 'new food' },
+  'no quantity': { text: 'has no quantity', fix: 'recipe' },
+  // The Food form has no grams per serving field, so the fix on offer is changing the Recipe's unit.
+  'no grams': { text: 'has nutrition details without grams per serving', fix: 'recipe' },
+  'no ml': { text: 'has nutrition details without ml per serving', fix: 'foods' },
+  'unit does not convert': { text: "has a unit that can't be turned into a serving", fix: 'recipe' },
+}
+
+/** A link to the Recipe's editor that records the screen left, as the app bar's Edit does, so saving goes back to it. */
+function EditRecipeLink({ href, label }: { href: string; label: string }) {
+  return (
+    <a
+      href={href}
+      class="ui-button ui-button--text"
+      aria-label={label}
+      onClick={(event) => {
+        if (!isPlainClick(event)) return
+        event.preventDefault()
+        navigate(href)
+      }}
+    >
+      Edit Recipe
+    </a>
+  )
+}
+
+/** The link to where a blocking Ingredient's reason can be fixed. */
+function BlockerFix({ blocker, recipeId, recipe, editHref }: { blocker: recipes.NutritionBlocker; recipeId: RecipeId; recipe: recipes.Recipe; editHref: string }) {
+  const name = blocker.ingredient.name.trim()
+  const index = recipe.ingredients.indexOf(blocker.ingredient)
+  const { fix } = BLOCKERS[blocker.reason]
+  if (fix === 'link item' && name !== '' && index >= 0) {
+    return (
+      <CatalogueHandOff href={addToCatalogueHref(recipeId, index, name)} aria-label={`Link ${name} to a Catalogue item`}>
+        Add to Catalogue
+      </CatalogueHandOff>
+    )
+  }
+  if (fix === 'new food') {
+    return (
+      <a href={`${nutritionUrl()}#/foods/new`} class="ui-button ui-button--text" aria-label={`Add nutrition details for ${name}`}>
+        Add in Nutrition
+      </a>
+    )
+  }
+  if (fix === 'foods') {
+    return (
+      <a href={`${nutritionUrl()}#/foods`} class="ui-button ui-button--text" aria-label={`Open Nutrition's Foods for ${name}`}>
+        Open Foods
+      </a>
+    )
+  }
+  return <EditRecipeLink href={editHref} label={`Edit the Recipe for ${name}`} />
+}
+
+/** The Recipe's Nutrition per Serving and where it comes from, or, folded away, the reasons it cannot be worked out. */
+function NutritionSection({ shown, recipeId, recipe, editHref }: { shown: recipes.ShownNutrition; recipeId: RecipeId; recipe: recipes.Recipe; editHref: string }) {
   if (shown.from === 'none') {
     if (shown.blockers.length === 0 && !shown.servingsMissing) return null
+    const count = shown.blockers.length
+    const summary =
+      count === 0
+        ? "Nutrition isn't available yet: the Recipe has no Servings"
+        : `Nutrition isn't available yet for ${count} ${count === 1 ? 'ingredient' : 'ingredients'}`
     return (
       <section class="recipe-nutrition">
         <SectionHeading level={2}>Nutrition</SectionHeading>
-        <p>Not enough to work out the Nutrition per serving:</p>
-        <ul>
-          {shown.servingsMissing && <li>The Recipe has no Servings</li>}
-          {shown.blockers.map((blocker, index) => (
-            <li key={index}>
-              {blocker.ingredient.name}: {BLOCKER_TEXT[blocker.reason]}
-            </li>
-          ))}
-        </ul>
+        <details class="recipe-nutrition__missing">
+          <summary>{summary}</summary>
+          <ul>
+            {shown.servingsMissing && (
+              <li>
+                The Recipe has no Servings{' '}
+                <EditRecipeLink href={editHref} label="Edit the Recipe to add Servings" />
+              </li>
+            )}
+            {shown.blockers.map((blocker, index) => (
+              <li key={index}>
+                {blocker.ingredient.name} {BLOCKERS[blocker.reason].text}{' '}
+                <BlockerFix blocker={blocker} recipeId={recipeId} recipe={recipe} editHref={editHref} />
+              </li>
+            ))}
+          </ul>
+        </details>
       </section>
     )
   }
@@ -224,8 +303,8 @@ function IngredientLine({
   /** Whether the Ingredient is Bought on its Recipe, which is when an Unlinked one counts as at home. */
   bought: boolean
   busy: boolean
-  onMarkOut: (marking: MarkedOut) => void
-  /** Puts an Out Item back to the State it had before it was marked out here, or `enough` when that is not known. */
+  onMarkOut: (marking: ItemMarking) => void
+  /** Marks a running low or out Item as at home: the State it had before it was marked out here, or `enough` when that is not known. */
   onMarkAtHome: (marking: ItemMarking) => void
 }) {
   const status = classifyIngredient(ingredient, items, bought)
@@ -239,15 +318,19 @@ function IngredientLine({
       {text}
     </Button>
   )
+  const marking: ItemMarking | undefined = itemId !== undefined && item !== undefined ? { itemName: item.name, itemId, previous: item.state } : undefined
   const offersHandOff = itemId === undefined && status.kind !== 'assumed' && catalogueHref !== undefined
   const action =
-    status.kind === 'at home' && itemId !== undefined && item !== undefined ? (
-      itemAction('Mark out', () => onMarkOut({ itemName: item.name, itemId, previous: item.state }))
-    ) : status.kind === 'missing' && status.reason === 'item out' && itemId !== undefined && item !== undefined ? (
-      itemAction('Mark at home', () => onMarkAtHome({ itemName: item.name, itemId }))
+    status.kind === 'at home' && marking !== undefined ? (
+      <>
+        {itemAction('Ran out', () => onMarkOut(marking))}
+        {marking.previous === 'running low' && itemAction('Have it', () => onMarkAtHome(marking))}
+      </>
+    ) : status.kind === 'missing' && status.reason === 'item out' && marking !== undefined ? (
+      itemAction('Have it', () => onMarkAtHome(marking))
     ) : offersHandOff && catalogueHref !== undefined ? (
-      <CatalogueHandOff href={catalogueHref} aria-label={`Add ${name} to Catalogue`}>
-        Add
+      <CatalogueHandOff href={catalogueHref} aria-label={`Add to Catalogue: ${name}, opens the Catalogue app`}>
+        Add to Catalogue <span aria-hidden="true">↗</span>
       </CatalogueHandOff>
     ) : undefined
   return (
@@ -339,7 +422,7 @@ export function RecipeView({ recipeId, recipe, items, foods = recipes.NO_FOODS, 
 
   // What each Item was marked out as in this view, while it stays out. `seenOut` is set once `items` has shown the
   // Item out; after that, any other State drops the entry, so a later out from elsewhere is not "restored" from it.
-  const markedOut = useRef<Map<core.ItemId, { marking: MarkedOut; seenOut: boolean }>>(new Map())
+  const markedOut = useRef<Map<core.ItemId, { marking: ItemMarking; seenOut: boolean }>>(new Map())
 
   useEffect(() => {
     for (const [itemId, entry] of markedOut.current) {
@@ -348,28 +431,35 @@ export function RecipeView({ recipeId, recipe, items, foods = recipes.NO_FOODS, 
     }
   }, [items])
 
-  const markOut = (marking: MarkedOut) =>
+  // The snackbar outlives this view, so Undo does not depend on it: it checks the Item when tapped.
+  const showMarked = (itemName: string, as: 'out' | 'at home', undo: MarkingUndo) =>
+    showSnackbar({ text: `${itemName} marked as ${as}`, action: { label: 'Undo', onAction: () => undoMarking(itemsPort, undo) } })
+
+  const markOut = (marking: ItemMarking) =>
     setItemState(marking.itemId, 'out', () => {
       markedOut.current.set(marking.itemId, { marking, seenOut: false })
-      showSnackbar({
-        text: `${marking.itemName} marked as out`,
-        // The snackbar outlives this view, so Undo does not depend on it: it checks the Item when tapped.
-        action: { label: 'Undo', onAction: () => undoMarkedOut(itemsPort, marking) },
-      })
+      showMarked(marking.itemName, 'out', { itemId: marking.itemId, set: 'out', restore: marking.previous })
     })
 
   // The snackbar shows one message at a time, so this replaces any "marked as out" Undo.
-  const markAtHome = (marking: ItemMarking) =>
-    setItemState(marking.itemId, markedOut.current.get(marking.itemId)?.marking.previous ?? 'enough', () => {
+  const markAtHome = (marking: ItemMarking) => {
+    const entry = markedOut.current.get(marking.itemId)
+    const restoredTo = entry?.marking.previous ?? 'enough'
+    // Undoing back to out brings back what the Item was marked out as, so the next "Have it" restores it again.
+    const remember = entry === undefined || marking.previous !== 'out' ? undefined : () => void markedOut.current.set(marking.itemId, { marking: entry.marking, seenOut: false })
+    const forget = () => void markedOut.current.delete(marking.itemId)
+    setItemState(marking.itemId, restoredTo, () => {
       markedOut.current.delete(marking.itemId)
-      showSnackbar({ text: `${marking.itemName} marked as at home` })
+      showMarked(marking.itemName, 'at home', { itemId: marking.itemId, set: restoredTo, restore: marking.previous, onRestore: remember, onRefused: forget })
     })
+  }
 
   const articleRef = useRef<HTMLElement | null>(null)
   const titleClamped = useBarTitleClamped(articleRef, recipe.title)
 
   const shown = foods === null ? null : recipes.shownNutrition(recipe, items, foods)
   const resuming = hasTicks(readTicks(recipeId, recipe))
+  const nothingToCook = recipe.ingredients.length === 0 && recipe.prepSteps.length === 0 && recipe.steps.length === 0
   const host = recipe.sourceUrl === undefined ? undefined : sourceHost(recipe.sourceUrl)
 
   return (
@@ -387,9 +477,18 @@ export function RecipeView({ recipeId, recipe, items, foods = recipes.NO_FOODS, 
           </Button>
         </TopAppBarActions>
         {failure !== null && <AlertBanner message={failure} />}
-        <Button variant="filled" onClick={() => navigate(cookHref)}>
-          {resuming ? 'Resume cooking' : 'Cook'}
-        </Button>
+        {nothingToCook ? (
+          <section class="recipe-empty">
+            <p>No ingredients or steps yet</p>
+            <Button variant="tonal" onClick={() => navigate(editHref)}>
+              Edit Recipe
+            </Button>
+          </section>
+        ) : (
+          <Button variant="filled" onClick={() => navigate(cookHref)}>
+            {resuming ? 'Resume cooking' : 'Cook'}
+          </Button>
+        )}
         <Switch
           label="Want to make"
           checked={wanted}
@@ -410,7 +509,6 @@ export function RecipeView({ recipeId, recipe, items, foods = recipes.NO_FOODS, 
             </a>
           </p>
         )}
-        {shown !== null && <NutritionSection shown={shown} />}
         {shown !== null && shown.from !== 'none' && (
           <LogRecipe recipe={recipe} href={logRecipeHref({ name: recipe.title, perServing: shown.perServing, estimated: shown.from === 'estimate' })} onSetServings={onSetServings} goToNutrition={goToNutrition} />
         )}
@@ -445,6 +543,7 @@ export function RecipeView({ recipeId, recipe, items, foods = recipes.NO_FOODS, 
             <StepList steps={recipe.steps} />
           </section>
         )}
+        {shown !== null && <NutritionSection shown={shown} recipeId={recipeId} recipe={recipe} editHref={editHref} />}
         {recipe.notes !== undefined && (
           <section>
             <SectionHeading level={2}>Notes</SectionHeading>

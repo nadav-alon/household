@@ -24,6 +24,12 @@ function fingerprint(recipe: recipes.Recipe): string {
 
 export const hasTicks = (ticks: Ticks) => ticks.gather.length + ticks.prep.length + ticks.cook.length > 0
 
+/** Everything ticked in either. */
+export function mergeTicks(a: Ticks, b: Ticks): Ticks {
+  const union = (stage: Stage) => [...new Set([...a[stage], ...b[stage]])]
+  return { gather: union('gather'), prep: union('prep'), cook: union('cook') }
+}
+
 function isPositions(value: unknown): value is number[] {
   return Array.isArray(value) && value.every((entry) => Number.isInteger(entry) && entry >= 0)
 }
@@ -54,6 +60,58 @@ export function writeTicks(id: RecipeId, recipe: recipes.Recipe, ticks: Ticks): 
     else localStorage.removeItem(storageKey(id))
   } catch {
     // Storage is unavailable; the ticks live in memory only.
+  }
+}
+
+/** Where cook mode was before Start over, for Undo to bring back. */
+export interface Cleared {
+  ticks: Ticks
+  stage: Stage
+}
+
+/** The cook mode on screen for each Recipe, and the Recipe as it shows it. */
+const screens = new Map<RecipeId, { recipe: recipes.Recipe; restore: (cleared: Cleared) => void }>()
+
+/** What each Recipe's Undo would bring back, while it still may. */
+const undoable = new Map<RecipeId, Cleared>()
+
+/** Has Undo restore through this cook mode, so that it shows what came back; returns what to call when it leaves the screen. */
+export function showCook(id: RecipeId, recipe: recipes.Recipe, restore: (cleared: Cleared) => void): () => void {
+  const screen = { recipe, restore }
+  screens.set(id, screen)
+  return () => {
+    if (screens.get(id) === screen) screens.delete(id)
+  }
+}
+
+/** Takes what Start over is clearing; the Undo returned brings it back, whether or not the cook mode it was tapped in is still on screen. */
+export function offerUndo(id: RecipeId, recipe: recipes.Recipe, cleared: Cleared): () => void {
+  undoable.set(id, cleared)
+  return () => {
+    if (undoable.get(id) === cleared) undoStartOver(id, recipe, cleared)
+  }
+}
+
+/** Makes the Recipe's pending Undo do nothing: the cook it would bring back is finished. */
+export function forgetUndo(id: RecipeId): void {
+  undoable.delete(id)
+}
+
+function undoStartOver(id: RecipeId, recipe: recipes.Recipe, cleared: Cleared): void {
+  const screen = screens.get(id)
+  // The cleared ticks are positions in the Recipe as it was: an edit since then forgets them.
+  if (screen) {
+    if (fingerprint(screen.recipe) === fingerprint(recipe)) screen.restore(cleared)
+  } else if (!savedForOtherWords(id, recipe)) writeTicks(id, recipe, mergeTicks(readTicks(id, recipe), cleared.ticks))
+}
+
+/** Whether ticks are saved for other words than this Recipe's, which only a cook since an edit can have left. */
+function savedForOtherWords(id: RecipeId, recipe: recipes.Recipe): boolean {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey(id)) ?? 'null') as { fingerprint?: unknown } | null
+    return saved !== null && saved.fingerprint !== fingerprint(recipe)
+  } catch {
+    return false
   }
 }
 

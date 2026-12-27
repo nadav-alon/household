@@ -6,11 +6,13 @@ import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
 import { Select } from 'household-ui/ui/Select.tsx'
 import { TextField } from 'household-ui/ui/TextField.tsx'
 import { BackArrow } from '../BackArrow.tsx'
+import { useFocusFirstInvalid } from '../use-focus-first-invalid.ts'
 import { errorMessage } from '../error-message.ts'
 import { showDeletedWithUndo } from '../show-deleted-with-undo.ts'
 import { useLeaveGuard } from '../use-leave-guard.tsx'
 import { MACRO_ERROR, NAME_ERROR } from '../food-field-errors.ts'
 import { MACROS, type MacroKey } from '../macros.ts'
+import { MlPerServingField } from '../MlPerServingField.tsx'
 import { parseMlPerServing } from '../ml-per-serving.ts'
 import type { ProductLookup } from '../open-food-facts/open-food-facts.ts'
 import { LookupNote, type LookupStatus } from '../open-food-facts/LookupNote.tsx'
@@ -42,7 +44,7 @@ export interface FoodFormProps {
   foods: Foods
   /** The Food being edited; without one the form adds a new Food. */
   food?: SavedFood
-  /** The live Items this Food may be linked to: those no other Food has. The Food's own Item is offered even when it is missing from here. */
+  /** The live Items this Food may be linked to: those no other Food has. The Food's own Item, and the one picked in the form, are offered even when missing from here. */
   items: readonly FoodItem[]
   /** Looks a barcode up; with it, a new Food's fields are prefilled from the first barcode of the Item the Member picks. */
   lookUpProduct?: ProductLookup
@@ -62,11 +64,14 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
     estimated: food?.estimated ?? false,
     itemId: food?.itemId ?? '',
   }
-  const itemOptions = food?.itemId === undefined || items.some((item) => item.id === food.itemId) ? items : [{ id: food.itemId, name: 'Unavailable item' }, ...items]
   const [draft, setDraft] = useState<Draft>(initial)
+  /** The Food's own link and the draft's that `items` does not hold: offered all the same, so the Member can see and clear them. */
+  const unavailable = [...new Set([initial.itemId, draft.itemId])].filter((id) => id !== '' && !items.some((item) => item.id === id))
+  const itemOptions: readonly (Omit<FoodItem, 'id'> & { id: string })[] = [...unavailable.map((id) => ({ id, name: 'Unavailable item' })), ...items]
   const [badInput, setBadInput] = useState<BadInput>({})
   const [errors, setErrors] = useState<Errors>({})
   const [saving, setSaving] = useState(false)
+  const { formRef, onSaveFailed } = useFocusFirstInvalid()
   const [saveError, setSaveError] = useState<string | null>(null)
   /** What became of the barcode lookup: still asking, prefilled, or why the fields were left for typing. */
   const [lookup, setLookup] = useState<LookupStatus>('none')
@@ -174,6 +179,7 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
     const parsed = parse()
     if ('errors' in parsed) {
       setErrors(parsed.errors)
+      onSaveFailed()
       return
     }
     setErrors({})
@@ -192,7 +198,7 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
   return (
     <main class="screen food-form">
       <BackArrow onClick={() => leave(onDone)} />
-      <form class="stack" noValidate onSubmit={handleSubmit}>
+      <form ref={formRef} class="stack" noValidate onSubmit={handleSubmit}>
         <TextField label="Name" value={draft.name} error={errors.name} onInput={(event) => setDraft({ ...draft, name: event.currentTarget.value })} />
         <TextField label="Place (optional)" value={draft.place} onInput={(event) => setDraft({ ...draft, place: event.currentTarget.value })} />
         <TextField label="Serving label (optional)" value={draft.servingLabel} onInput={(event) => setDraft({ ...draft, servingLabel: event.currentTarget.value })} />
@@ -218,18 +224,13 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
             }}
           />
         ))}
-        <TextField
-          label="ml per Serving (optional)"
-          type="number"
-          inputMode="decimal"
-          step="any"
+        <MlPerServingField
           value={draft.mlPerServing}
           error={errors.mlPerServing}
-          onInput={(event) => {
-            const { value, validity } = event.currentTarget
+          onInput={(value, unparsed) => {
             setBadInput((previous) => {
               const next = { ...previous }
-              if (value === '' && validity.badInput) next.mlPerServing = true
+              if (unparsed) next.mlPerServing = true
               else delete next.mlPerServing
               return next
             })
@@ -237,14 +238,24 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
           }}
         />
         <LookupNote status={lookup} />
-        <Select label="Item" value={draft.itemId} onChange={(event) => setDraft({ ...draft, itemId: event.currentTarget.value })}>
-          <option value="">None</option>
-          {itemOptions.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </Select>
+        {itemOptions.length > 0 && (
+          <>
+            <Select
+              label="Catalogue item"
+              aria-describedby="food-item-hint"
+              value={draft.itemId}
+              onChange={(event) => setDraft({ ...draft, itemId: event.currentTarget.value })}
+            >
+              <option value="">None</option>
+              {itemOptions.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </Select>
+            <p id="food-item-hint" class="field-hint">Link this food to an item in your Catalogue.</p>
+          </>
+        )}
         <Checkbox label="Estimated" checked={draft.estimated} onChange={(event) => {
             estimatedTouched.current = true
             setDraft({ ...draft, estimated: event.currentTarget.checked })

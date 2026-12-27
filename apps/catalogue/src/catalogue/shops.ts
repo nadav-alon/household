@@ -15,10 +15,19 @@ import { catalogue } from 'data-platform'
 import type { CategoryRecord } from './categories.ts'
 import { inUseBreakdownMessage, inUseMessage } from './inUse.ts'
 import type { ItemRecord } from './items.ts'
+import { sameName } from './names.ts'
 import { reportWriteRejection } from './writeRejections.ts'
 
 export interface ShopRecord extends catalogue.Shop {
   id: catalogue.ShopId
+}
+
+/** The refusal shown under the name field when another live Shop already has the name. */
+export const SHOP_NAME_TAKEN_MESSAGE = 'A Shop with this name already exists.'
+
+/** The live Shop among `shops` named `name`, ignoring case and surrounding spaces; undefined when none is. */
+export function findShopByName(shops: readonly ShopRecord[], name: string): ShopRecord | undefined {
+  return shops.find((shop) => sameName(shop.name, name))
 }
 
 export const UNKNOWN_SHOP_NAME = 'Unknown Shop'

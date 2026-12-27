@@ -1,7 +1,7 @@
 import { useRef, useState } from "preact/hooks";
 import type { JSX } from "preact";
 import type { ShoppingListGroup } from "../catalogue/shoppingListGroups.ts";
-import { Button } from "household-ui/ui/Button.tsx";
+import { Button, buttonClass } from "household-ui/ui/Button.tsx";
 import { IconButton } from "household-ui/ui/IconButton.tsx";
 import { showSnackbar } from "household-ui/ui/Snackbar.tsx";
 import CalendarIcon from "~icons/material-symbols/calendar-month-outline";
@@ -199,10 +199,10 @@ export function CalendarExport({ groups: listGroups, recipesByItem }: CalendarEx
               {status.phase === "fallback" && (
                 <div role="status">
                   <p>Couldn't reach Google Calendar. Add these events yourself:</p>
-                  <ul>
+                  <ul class="calendar-export__links">
                     {status.links.map((link) => (
                       <li key={link.groupName}>
-                        <a href={link.url} target="_blank" rel="noreferrer">
+                        <a class={buttonClass("text")} href={link.url} target="_blank" rel="noreferrer">
                           {link.groupName}
                         </a>
                       </li>

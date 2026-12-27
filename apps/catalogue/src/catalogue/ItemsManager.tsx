@@ -3,7 +3,8 @@ import type { Firestore } from 'firebase/firestore'
 import type { ComponentChildren } from 'preact'
 import { core } from 'data-platform'
 import { linkIngredientsToItem, type SeenIngredient } from 'data-platform/client'
-import { createItem, softDeleteItem, carriesAnyTag, matchesSearch, noItemsMatchSentence, isLiveReference, resolvedShopId, restoreItem, restoreItemWithEdit, setItemState, updateItem, findBarcodeHolders, type CarriedBarcode, type ItemRecord } from './items.ts'
+import { createItem, softDeleteItem, carriesAnyTag, matchesSearch, noItemsMatchSentence, isLiveReference, resolvedShopId, restoreItem, restoreItemWithEdit, setItemState, updateItem, findBarcodeHolders, findItemByName, ITEM_NAME_TAKEN_MESSAGE, type CarriedBarcode, type ItemRecord } from './items.ts'
+import { reportFailure } from './writeRejections.ts'
 import { createCategory } from './categories.ts'
 import { createAisle, type AisleRecord } from './aisles.ts'
 import { createTag } from './tags.ts'
@@ -268,7 +269,11 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
   }
 
   function undoDelete(item: ItemRecord) {
-    // Until both lists have loaded, a Category or Shop cannot be told from a deleted one, so nothing is refused.
+    const others = (itemsRef.current ?? []).filter((other) => other.id !== item.id)
+    if (findItemByName(others, item.categoryId, item.name) !== undefined) {
+      return reportFailure(`Could not restore ${item.name}`, new Error(ITEM_NAME_TAKEN_MESSAGE))
+    }
+    // Until both lists have loaded, a Category or Shop cannot be told from a deleted one, so neither is refused.
     const loaded = listsLoadedRef.current
     return restoreItem(
       db,
@@ -467,6 +472,7 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
         initialName={dialogHandoff?.name ?? (dialog?.kind === 'add' ? dialog.name : undefined)}
         initialState={opensOut ? 'out' : undefined}
         initialCategoryId={activeCategoryId}
+        items={items ?? []}
         barcode={pendingBarcode}
         categories={categories}
         shops={shops}
@@ -475,7 +481,7 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
         onCreateCategory={(name, defaultShopId) => createCategory(db, name, defaultShopId)}
         onCreateTag={(name) => createTag(db, name)}
         onCreateAisle={(name) => createAisle(db, name)}
-        onSave={async (input) => {
+        onSave={async (input, createdCategory) => {
           if (dialog?.kind === 'restore' && editedItem) {
             await restoreItemWithEdit(db, editedItem, input)
             filterOnClose.current = editedItem.id
@@ -492,7 +498,7 @@ export function ItemsManager({ db, itemIds = [], onClearFilter, filter, onFilter
           }
           if (!editedItem) return
           // Its reference counts move from the current record.
-          await updateItem(db, editedItem, input, categories)
+          await updateItem(db, editedItem, input, createdCategory === undefined ? categories : [...categories, createdCategory])
         }}
         onDelete={dialog?.kind === 'restore' ? undefined : handleDelete}
         onClose={closeDialog}
@@ -551,6 +557,7 @@ function ItemGroup({ heading, collapsed, toggleDisabled, onToggle, items, aisles
                 <SegmentedButton
                   label={`State for ${item.name}`}
                   iconOnly
+                  labelled
                   options={core.stateSchema.options.map((state) => ({ value: state, label: state, icon: STATE_ICONS[state] }))}
                   value={item.state}
                   onChange={(state) => {

@@ -4,13 +4,19 @@ import { stubModalDialog as stubKitModalDialog } from 'household-ui/testing/dial
 
 export { actionLabels } from 'household-ui/testing/dialog.ts'
 
-/** Test-only: the kit's modal-dialog stand-in, plus the browser's focusing step, which moves focus to the dialog's `autofocus` control. For `beforeEach`. */
+const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]'
+
+/**
+ * Test-only: the kit's modal-dialog stand-in, plus the browser's focusing step, which moves focus to the dialog's `autofocus`
+ * element, or failing one to its first focusable element. For `beforeEach`.
+ */
 export function stubModalDialog(): void {
   stubKitModalDialog()
   const open = HTMLDialogElement.prototype.showModal
   HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
     open.call(this)
-    this.querySelector<HTMLElement>('[autofocus]')?.focus()
+    const target = this.querySelector<HTMLElement>('[autofocus]') ?? this.querySelector<HTMLElement>(FOCUSABLE)
+    target?.focus()
   })
 }
 

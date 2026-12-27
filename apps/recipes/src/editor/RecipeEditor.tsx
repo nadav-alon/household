@@ -21,10 +21,12 @@ import { useUniqueId } from 'household-ui/ui/useUniqueId.ts'
 import Add from '~icons/material-symbols/add'
 import ArrowDownward from '~icons/material-symbols/arrow-downward'
 import ArrowUpward from '~icons/material-symbols/arrow-upward'
+import ExpandMore from '~icons/material-symbols/expand-more'
 import Delete from '~icons/material-symbols/delete'
 import { SAVED_OFFLINE_MESSAGE, useOnline } from '../connectivity/connectivity.tsx'
 import type { ItemsPort, WatchedItem } from '../items/items-port.ts'
 import { InvalidRecipeError, validatedRecipe, type Recipe, type RecipeEntry, type RecipeId, type RecipeStore } from '../recipes/recipe-store.ts'
+import { joinParts, unitText } from '../recipes/ingredient-text.ts'
 import { StatePill } from '../recipes/FlagPill.tsx'
 import { BackButton } from '../shell/BackButton.tsx'
 import { CatalogueHandOff } from '../shell/CatalogueHandOff.tsx'
@@ -39,6 +41,7 @@ import {
   fieldId,
   INGREDIENT_PARTS,
   fieldProblems,
+  isNutritionBlank,
   linkedTo,
   UNLINKED,
   ASSUMED,
@@ -47,6 +50,7 @@ import {
   recipeOf,
   NUTRITION_PARTS,
   UNITS,
+  parseQuantity,
   updated,
   without,
   type IngredientDraft,
@@ -238,31 +242,6 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
             value={draft.sourceUrl}
             onInput={(e) => change({ sourceUrl: e.currentTarget.value })}
           />
-          <EditorSection heading="Nutrition per Serving">
-            {NUTRITION_PARTS.map((part) => (
-              <TextField
-                key={part}
-                label={NUTRITION_LABELS[part]}
-                {...fieldProps(fieldId.nutrition(part))}
-                inputMode="decimal"
-                value={draft.nutrition[part]}
-                onInput={(e) => change({ nutrition: { ...draft.nutrition, [part]: e.currentTarget.value } })}
-              />
-            ))}
-            <Select
-              label="Nutrition kind"
-              {...fieldProps(fieldId.nutrition('kind'))}
-              value={draft.nutrition.kind}
-              onChange={(e) => change({ nutrition: { ...draft.nutrition, kind: recipes.RECIPE_NUTRITION_KINDS.find((k) => k === e.currentTarget.value) ?? '' } })}
-            >
-              <option value="">Not entered</option>
-              {recipes.RECIPE_NUTRITION_KINDS.map((kind) => (
-                <option key={kind} value={kind}>
-                  {NUTRITION_KIND_LABELS[kind]}
-                </option>
-              ))}
-            </Select>
-          </EditorSection>
           <EditorSection heading="Ingredients">
             <FieldError id="items-load-error" error={itemsFailed ? 'The Items could not be loaded, so Ingredients cannot be linked.' : undefined} />
             {draft.ingredients.map((ingredient, i) => (
@@ -299,6 +278,35 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
           <StepList label="Prep Step" heading="Prep Steps" steps={draft.prepSteps} idOf={fieldId.prepStep} fieldProps={fieldProps} onChange={(prepSteps) => change({ prepSteps })} onAddedKey={setAddedKey} />
           <StepList label="Step" heading="Steps" steps={draft.steps} idOf={fieldId.step} fieldProps={fieldProps} onChange={(steps) => change({ steps })} onAddedKey={setAddedKey} />
           <TextArea label="Notes" value={draft.notes} onInput={(e) => change({ notes: e.currentTarget.value })} />
+          <EditorSection heading="Nutrition per Serving">
+            <div class="nutrition-numbers">
+              {NUTRITION_PARTS.map((part) => (
+                <TextField
+                  key={part}
+                  label={NUTRITION_LABELS[part]}
+                  {...fieldProps(fieldId.nutrition(part))}
+                  inputMode="decimal"
+                  value={draft.nutrition[part]}
+                  onInput={(e) => change({ nutrition: { ...draft.nutrition, [part]: e.currentTarget.value } })}
+                />
+              ))}
+            </div>
+            {!isNutritionBlank(draft.nutrition) && (
+              <Select
+                label="Nutrition kind"
+                {...fieldProps(fieldId.nutrition('kind'))}
+                value={draft.nutrition.kind}
+                onChange={(e) => change({ nutrition: { ...draft.nutrition, kind: recipes.RECIPE_NUTRITION_KINDS.find((k) => k === e.currentTarget.value) ?? '' } })}
+              >
+                <option value="">Not entered</option>
+                {recipes.RECIPE_NUTRITION_KINDS.map((kind) => (
+                  <option key={kind} value={kind}>
+                    {NUTRITION_KIND_LABELS[kind]}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </EditorSection>
           {entry && (
             <Button variant="text" destructive onClick={requestDelete}>
               Delete Recipe
@@ -354,14 +362,20 @@ function IngredientRow({ ingredient, open, onToggle, fieldProps, items, position
   const assumed = ingredient.link.kind === 'assumed'
   const blank = ingredient.name.trim() === ''
   const toggleAssumed = (ticked: boolean) => onChange({ link: ticked ? ASSUMED : UNLINKED })
-  const amount = [ingredient.quantity.trim(), ingredient.unit].filter((part) => part !== '').join(' ')
+  const quantity = ingredient.quantity.trim()
+  // Text that is not a quantity (yet) has no plural to pick, so the unit stays as chosen.
+  const unit = ingredient.unit === '' || quantity === '' ? undefined : (unitText(ingredient.unit, parseQuantity(quantity)) ?? ingredient.unit)
+  const amount = joinParts([quantity, unit], ' ')
   const title = blank ? row : ingredient.name
   const word = LINK_WORDS[link.kind === 'none' ? (assumed ? 'assumed' : 'unlinked') : link.kind]
   return (
     <div class="row-card" role="group" aria-label={row}>
       <RowCardHeader label={row} first={position === 1} last={last} onMove={onMove} onRemove={onRemove}>
         <button type="button" class="row-card-summary" aria-expanded={open} onClick={() => onToggle(!open)}>
-          {open ? title : [title, amount, word].filter((part) => part !== '').join(' · ')}
+          <span class="row-card-summary-text">{open ? title : joinParts([title, amount, ingredient.prepNote.trim(), word], ' · ')}</span>
+          <span class="row-card-chevron">
+            <Icon symbol={ExpandMore} />
+          </span>
         </button>
       </RowCardHeader>
       {open && (
@@ -453,13 +467,13 @@ function IngredientRow({ ingredient, open, onToggle, fieldProps, items, position
   )
 }
 
-/** The word a collapsed Ingredient's summary ends with for its link. */
+/** The words a collapsed Ingredient's summary ends with, saying how it stands with the Catalogue or that it is Assumed. */
 const LINK_WORDS = {
-  live: 'linked',
-  unchecked: 'linked',
+  live: 'In Catalogue',
+  unchecked: 'In Catalogue',
   'soft-deleted': 'link broken',
   assumed: 'assumed',
-  unlinked: 'unlinked',
+  unlinked: 'Not in the Catalogue',
 } as const
 
 const SAVE_FIRST_NOTE = 'Save the Recipe first to add this to the Catalogue.'
@@ -505,17 +519,17 @@ interface ItemPickerProps {
   /** The Catalogue's add-Item hand-off for the Ingredient; absent when it has none to offer. */
   readonly handOff?: HandOff
   readonly items: readonly WatchedItem[]
-  /** The Item the Ingredient is already linked to, which is not offered again. */
+  /** The Item the Ingredient is already linked to, which the picker lists first, marked as linked, while it is live. */
   readonly linked: core.ItemId | null
   readonly onPick: (item: WatchedItem) => void
 }
 
 /**
  * A dialog that searches the live Items by name, showing each one's State, and offers each match to link to; it opens
- * with the search filled in with the Ingredient's name (an empty search lists every pickable Item) and closes once an
- * Item is picked. When a query matches nothing it says so, naming the query, and captions the full list below as a
- * fallback ("All Items:", or "Other Items:" when one is already linked); it offers the Catalogue hand-off, or says to
- * save the Recipe first.
+ * with the search filled in with the Ingredient's name, or empty when the Ingredient is already linked (an empty search
+ * lists every live Item, the linked one first), and closes once an Item is picked. When a query matches nothing it says
+ * so, naming the query, and captions the full list below as a fallback ("All Items:", or "Other Items:" when one is
+ * already linked); it offers the Catalogue hand-off, or says to save the Recipe first.
  */
 function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerProps) {
   const [open, setOpen] = useState(false)
@@ -526,26 +540,28 @@ function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerP
     if (open) document.getElementById(searchId)?.focus()
   }, [open, searchId])
   const needle = query.trim().toLowerCase()
-  const pickable = items.filter((item) => !item.deleted && item.id !== linked)
-  const matches = pickable.filter((item) => item.name.toLowerCase().includes(needle))
+  const live = items.filter((item) => !item.deleted)
+  const others = live.filter((item) => item.id !== linked)
+  const offered = [...live.filter((item) => item.id === linked), ...others]
+  const matches = offered.filter((item) => item.name.toLowerCase().includes(needle))
   const noMatch = needle !== '' && matches.length === 0
   // With nothing matching, the full list stays under the message, captioned as a fallback, so the picker is never a dead end.
-  const listed = matches.length === 0 ? pickable : matches
+  const listed = matches.length === 0 ? others : matches
   const close = () => {
     setOpen(false)
     setQuery('')
   }
-  const openWithName = () => {
-    setQuery(name)
+  const openPicker = () => {
+    setQuery(linked === null ? name : '')
     setOpen(true)
   }
   const action = linked === null ? 'Choose' : 'Change'
   return (
     <>
-      <Button variant="tonal" aria-label={`${action} Item for ${label}`} onClick={openWithName}>
+      <Button variant="tonal" aria-label={`${action} Item for ${label}`} onClick={openPicker}>
         {action} Item
       </Button>
-      <Dialog open={open} title={`${action} an Item for ${name === '' ? label : name}`} onClose={close} variant="full-screen">
+      <Dialog open={open} title={`${linked === null ? 'Choose an Item' : 'Change Item'} for ${name === '' ? label : name}`} onClose={close} variant="full-screen">
         <SearchBar
           id={searchId}
           label="Search Items"
@@ -558,7 +574,7 @@ function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerP
         />
         {noMatch && (
           <p>
-            No Items match "{query.trim()}".{' '}
+            No Items match “{query.trim()}”.{' '}
             {handOff?.kind === 'save-first' && SAVE_FIRST_NOTE}
             {handOff?.kind === 'link' && <CatalogueHandOff href={handOff.href}>Add {name} to the Catalogue</CatalogueHandOff>}
           </p>
@@ -569,6 +585,7 @@ function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerP
             <ListRow
               key={item.id}
               headline={item.name}
+              supporting={item.id === linked ? 'Linked' : undefined}
               trailing={<StatePill state={item.state} />}
               onActivate={() => {
                 onPick(item)

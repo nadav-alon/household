@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/preact'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/preact'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { core, recipes } from 'data-platform'
 import { fakeItemsPort } from '../items/fake-items-port.ts'
@@ -190,6 +190,29 @@ describe('HomeScreen', () => {
       />,
     )
     expect(screen.getByRole('listitem')).toHaveTextContent('Missing 1: butter (Item deleted)')
+  })
+
+  it('names the Ingredients that are running low on a Makeable row, and only then', () => {
+    render(
+      <HomeScreen
+        recipeStore={fakeRecipeStore([
+          entry('8', 'Tomato rice', [{ name: 'rice', item: 'rice' }, { name: 'tomatoes', item: 'tomatoes' }, { name: 'salt', item: 'salt' }]),
+          entry('9', 'Pasta', [{ name: 'tomatoes', item: 'tomatoes' }]),
+        ])}
+        itemsPort={fakeItemsPort([item('rice', 'running low'), item('tomatoes', 'running low'), item('salt', 'enough')])}
+      />,
+    )
+    expect(screen.getByRole('link', { name: /^Tomato rice/ })).toHaveTextContent('Running low: rice, tomatoes')
+    expect(screen.getByRole('link', { name: /^Pasta/ })).toHaveTextContent('Running low: tomatoes')
+    cleanup()
+    render(
+      <HomeScreen
+        recipeStore={fakeRecipeStore([entry('10', 'Salted', [{ name: 'salt', item: 'salt' }])])}
+        itemsPort={fakeItemsPort([item('salt', 'enough')])}
+      />,
+    )
+    expect(screen.getByRole('listitem')).toHaveTextContent(/^Salted/)
+    expect(screen.getByRole('listitem')).not.toHaveTextContent('Running low')
   })
 
   it('moves a Recipe between sections live when an Item changes State', async () => {

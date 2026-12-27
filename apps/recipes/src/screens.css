@@ -41,9 +41,18 @@
   }
 }
 
-/* The Recipe view's Cook button fills the column on a phone and, from 600px, hugs its label at the column's start. */
+/* The Recipe view's Cook button, the Edit Recipe button that stands in for it on a Recipe with nothing to cook, and Cook mode's Next and Done
+   buttons fill the column on a phone and, from 600px, hug their labels at the column's start. */
 @media (min-width: 600px) {
   .recipe-view > .ui-button--filled {
+    align-self: flex-start;
+  }
+
+  .recipe-empty > .ui-button {
+    align-self: flex-start;
+  }
+
+  .cook-mode > .ui-button--filled {
     align-self: flex-start;
   }
 }
@@ -62,12 +71,6 @@
   --shell-rail-width: 0rem;
 }
 
-/* household-ui's snackbar always clears the floating button's height. Where no button is on the page it sits one spacing step
-   above the bottom edge instead; with the button shown it keeps household-ui's offset. */
-:root:not(:has(.ui-fab)) .ui-snackbar {
-  bottom: calc(var(--shell-bottom-clearance) + var(--md-sys-spacing-4));
-}
-
 /* Room under the last row for the floating New Recipe button, which only the narrow layout has: from 45rem it is a bar action. */
 @media not all and (min-width: 45rem) {
   .screen {
@@ -84,11 +87,39 @@
   min-width: 0;
 }
 
+/* The editor groups by proximity: a section stands spacing-2 beyond the form's spacing-4 gap from the fields or section before it and from the
+   field after it (the Recipe view's spacing-6), and its heading stands spacing-2, not spacing-4, above the content that follows it. */
+.screen > * + .editor-section,
+.editor-section + :not(.editor-section) {
+  margin-top: var(--md-sys-spacing-2);
+}
+
+.editor-section > :first-child {
+  margin-bottom: calc(-1 * var(--md-sys-spacing-2));
+}
+
+/* Notes is a group of its own, so the editor's Delete Recipe below it stands as far off as a section does. */
+.screen > .ui-button--destructive {
+  margin-top: var(--md-sys-spacing-2);
+}
+
 /* A button in a flex column (a section's Add button, a row card's own button) keeps its own width, at the start of the column,
    instead of stretching across it. */
 .editor-section > .ui-button,
 .row-card > .ui-button {
   align-self: flex-start;
+}
+
+/* The four Nutrition numbers stack on a phone and sit in one row from 45rem. */
+.nutrition-numbers {
+  display: grid;
+  gap: var(--md-sys-spacing-4);
+}
+
+@media (min-width: 45rem) {
+  .nutrition-numbers {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 h2 {
@@ -261,6 +292,26 @@ main.screen.sign-in {
   text-align: start;
   overflow-wrap: anywhere;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-spacing-2);
+}
+
+.row-card-summary-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The chevron says the summary opens; it turns over while the card is open. */
+.row-card-chevron {
+  display: inline-flex;
+  flex: none;
+  color: var(--md-sys-color-on-surface-variant);
+  transition: transform 150ms;
+}
+
+.row-card-summary[aria-expanded='true'] .row-card-chevron {
+  transform: rotate(180deg);
 }
 
 .row-card-title {
@@ -296,10 +347,22 @@ main.screen.sign-in {
 
 /* A row's trailing cluster (an Ingredient's flag and action, a Wanted Recipe's tag and chevron) sits together at the row's end, a standard gap apart. */
 .trailing-cluster {
-  white-space: nowrap; /* keeps the flag and its action on the name's line at phone width */
+  white-space: nowrap; /* no flag or action breaks inside itself */
   display: flex;
   align-items: center;
   gap: var(--md-sys-spacing-2);
+}
+
+/* An Ingredient row's flag and actions can be wider than a phone has room for beside the name, so the trailing slot
+   stops at 60% of the row and the cluster wraps inside it; the name keeps the rest. */
+.recipe-view .ui-list-row__trailing {
+  flex: 0 1 auto;
+  max-width: 60%;
+}
+
+.recipe-view .trailing-cluster {
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 /* The one pill shape: an Ingredient flag on the Recipe view and the Wanted tag on Home share it. */
@@ -429,7 +492,20 @@ main.screen.sign-in {
   color: var(--md-sys-color-on-surface-variant);
 }
 
-/* An Ingredient's state action is a button in the row's trailing cluster. Its visible box is grown to 48px, rather than leaving the 48px target to the kit's `.ui-button` hit area as the hand-off and Source rules do, because the ticket asks for a 48px button. A row holding one is therefore 64px, against 56px for a row holding `Add` or a bare pill; that is accepted. */
+/* An Ingredient's state action is a button in the row's trailing cluster. Its visible box is grown to 48px, rather than leaving the 48px target to the kit's `.ui-button` hit area as the hand-off and Source rules do, because the ticket asks for a 48px button. A one-line row holding one is therefore at least 64px, against 56px for one holding a bare pill; that is accepted. */
 .trailing-cluster > button.ui-button {
   min-height: 48px;
+}
+
+/* The reasons Nutrition cannot be worked out, folded behind one line. */
+.recipe-nutrition__missing {
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+  font-weight: var(--md-sys-typescale-body-medium-weight);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.recipe-nutrition__missing > summary {
+  cursor: pointer;
 }

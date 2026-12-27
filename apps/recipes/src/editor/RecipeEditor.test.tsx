@@ -48,7 +48,7 @@ const headerOf = (card: HTMLElement) => card.querySelector<HTMLElement>('.row-ca
 const openPicker = (row: string, action: 'Choose' | 'Change' = 'Choose') =>
   fireEvent.click(screen.getByRole('button', { name: `${action} Item for ${row}` }))
 /** Opens every Ingredient's summary row, as a person editing a saved Recipe taps the one they mean to change. */
-const expandIngredients = () => screen.queryAllByRole('button', { expanded: false, name: / · / }).forEach((button) => fireEvent.click(button))
+const expandIngredients = () => screen.queryAllByRole('button', { expanded: false }).forEach((button) => fireEvent.click(button))
 const pickerRow = (name: string) => screen.getAllByRole('button', { name }).filter((button) => !button.hasAttribute('aria-expanded'))[0]
 /** The names of the Items the open picker lists, in order. */
 const listedItems = () =>
@@ -475,13 +475,16 @@ describe('RecipeEditor adding to the Catalogue', () => {
 })
 
 describe('RecipeEditor unlinking and marking Assumed', () => {
-  it('does not offer an Ingredient the Item it is already linked to', () => {
+  it("opens a linked Ingredient's picker with an empty search and its Item first, marked Linked", () => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} entry={entryOf('beef')} />)
     expandIngredients()
     openPicker('Ingredient 1', 'Change')
-    fireEvent.input(search(), { target: { value: 'b' } })
-    expect(screen.getByText(/No Items match/)).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Change Item for Beef' })).toBeInTheDocument()
+    expect(search()).toHaveValue('')
+    expect(screen.queryByText(/No Items match/)).toBeNull()
     expect(listedItems()).toEqual(['Milk', 'Oat milk', 'Flour'])
+    expect(within(screen.getByRole('dialog')).getAllByRole('listitem')[0]).toHaveTextContent(/^BeefLinked/)
+    expect(within(screen.getByRole('dialog')).getByText('Linked')).toBeInTheDocument()
   })
 
   const beef = { name: 'Beef', itemId: core.itemId('beef'), quantity: 500, unit: 'g' as const }
@@ -856,6 +859,30 @@ describe('RecipeEditor creating', () => {
 })
 
 describe('RecipeEditor Nutrition per Serving', () => {
+  it('groups the four numbers in one row container', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    const row = field('Calories (kcal)').closest('.nutrition-numbers')
+    expect(row).not.toBeNull()
+    for (const name of ['Protein (g)', 'Carbs (g)', 'Fat (g)']) expect(field(name).closest('.nutrition-numbers')).toBe(row)
+  })
+
+  it('asks for the Nutrition kind only once a value is entered', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    expect(screen.queryByLabelText('Nutrition kind')).toBeNull()
+    fireEvent.input(field('Fat (g)'), { target: { value: '3' } })
+    expect(field('Nutrition kind')).toBeInTheDocument()
+    fireEvent.input(field('Fat (g)'), { target: { value: '' } })
+    expect(screen.queryByLabelText('Nutrition kind')).toBeNull()
+  })
+
+  it('comes after Steps and Notes, not before the Ingredients', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    const before = (a: HTMLElement, b: HTMLElement) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+    const nutritionGroup = screen.getByRole('group', { name: 'Nutrition per Serving' })
+    expect(before(screen.getByRole('group', { name: 'Steps' }), nutritionGroup)).toBe(true)
+    expect(before(field('Notes'), nutritionGroup)).toBe(true)
+  })
+
   const per = { kcal: nutrition.kcal(320), proteinG: nutrition.grams(9), carbsG: nutrition.grams(41), fatG: nutrition.grams(13) }
   const entry: RecipeEntry = { id: recipes.recipeId('soup'), recipe: { title: 'Soup', ingredients: [], prepSteps: [], steps: [], nutrition: { perServing: per, kind: 'estimate' } } }
   const savedRecipe = async (store: ReturnType<typeof fakeRecipeStore>, onSaved: ReturnType<typeof vi.fn>) => {
@@ -904,7 +931,7 @@ describe('RecipeEditor Nutrition per Serving', () => {
     cleanup()
     render(<RecipeEditor store={store} itemsPort={itemsPort()} entry={stored(store)[0]} />)
     for (const name of ['Calories (kcal)', 'Protein (g)', 'Carbs (g)', 'Fat (g)']) expect(field(name)).toHaveValue('')
-    expect(field('Nutrition kind')).toHaveValue('')
+    expect(screen.queryByLabelText('Nutrition kind')).toBeNull()
   })
 
   it('accepts a leading or trailing point and a comma as the point', async () => {
@@ -1048,13 +1075,15 @@ describe('RecipeEditor Ingredients', () => {
 })
 
 describe('RecipeEditor field order', () => {
-  it('ends with Notes, after Steps', () => {
+  it('puts Notes right after Steps, with Nutrition last', () => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Add Step' }))
     const firstStep = screen.getByRole('textbox', { name: 'Step 1' })
     const notes = field('Notes')
     const fields = [...notes.closest('form')!.querySelectorAll('input, textarea, select')]
-    expect(fields.slice(-2)).toEqual([firstStep, notes])
+    const at = fields.indexOf(firstStep)
+    expect(fields.slice(at, at + 2)).toEqual([firstStep, notes])
+    expect(fields.slice(at + 2).every((f) => f.id.startsWith('recipe-field-nutrition-'))).toBe(true)
   })
 })
 
@@ -1155,7 +1184,7 @@ describe('RecipeEditor item picker with no match', () => {
     openPicker('Ingredient 1')
     fireEvent.input(search(), { target: { value: 'zzz' } })
     const message = screen.getByText(/No Items match/)
-    expect(message).toHaveTextContent('No Items match "zzz".')
+    expect(message).toHaveTextContent('No Items match “zzz”.')
     const caption = screen.getByText('All Items:')
     expect(listedItems()).toEqual(['Milk', 'Oat milk', 'Flour', 'Beef'])
     const list = within(screen.getByRole('dialog')).getByText('Flour').closest('ul')!
@@ -1208,7 +1237,7 @@ describe('RecipeEditor item picker with no match', () => {
     openPicker('Ingredient 1')
     fireEvent.input(search(), { target: { value: 'zzz' } })
     expect(screen.getByText(/No Items match/)).toBeInTheDocument()
-    expect(screen.getByText(/No Items match/)).toHaveTextContent(`No Items match "zzz". ${SAVE_FIRST}`)
+    expect(screen.getByText(/No Items match/)).toHaveTextContent(`No Items match “zzz”. ${SAVE_FIRST}`)
     expect(screen.queryByRole('link', { name: /Catalogue$/ })).toBeNull()
   })
 
@@ -1221,7 +1250,7 @@ describe('RecipeEditor item picker with no match', () => {
     expect(screen.queryByRole('link', { name: 'Add Ingredient 1 to Catalogue' })).toBeNull()
     openPicker('Ingredient 1')
     fireEvent.input(search(), { target: { value: 'zzz' } })
-    expect(screen.getByText(/No Items match/)).toHaveTextContent(`No Items match "zzz". ${SAVE_FIRST}`)
+    expect(screen.getByText(/No Items match/)).toHaveTextContent(`No Items match “zzz”. ${SAVE_FIRST}`)
     expect(screen.getAllByText(SAVE_FIRST)).toHaveLength(1)
     expect(screen.queryByRole('link', { name: /Catalogue$/ })).toBeNull()
   })
@@ -1732,12 +1761,43 @@ describe('RecipeEditor collapsed Ingredients', () => {
 
   it('shows each saved Ingredient as one summary row, without its fields', () => {
     renderSaved()
-    expect(screen.getByRole('button', { name: 'Eggs · 4 piece · linked' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('button', { name: 'Eggs · 4 pieces · In Catalogue' })).toHaveAttribute('aria-expanded', 'false')
     expect(screen.getByRole('button', { name: 'Water · assumed' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Salt · unlinked' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Salt · Not in the Catalogue' })).toBeInTheDocument()
     expect(screen.queryByLabelText('Ingredient 1 name')).toBeNull()
     expect(screen.getByRole('button', { name: 'Move Ingredient 2 down' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Remove Ingredient 2' })).toBeInTheDocument()
+  })
+
+  it('writes the unit plural beyond one and shows the prep note on the summary', () => {
+    const cups: RecipeEntry = { id: entry.id, recipe: { ...entry.recipe, ingredients: [{ name: 'Rice', quantity: 2, unit: 'cup', prepNote: 'rinsed' }, { name: 'Oil', quantity: 1, unit: 'tbsp' }] } }
+    render(<RecipeEditor store={fakeRecipeStore([cups])} itemsPort={itemsPort()} entry={cups} />)
+    expect(screen.getByRole('button', { name: 'Rice · 2 cups · rinsed · Not in the Catalogue' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Oil · 1 tbsp · Not in the Catalogue' })).toBeInTheDocument()
+  })
+
+  it('keeps the unit singular for a fraction below one, stored or typed', () => {
+    const halves: RecipeEntry = { id: entry.id, recipe: { ...entry.recipe, ingredients: [{ name: 'Milk', quantity: 0.5, unit: 'cup' }] } }
+    render(<RecipeEditor store={fakeRecipeStore([halves])} itemsPort={itemsPort()} entry={halves} />)
+    const toggle = screen.getByRole('button', { name: 'Milk · 1/2 cup · Not in the Catalogue' })
+    fireEvent.click(toggle)
+    fireEvent.input(field('Ingredient 1 quantity'), { target: { value: '¾' } })
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAccessibleName('Milk · ¾ cup · Not in the Catalogue')
+  })
+
+  it('shows the unit as chosen beside text that is not a quantity', () => {
+    renderSaved()
+    const toggle = screen.getByRole('button', { name: 'Eggs · 4 pieces · In Catalogue' })
+    fireEvent.click(toggle)
+    fireEvent.input(field('Ingredient 1 quantity'), { target: { value: '1/' } })
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAccessibleName('Eggs · 1/ piece · In Catalogue')
+  })
+
+  it('shows a chevron on each summary', () => {
+    renderSaved()
+    expect(screen.getByRole('button', { name: 'Salt · Not in the Catalogue' }).querySelector('.row-card-chevron svg')).toBeInTheDocument()
   })
 
   it('says a link to a deleted Item is broken, on the summary', () => {
@@ -1748,14 +1808,14 @@ describe('RecipeEditor collapsed Ingredients', () => {
 
   it('opens an Ingredient when its summary is tapped, and closes it again, keeping its edits and focus', () => {
     renderSaved()
-    fireEvent.click(screen.getByRole('button', { name: 'Salt · unlinked' }))
-    expect(screen.getByRole('button', { name: 'Eggs · 4 piece · linked' })).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(screen.getByRole('button', { name: 'Salt · Not in the Catalogue' }))
+    expect(screen.getByRole('button', { name: 'Eggs · 4 pieces · In Catalogue' })).toHaveAttribute('aria-expanded', 'false')
     fireEvent.input(field('Ingredient 3 name'), { target: { value: 'Sea salt' } })
     const toggle = screen.getByRole('button', { name: 'Sea salt' })
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
     fireEvent.click(toggle)
     expect(screen.queryByLabelText('Ingredient 3 name')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Sea salt · unlinked' })).toBe(toggle)
+    expect(screen.getByRole('button', { name: 'Sea salt · Not in the Catalogue' })).toBe(toggle)
   })
 
   it('leaves a newly added Ingredient open, and the saved ones collapsed', () => {
@@ -1767,7 +1827,7 @@ describe('RecipeEditor collapsed Ingredients', () => {
 
   it('opens a collapsed Ingredient a refused Save has a problem with, and focuses its field', () => {
     renderSaved()
-    fireEvent.click(screen.getByRole('button', { name: 'Salt · unlinked' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Salt · Not in the Catalogue' }))
     fireEvent.input(field('Ingredient 3 quantity'), { target: { value: 'lots' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salt' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -1776,7 +1836,7 @@ describe('RecipeEditor collapsed Ingredients', () => {
 
   it('keeps an Ingredient a refused Save opened open while its blocker is typed away', () => {
     renderSaved()
-    fireEvent.click(screen.getByRole('button', { name: 'Eggs · 4 piece · linked' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Eggs · 4 pieces · In Catalogue' }))
     fireEvent.input(field('Ingredient 1 name'), { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Ingredient 1' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))

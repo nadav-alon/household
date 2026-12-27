@@ -3,7 +3,7 @@ import { core, nutrition } from 'data-platform'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
 import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { Foods as FoodsPort } from '../foods/foods.ts'
 import { fakeFoods } from '../foods/fake-foods.ts'
 import { apple, listed, schnitzel } from '../foods/foods.contract.ts'
@@ -54,7 +54,7 @@ describe('FoodsScreen list', () => {
 
   it('says so when there are no Foods', async () => {
     renderInAppBar(<Foods foods={fakeFoods()} />)
-    expect(await screen.findByText('No Foods yet.')).toBeInTheDocument()
+    expect(await screen.findByText('No foods yet.')).toHaveClass('supporting-text')
   })
 
   it('shows a listing failure', async () => {
@@ -105,7 +105,7 @@ describe('FoodsScreen search', () => {
   it('says so when nothing matches', async () => {
     await searched('pizza')
     expect(screen.queryByRole('listitem')).toBeNull()
-    expect(screen.getByText('No Foods match.')).toBeInTheDocument()
+    expect(screen.getByText('No foods match.')).toHaveClass('supporting-text')
   })
 })
 
@@ -182,10 +182,28 @@ describe('FoodsScreen add', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
     fill('Name', 'Cola')
     fillNutrition('139', '0', '35', '0')
-    fill('ml per Serving (optional)', '330')
+    fill('ml per serving (optional)', '330')
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await screen.findByRole('listitem')
     expect(await listed(foods)).toEqual([expect.objectContaining({ name: 'Cola', mlPerServing: 330 })])
+  })
+
+  it('styles a field hint as supporting text under its field', async () => {
+    renderInAppBar(<Foods foods={fakeFoods()} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
+    expect(screen.getByText('Counts toward Hydration when logged.')).toHaveClass('field-hint')
+    const rule = cssRule('.stack .field-hint')
+    expect(rule).toContain('margin: calc(var(--md-sys-spacing-1) - var(--md-sys-spacing-4))')
+    expect(rule).toContain('color: var(--md-sys-color-on-surface-variant)')
+    for (const property of ['size', 'line-height', 'weight', 'tracking']) {
+      expect(rule).toContain(`var(--md-sys-typescale-body-medium-${property})`)
+    }
+  })
+
+  it('says ml per Serving is what counts a Food toward Hydration', async () => {
+    renderInAppBar(<Foods foods={fakeFoods()} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
+    expect(screen.getByLabelText('ml per serving (optional)')).toHaveAccessibleDescription('Counts toward Hydration when logged.')
   })
 
   it('shows every message when Save is tapped on an empty form', async () => {
@@ -199,6 +217,21 @@ describe('FoodsScreen add', () => {
     expect(add).not.toHaveBeenCalled()
   })
 
+  it('scrolls the first invalid field into view and focuses it when Save fails', async () => {
+    const scrolled = vi.fn()
+    Element.prototype.scrollIntoView = scrolled
+    onTestFinished(() => {
+      delete (Element.prototype as Partial<Element>).scrollIntoView
+    })
+    renderInAppBar(<Foods foods={fakeFoods()} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    const name = screen.getByLabelText('Name')
+    await waitFor(() => expect(name).toHaveFocus())
+    expect(scrolled).toHaveBeenCalledOnce()
+    expect(scrolled.mock.contexts[0]).toBe(name)
+  })
+
   it('blocks saving an ml per Serving that is not above zero', async () => {
     const foods = fakeFoods()
     const add = vi.spyOn(foods, 'add')
@@ -206,9 +239,9 @@ describe('FoodsScreen add', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
     fill('Name', 'Cola')
     fillNutrition('139', '0', '35', '0')
-    fill('ml per Serving (optional)', '0')
+    fill('ml per serving (optional)', '0')
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(screen.getByLabelText('ml per Serving (optional)')).toBeInvalid()
+    expect(screen.getByLabelText('ml per serving (optional)')).toBeInvalid()
     expect(add).not.toHaveBeenCalled()
   })
 
@@ -309,13 +342,13 @@ describe('FoodsScreen edit', () => {
     await foods.add({ ...apple, name: 'Cola', mlPerServing: nutrition.milliliters(330) })
     renderInAppBar(<Foods foods={foods} />)
     fireEvent.click(await screen.findByRole('button', { name: /Cola/ }))
-    expect(screen.getByLabelText('ml per Serving (optional)')).toHaveValue(330)
-    fill('ml per Serving (optional)', '500')
+    expect(screen.getByLabelText('ml per serving (optional)')).toHaveValue(330)
+    fill('ml per serving (optional)', '500')
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await screen.findByRole('listitem')
     expect((await listed(foods))[0]?.mlPerServing).toBe(500)
     fireEvent.click(screen.getByRole('button', { name: /Cola/ }))
-    fill('ml per Serving (optional)', '')
+    fill('ml per serving (optional)', '')
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await screen.findByRole('listitem')
     expect((await listed(foods))[0]?.mlPerServing).toBeUndefined()
@@ -478,7 +511,7 @@ describe('FoodsScreen back arrow', () => {
 
   it('has one Back when the Food is no longer there', async () => {
     renderInAppBar(<FoodsScreen foods={fakeFoods()} form={'gone' as nutrition.FoodId} onOpenForm={() => {}} onCloseForm={() => {}} />)
-    await screen.findByText('That Food is no longer there.')
+    await screen.findByText('That food is no longer there.')
     expectOneBackInAppBar()
   })
 })
@@ -565,7 +598,21 @@ describe('FoodsScreen Item link', () => {
     const schnitzelId = await foods.add(schnitzel)
     return { foods, rice, schnitzelId }
   }
-  const optionNames = () => within(screen.getByLabelText('Item')).getAllByRole('option').map((option) => option.textContent)
+  const optionNames = () => within(screen.getByLabelText('Catalogue item')).getAllByRole('option').map((option) => option.textContent)
+
+  it('hides the field when there is no Item to link, rather than showing a dead control', async () => {
+    const foods = fakeFoods()
+    renderInAppBar(<Foods foods={foods} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
+    expect(screen.queryByLabelText('Catalogue item')).not.toBeInTheDocument()
+  })
+
+  it('explains the field', async () => {
+    const { foods } = await withItems()
+    renderInAppBar(<Foods foods={foods} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
+    expect(screen.getByLabelText('Catalogue item')).toHaveAccessibleDescription('Link this food to an item in your Catalogue.')
+  })
 
   it('offers the live Items no other Food has, and none', async () => {
     const { foods, rice } = await withItems()
@@ -581,14 +628,37 @@ describe('FoodsScreen Item link', () => {
     renderInAppBar(<Foods foods={foods} />)
     fireEvent.click(await screen.findByRole('button', { name: /Canteen schnitzel/ }))
     expect(optionNames()).toEqual(['None', 'Beans', 'Rice'])
-    expect(screen.getByLabelText('Item')).toHaveValue(rice)
+    expect(screen.getByLabelText('Catalogue item')).toHaveValue(rice)
+  })
+
+  it('offers a linked Item that is unavailable, even with no other Item to link', async () => {
+    const foods = fakeFoods()
+    await foods.add({ ...schnitzel, itemId: core.itemId('gone') })
+    renderInAppBar(<Foods foods={foods} />)
+    fireEvent.click(await screen.findByRole('button', { name: /Canteen schnitzel/ }))
+    expect(optionNames()).toEqual(['None', 'Unavailable item'])
+    expect(screen.getByLabelText('Catalogue item')).toHaveValue('gone')
+  })
+
+  it('keeps a picked Item that stops being offered in view, so it can be cleared', async () => {
+    const foods = fakeFoods()
+    const rice = foods.addItem('Rice')
+    renderInAppBar(<Foods foods={foods} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
+    fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: rice } })
+    // Another device links the Item to a Food of its own.
+    await act(async () => void (await foods.add({ ...apple, itemId: rice })))
+    expect(optionNames()).toEqual(['None', 'Unavailable item'])
+    expect(screen.getByLabelText('Catalogue item')).toHaveValue(rice)
+    fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: '' } })
+    expect(screen.queryByLabelText('Catalogue item')).not.toBeInTheDocument()
   })
 
   it('links the Food on save, and the list shows the Item', async () => {
     const { foods, rice, schnitzelId } = await withItems()
     renderInAppBar(<Foods foods={foods} />)
     fireEvent.click(await screen.findByRole('button', { name: /Canteen schnitzel/ }))
-    fireEvent.change(screen.getByLabelText('Item'), { target: { value: rice } })
+    fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: rice } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByRole('listitem')).toHaveTextContent('Work canteen · 620 kcal · 34 g protein · Rice')
     expect((await listed(foods))[0]).toMatchObject({ id: schnitzelId, itemId: rice })
@@ -600,7 +670,7 @@ describe('FoodsScreen Item link', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
     fill('Name', 'Rice bowl')
     for (const label of ['Calories (kcal)', 'Protein (g)', 'Carbs (g)', 'Fat (g)']) fill(label, '1')
-    fireEvent.change(screen.getByLabelText('Item'), { target: { value: rice } })
+    fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: rice } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await screen.findAllByRole('listitem')
     expect((await listed(foods)).find((food) => food.name === 'Rice bowl')?.itemId).toBe(rice)
@@ -611,7 +681,7 @@ describe('FoodsScreen Item link', () => {
     await foods.edit(schnitzelId, { itemId: rice })
     renderInAppBar(<Foods foods={foods} />)
     fireEvent.click(await screen.findByRole('button', { name: /Canteen schnitzel/ }))
-    fireEvent.change(screen.getByLabelText('Item'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByRole('listitem')).not.toHaveTextContent('Rice')
     expect((await listed(foods))[0]?.itemId).toBeUndefined()
@@ -621,7 +691,7 @@ describe('FoodsScreen Item link', () => {
     const { foods, rice } = await withItems()
     renderInAppBar(<Foods foods={foods} />)
     fireEvent.click(await screen.findByRole('button', { name: /Canteen schnitzel/ }))
-    fireEvent.change(screen.getByLabelText('Item'), { target: { value: rice } })
+    fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: rice } })
     fireEvent.click(screen.getByRole('button', { name: /back/i }))
     expect(discardDialog()).toBeInTheDocument()
   })
@@ -648,7 +718,7 @@ describe('FoodsScreen new Food prefilled from a barcode', () => {
   it("fills the name, serving label and Nutrition from the picked Item's first barcode, marked Estimated", async () => {
     const lookUp = vi.fn(known)
     const { item } = await openNewForm(lookUp, [BARCODE, core.barcode('7290000000002')])
-    fireEvent.change(screen.getByLabelText('Item'), { target: { value: item } })
+    fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: item } })
     await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('Yotvata PRO'))
     expect(lookUp).toHaveBeenCalledTimes(1)
     expect(lookUp).toHaveBeenCalledWith(BARCODE)
@@ -664,7 +734,7 @@ describe('FoodsScreen new Food prefilled from a barcode', () => {
   it('keeps what the Member typed while the lookup was still out', async () => {
     let answer: (found: Awaited<ReturnType<ProductLookup>>) => void = () => {}
     const { item } = await openNewForm(() => new Promise((resolve) => (answer = resolve)))
-    fireEvent.change(screen.getByLabelText('Item'), { target: { value: item } })
+    fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: item } })
     fill('Name', 'My shake')
     fill('Calories (kcal)', '99')
     answer({ name: 'Yotvata PRO', perServing: { kcal: '120', proteinG: '25', carbsG: '3', fatG: '1.5' } })
@@ -675,7 +745,7 @@ describe('FoodsScreen new Food prefilled from a barcode', () => {
 
   it('leaves the serving label at the package quantity, still Estimated, when the lookup gives a per-package result', async () => {
     const { item } = await openNewForm(async () => ({ name: 'Tahini', servingLabel: '454 g', perServing: { kcal: '2700', proteinG: '80', carbsG: '90', fatG: '240' } }))
-    fireEvent.change(screen.getByLabelText('Item'), { target: { value: item } })
+    fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: item } })
     await waitFor(() => expect(screen.getByLabelText('Serving label (optional)')).toHaveValue('454 g'))
     expect(screen.getByLabelText('Calories (kcal)')).toHaveValue(2700)
     expect(screen.getByLabelText('Estimated')).toBeChecked()
@@ -695,14 +765,14 @@ describe('FoodsScreen new Food prefilled from a barcode', () => {
       const second = foods.addItem('Milk', [other])
       renderInAppBar(<Foods foods={foods} lookUpProduct={lookUp} />)
       fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
-      fireEvent.change(screen.getByLabelText('Item'), { target: { value: first } })
+      fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: first } })
       await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('Yotvata PRO'))
       return { first, second }
     }
 
     it('replaces what the first lookup filled with the second Item\'s product', async () => {
       const { second } = await pickFirst()
-      fireEvent.change(screen.getByLabelText('Item'), { target: { value: second } })
+      fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: second } })
       await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('Tnuva milk'))
       expect(screen.getByLabelText('Serving label (optional)')).toHaveValue('')
       expect(screen.getByLabelText('Calories (kcal)')).toHaveValue(60)
@@ -712,14 +782,14 @@ describe('FoodsScreen new Food prefilled from a barcode', () => {
     it('keeps what the Member changed after the first lookup', async () => {
       const { second } = await pickFirst()
       fill('Name', 'My shake')
-      fireEvent.change(screen.getByLabelText('Item'), { target: { value: second } })
+      fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: second } })
       await waitFor(() => expect(screen.getByLabelText('Calories (kcal)')).toHaveValue(60))
       expect(screen.getByLabelText('Name')).toHaveValue('My shake')
     })
 
     it('takes back what the lookup filled, and its note, when None is picked', async () => {
       await pickFirst()
-      fireEvent.change(screen.getByLabelText('Item'), { target: { value: '' } })
+      fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: '' } })
       await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue(''))
       expect(screen.getByLabelText('Calories (kcal)')).toHaveValue(null)
       expect(screen.getByLabelText('Estimated')).not.toBeChecked()
@@ -730,7 +800,7 @@ describe('FoodsScreen new Food prefilled from a barcode', () => {
   it('does not look anything up for an Item without a barcode', async () => {
     const lookUp = vi.fn(known)
     const { item } = await openNewForm(lookUp, [])
-    fireEvent.change(screen.getByLabelText('Item'), { target: { value: item } })
+    fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: item } })
     expect(lookUp).not.toHaveBeenCalled()
     expect(screen.queryByText(/Open Food Facts/)).toBeNull()
   })
@@ -739,7 +809,7 @@ describe('FoodsScreen new Food prefilled from a barcode', () => {
 describe('FoodsScreen new Food when the barcode lookup finds nothing', () => {
   async function pickItem(lookUpProduct: ProductLookup) {
     const { item } = await openNewForm(lookUpProduct)
-    fireEvent.change(screen.getByLabelText('Item'), { target: { value: item } })
+    fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: item } })
   }
 
   it('leaves the fields empty with a note when the barcode is not known', async () => {
@@ -766,7 +836,7 @@ describe('FoodsScreen editing a Food with an Item picked', () => {
     await foods.add(schnitzel)
     renderInAppBar(<Foods foods={foods} lookUpProduct={lookUp} />)
     fireEvent.click(await screen.findByRole('button', { name: /Canteen schnitzel/ }))
-    fireEvent.change(screen.getByLabelText('Item'), { target: { value: item } })
+    fireEvent.change(screen.getByLabelText('Catalogue item'), { target: { value: item } })
     await act(async () => {})
     expect(lookUp).not.toHaveBeenCalled()
     expect(screen.getByLabelText('Name')).toHaveValue('Canteen schnitzel')

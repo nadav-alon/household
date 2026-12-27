@@ -15,6 +15,7 @@ import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { SearchBar } from 'household-ui/ui/SearchBar.tsx'
 import ChevronRight from '~icons/material-symbols/chevron-right'
 import Add from '~icons/material-symbols/add'
+import { RUNNING_LOW_TEXT } from '../recipes/FlagPill.tsx'
 import { LoadingScreen } from '../shell/LoadingScreen.tsx'
 import { AccountAction } from '../gate/account.tsx'
 import { useWideViewport } from './use-wide-viewport.ts'
@@ -73,18 +74,22 @@ export function HomeScreen({ recipeStore, itemsPort }: HomeScreenProps) {
               title="Makeable"
               list={sections.makeable}
               empty={searching ? null : 'Nothing is makeable from what is at home right now.'}
+              items={items}
+              supporting="running low"
             />
             <Section
               title="Almost makeable"
               list={sections.almostMakeable}
               empty={searching ? null : 'No Recipe is only one or two Ingredients short.'}
-              missingItems={items}
+              items={items}
+              supporting="missing"
             />
             <Section
               title="Other Recipes"
               list={sections.other}
               empty={searching ? null : 'No other Recipes.'}
-              missingItems={items}
+              items={items}
+              supporting="missing"
             />
           </>
         )}
@@ -98,11 +103,13 @@ interface SectionProps {
   list: ClassifiedEntry[]
   /** What the section says when `list` is empty; `null` leaves an empty section out entirely. */
   empty: string | null
-  /** Present on the sections that list what is Missing; the Items name what each Missing Ingredient is linked to. */
-  missingItems?: ItemsById
+  /** Names what each Ingredient on a row's supporting line is linked to. */
+  items: ItemsById
+  /** Which Ingredients each row's supporting line names. */
+  supporting: 'missing' | 'running low'
 }
 
-function Section({ title, list, empty, missingItems }: SectionProps) {
+function Section({ title, list, empty, items, supporting }: SectionProps) {
   if (empty === null && list.length === 0) return null
   const headingId = `home-${title.replace(/ /g, '-')}`
   return (
@@ -118,7 +125,7 @@ function Section({ title, list, empty, missingItems }: SectionProps) {
             <ListRow
               key={entry.id}
               headline={entry.recipe.title}
-              supporting={missingItems ? missingLabel(classification, missingItems) : undefined}
+              supporting={supporting === 'missing' ? missingLabel(classification, items) : runningLowLabel(classification, items)}
               trailing={
                 <span class="trailing-cluster">
                   {isWanted(entry.recipe) && <span class="pill wanted-tag">Want to make</span>}
@@ -146,4 +153,10 @@ function missingNames({ missingIngredients }: ClassifiedEntry['classification'],
       return ingredientLabel(ingredient, items)
     })
     .join(', ')
+}
+
+/** "Running low: …" naming the Ingredients whose Item is running low; undefined when none is. */
+function runningLowLabel({ runningLowIngredients }: ClassifiedEntry['classification'], items: ItemsById): string | undefined {
+  if (runningLowIngredients.length === 0) return undefined
+  return `${RUNNING_LOW_TEXT}: ${runningLowIngredients.map((ingredient) => ingredientLabel(ingredient, items)).join(', ')}`
 }

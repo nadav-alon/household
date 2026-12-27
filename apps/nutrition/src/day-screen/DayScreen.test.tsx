@@ -12,7 +12,7 @@ import { fakeLogStore } from '../log/fake-log-store.ts'
 import { fakeTargetsPort } from '../targets/fake-targets-port.ts'
 import { fakeWaterLog } from '../water/fake-water-log.ts'
 import { fakeSettingsPort } from '../settings/fake-settings-port.ts'
-import { cssRule, cssRuleInMedia, hasRuleMatching, matchesWideRule } from '../test/css-rule.ts'
+import { cssRule, cssRuleInMedia, hasRuleMatching, matchesWideRule, selectorsDeclaring } from '../test/css-rule.ts'
 import { DayScreen, type DayScreenProps } from './DayScreen.tsx'
 
 // 2026-03-10 12:00 in America/New_York (the test time zone).
@@ -141,7 +141,9 @@ describe('DayScreen entries', () => {
     const name = (await screen.findByRole('heading', { name: /Breakfast/ })).firstElementChild!
     expect(name).toHaveTextContent('Breakfast')
     expect(name).not.toHaveAttribute('class')
-    const subtotal = cssRule('.day-screen .meal-subtotal,\n.day-screen .hydration-total')
+    expect(name.nextElementSibling).toHaveClass('supporting-text')
+    expect(within(screen.getByRole('button', { name: /Hydration/ })).getByText('0 L')).toHaveClass('supporting-text')
+    const subtotal = cssRule('.supporting-text')
     expect(subtotal).toContain('color: var(--md-sys-color-on-surface-variant)')
     for (const property of ['size', 'line-height', 'weight', 'tracking']) {
       expect(subtotal).toContain(`var(--md-sys-typescale-body-medium-${property})`)
@@ -226,7 +228,7 @@ describe('DayScreen entries', () => {
 
   it('shows an empty state, not empty groups, for an empty Day', () => {
     renderScreen()
-    expect(screen.getByText('Nothing logged this day.')).toBeInTheDocument()
+    expect(screen.getByText('Nothing logged this day.')).toHaveClass('supporting-text')
     expect(screen.queryByRole('group')).not.toBeInTheDocument()
     expect(screen.getByRole('meter', { name: 'Protein' })).toHaveTextContent('Protein0 g')
   })
@@ -249,13 +251,13 @@ describe('DayScreen without Targets', () => {
     const targets = fakeTargetsPort()
     const onSetTargets = vi.fn()
     renderScreen({ targets, onSetTargets })
-    expect(screen.getByText(/No Targets set/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Set Targets' })).toHaveAttribute('href', '#/targets')
-    fireEvent.click(screen.getByRole('link', { name: 'Set Targets' }))
+    expect(screen.getByText(/No targets set/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Set targets' })).toHaveAttribute('href', '#/targets')
+    fireEvent.click(screen.getByRole('link', { name: 'Set targets' }))
     expect(onSetTargets).toHaveBeenCalledOnce()
     await act(() => targets.write({ kcal: kcal(2000) }))
-    expect(screen.queryByText(/No Targets set/)).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Set Targets' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/No targets set/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Set targets' })).not.toBeInTheDocument()
     expect(screen.getByRole('meter', { name: 'Calories' })).toHaveAttribute('aria-valuemax', '2000')
   })
 
@@ -263,15 +265,15 @@ describe('DayScreen without Targets', () => {
     const targets = fakeTargetsPort()
     await targets.write({})
     renderScreen({ targets })
-    expect(screen.getByText(/No Targets set/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Set Targets' })).toBeInTheDocument()
+    expect(screen.getByText(/No targets set/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Set targets' })).toBeInTheDocument()
   })
 
   it('does not offer to set Targets while they are loading', () => {
     const targets: TargetsPort = { subscribe: () => () => {}, write: async () => {} }
     renderScreen({ targets })
-    expect(screen.queryByText(/No Targets set/)).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Set Targets' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/No targets set/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Set targets' })).not.toBeInTheDocument()
   })
 
   it('does not offer to set Targets when they cannot be read', () => {
@@ -284,13 +286,13 @@ describe('DayScreen without Targets', () => {
     }
     renderScreen({ targets })
     expect(screen.getByText('Targets unavailable.')).toBeInTheDocument()
-    expect(screen.queryByText(/No Targets set/)).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Set Targets' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/No targets set/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Set targets' })).not.toBeInTheDocument()
   })
 })
 
 const bar = (name: string) => screen.getByRole('meter', { name })
-// A meter's visible text keeps to what was eaten: for Calories the headline carries what is left or over.
+// A meter's visible text reads eaten against its Target, or just what was eaten with none.
 const expectMeterReads = (name: string, shortFigure: string, figures?: string) => {
   expect(within(bar(name)).getByText(name)).toHaveClass('macro-name')
   expect(within(bar(name)).getByText(shortFigure)).toHaveClass('macro-figure')
@@ -312,7 +314,7 @@ describe('DayScreen targets', () => {
     renderScreen({ log, targets })
     expect(bar('Calories')).toHaveAttribute('aria-valuenow', '1000')
     expect(bar('Calories')).toHaveAttribute('aria-valuemax', '2000')
-    expectCaloriesReads('1000 kcal eaten', '1000 kcal eaten · 1000 kcal left')
+    expectCaloriesReads('1000 / 2000 kcal', '1000 kcal eaten · 1000 kcal left')
     expectMacroReads('Protein', '20 g eaten · 30 g left', '20 / 50 g')
     expectMacroReads('Carbs', '40 g eaten · 60 g left', '40 / 100 g')
     expectMacroReads('Fat', '10 g eaten · 10 g left', '10 / 20 g')
@@ -344,7 +346,7 @@ describe('DayScreen targets', () => {
     const targets = fakeTargetsPort()
     await targets.write({ kcal: kcal(2000) })
     renderScreen({ log, targets })
-    expectCaloriesReads('2500 kcal eaten', '2500 kcal eaten · 500 kcal over')
+    expectCaloriesReads('2500 / 2000 kcal', '2500 kcal eaten · 500 kcal over')
     expect(bar('Calories')).toHaveClass('over')
     expect(bar('Protein')).not.toHaveClass('over')
   })
@@ -406,7 +408,7 @@ describe('DayScreen robustness', () => {
     const targets = fakeTargetsPort()
     await targets.write({ kcal: kcal(0) })
     renderScreen({ targets })
-    expectMeterReads('Calories', '0 kcal eaten')
+    expectMeterReads('Calories', '0 / 0 kcal')
     expect(bar('Calories').querySelector('[role="progressbar"]')).toBeNull()
   })
 
@@ -696,6 +698,25 @@ describe('DayScreen Log in reach', () => {
     expect(cssRule('.screen:has(> .ui-fab)')).toContain('padding-block-end: calc(3.5rem + 2 * var(--md-sys-spacing-4))')
   })
 
+  it('reserves inline-end space on the entry lists, meal heading and Hydration row, not on the whole Day', async () => {
+    const log = fakeLogStore()
+    await log.create(entry('Toast', 'breakfast', 8, 400))
+    const water = fakeWaterLog()
+    await water.create({ amountMl: nutrition.milliliters(250), drankAt: NOW })
+    const { container } = renderScreen({ log, water })
+    fireEvent.click(screen.getByRole('button', { name: /^Hydration/ }))
+    const reserved = selectorsDeclaring('padding-inline-end: calc(6rem + var(--md-sys-spacing-4))')
+    const isReserved = (element: Element) => reserved.some((selector) => element.matches(selector))
+    const lists = container.querySelectorAll('.entry-list')
+    expect(lists).toHaveLength(2)
+    for (const row of [...lists, container.querySelector('.meal-heading')!, container.querySelector('.hydration-toggle')!]) {
+      expect(isReserved(row)).toBe(true)
+    }
+    for (const whole of ['.day-slide', '.day-summary', '.day-nav']) {
+      expect(isReserved(container.querySelector(whole)!)).toBe(false)
+    }
+  })
+
   it('leaves the Today shortcut where it is on wide windows', () => {
     renderScreen()
     fireEvent.click(screen.getByRole('button', { name: 'Previous day' }))
@@ -720,6 +741,43 @@ describe('DayScreen summary card', () => {
     expect(cssRule('.summary-figure')).toContain('var(--md-sys-typescale-display-small-size)')
     expect(cssRule('.summary-figure')).toContain('var(--md-sys-typescale-display-small-line-height)')
     expect(cssRule('.summary-caption')).toContain('var(--md-sys-typescale-label-medium-size)')
+  })
+
+  it('says "kcal under" rather than "kcal left" on a Day before today', async () => {
+    const targets = fakeTargetsPort()
+    await targets.write({ kcal: kcal(2200) })
+    const { container } = renderScreen({ targets })
+    expect(container.querySelector('.summary-caption')).toHaveTextContent('kcal left')
+    fireEvent.click(screen.getByRole('button', { name: 'Previous day' }))
+    await screen.findByRole('heading', { name: 'Yesterday' })
+    expect(container.querySelector('.summary-figure')).toHaveTextContent('2200')
+    expect(container.querySelector('.summary-caption')).toHaveTextContent('kcal under')
+  })
+
+  it('reads every meter as "under" rather than "left" on a Day before today', async () => {
+    const targets = fakeTargetsPort()
+    await targets.write({ kcal: kcal(2000), proteinG: grams(50), carbsG: grams(100), fatG: grams(20) })
+    renderScreen({ targets })
+    fireEvent.click(screen.getByRole('button', { name: 'Previous day' }))
+    await screen.findByRole('heading', { name: 'Yesterday' })
+    await waitFor(() => expect(bar('Calories')).toHaveAttribute('aria-valuetext', '0 kcal eaten · 2000 kcal under'))
+    expect(bar('Protein')).toHaveAttribute('aria-valuetext', '0 g eaten · 50 g under')
+    expect(bar('Carbs')).toHaveAttribute('aria-valuetext', '0 g eaten · 100 g under')
+    expect(bar('Fat')).toHaveAttribute('aria-valuetext', '0 g eaten · 20 g under')
+  })
+
+  it('keeps "kcal over" on a Day before today', async () => {
+    const log = fakeLogStore()
+    await log.create({ ...entry('Feast', 'dinner', 19, 2500), eatenAt: new Date(2026, 2, 9, 19) })
+    const targets = fakeTargetsPort()
+    await targets.write({ kcal: kcal(2000) })
+    const { container } = renderScreen({ log, targets })
+    fireEvent.click(screen.getByRole('button', { name: 'Previous day' }))
+    await screen.findByRole('heading', { name: 'Yesterday' })
+    await waitFor(() => expect(container.querySelector('.summary-figure')).toHaveTextContent('500'))
+    expect(container.querySelector('.summary-caption')).toHaveTextContent('kcal over')
+    expect(bar('Calories')).toHaveAttribute('aria-valuetext', '2500 kcal eaten · 500 kcal over')
+    expect(bar('Calories')).toHaveClass('over')
   })
 
   it('names calories over target, and leaves eaten to the Calories row without one', async () => {
@@ -763,8 +821,13 @@ describe('DayScreen summary layout', () => {
     expect(row.contains(calories)).toBe(false)
   })
 
+  it('leaves 16dp between the Hydration section and the next section', () => {
+    expect(cssRule('.day-slide')).toContain('gap: var(--md-sys-spacing-2)')
+    expect(cssRule('.day-screen .hydration')).toContain('margin-bottom: calc(var(--md-sys-spacing-4) - var(--md-sys-spacing-2))')
+  })
+
   it('leaves 16dp between the card and the first Meal Type heading', () => {
-    expect(cssRule('.day-screen')).toContain('gap: var(--md-sys-spacing-2)')
+    expect(cssRule('.day-slide')).toContain('gap: var(--md-sys-spacing-2)')
     expect(cssRule('.day-screen .day-summary')).toContain('margin-bottom: calc(var(--md-sys-spacing-4) - var(--md-sys-spacing-2))')
   })
 
@@ -873,6 +936,29 @@ describe('DayScreen hydration, Other amount', () => {
     fireEvent.input(screen.getByLabelText('Amount (ml)'), { target: { value: '330' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add water' }))
     expect(await screen.findByRole('button', { name: 'Hydration 0.33 L' })).toBeInTheDocument()
+  })
+
+  it('focuses the amount field when Other opens it', async () => {
+    render(<Harness />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Other' }))
+    expect(screen.getByLabelText('Amount (ml)')).toHaveFocus()
+  })
+
+  it('gives the amount field a numeric keyboard', async () => {
+    render(<Harness />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Other' }))
+    expect(screen.getByLabelText('Amount (ml)')).toHaveAttribute('inputmode', 'decimal')
+  })
+
+  it('closes the amount field when Other is tapped again', async () => {
+    render(<Harness />)
+    const other = await screen.findByRole('button', { name: 'Other' })
+    expect(other).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(other)
+    expect(other).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(other)
+    expect(other).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByLabelText('Amount (ml)')).toBeNull()
   })
 
   it('does not log an amount that is not a positive number', async () => {
