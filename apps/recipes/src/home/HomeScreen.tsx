@@ -15,6 +15,7 @@ import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { SearchBar } from 'household-ui/ui/SearchBar.tsx'
 import ChevronRight from '~icons/material-symbols/chevron-right'
 import Add from '~icons/material-symbols/add'
+import { RUNNING_LOW_TEXT } from '../recipes/FlagPill.tsx'
 import { LoadingScreen } from '../shell/LoadingScreen.tsx'
 import { AccountAction } from '../gate/account.tsx'
 import { useWideViewport } from './use-wide-viewport.ts'
@@ -162,5 +163,5 @@ function runningLowLabel(
     const status = ingredients[i]
     return status?.kind === 'at home' && status.runningLow ? [ingredientLabel(ingredient, items)] : []
   })
-  return names.length === 0 ? undefined : `Running low: ${names.join(', ')}`
+  return names.length === 0 ? undefined : `${RUNNING_LOW_TEXT}: ${names.join(', ')}`
 }
