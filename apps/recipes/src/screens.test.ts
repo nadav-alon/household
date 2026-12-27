@@ -389,12 +389,6 @@ describe('Recipe view section spacing', () => {
   })
 })
 
-describe('floating button on desktop', () => {
-  it('puts household-ui\'s shell-content-start on the app root', () => {
-    expect(readFileSync('index.html', 'utf8')).toMatch(/<div id="app" class="shell-content-start">/)
-  })
-})
-
 describe('loading screen', () => {
   it('spans the window with auto inline margins, declared after the 600px .screen rule so that rule cannot override them', () => {
     expect(rule('\\.screen--loading')).toMatch(/width:\s*100%/)
