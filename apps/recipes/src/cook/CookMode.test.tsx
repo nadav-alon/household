@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { recipes, type core } from 'data-platform'
 import type { ItemsById } from '../recipes/makeability.ts'
 import { ConnectivityProvider } from '../connectivity/connectivity.tsx'
+import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
+import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
 import { CookMode } from './CookMode.tsx'
 
 const rid = recipes.recipeId('r1')
@@ -26,6 +28,7 @@ function cook(r = recipe()) {
 
 beforeEach(() => {
   localStorage.clear()
+  resetSnackbar()
   onSetWanted.mockClear()
 })
 
@@ -81,6 +84,121 @@ describe('CookMode Start over and Done', () => {
     expect(within(stepper()).getByRole('button', { name: 'Gather', pressed: true })).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: /Flour/ })).not.toBeChecked()
     expect(localStorage.length).toBe(0)
+  })
+
+  it('offers Undo after Start over, which puts the ticks and stage back', () => {
+    render(
+      <>
+        <SnackbarHost />
+        <CookMode recipeId={rid} recipe={recipe()} items={items} backHref="#/" onSetWanted={onSetWanted} />
+      </>,
+    )
+    tickSomething()
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(within(stepper()).getByRole('button', { name: 'Cook', pressed: true })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Whisk' })).toBeChecked()
+    fireEvent.click(within(stepper()).getByRole('button', { name: 'Gather' }))
+    expect(screen.getByRole('checkbox', { name: /Flour/ })).toBeChecked()
+    expect(localStorage.length).toBe(1)
+  })
+
+  it('Undo restores a cook mode that was left and opened again since Start over', () => {
+    render(<SnackbarHost />)
+    const first = cook()
+    tickSomething()
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
+    first.unmount()
+    cook()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(within(stepper()).getByRole('button', { name: 'Cook', pressed: true })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Whisk' })).toBeChecked()
+  })
+
+  it('Undo after leaving cook mode keeps the ticks for the next visit', () => {
+    render(<SnackbarHost />)
+    const first = cook()
+    tickSomething()
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
+    first.unmount()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    cook()
+    expect(screen.getByRole('checkbox', { name: /Flour/ })).toBeChecked()
+  })
+
+  it('Undo after Done brings nothing back', () => {
+    render(<SnackbarHost />)
+    cook()
+    tickSomething()
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
+    fireEvent.click(within(stepper()).getByRole('button', { name: 'Cook' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(screen.getByRole('checkbox', { name: 'Whisk' })).not.toBeChecked()
+    expect(localStorage.length).toBe(0)
+  })
+
+  it('Undo brings nothing back once the Recipe has been edited', () => {
+    render(<SnackbarHost />)
+    const view = cook()
+    tickSomething()
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
+    const edited = recipe({ steps: ['Whisk well', 'Fry'] })
+    view.rerender(<CookMode recipeId={rid} recipe={edited} items={items} backHref="#/" onSetWanted={onSetWanted} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull()
+    expect(localStorage.length).toBe(0)
+  })
+
+  it('Undo off screen leaves alone ticks made since the Recipe was edited', () => {
+    render(<SnackbarHost />)
+    const first = cook()
+    tickSomething()
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
+    first.unmount()
+    const edited = recipe({ steps: ['Whisk well', 'Fry'] })
+    const second = cook(edited)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Eggs/ }))
+    second.unmount()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    cook(edited)
+    expect(screen.getByRole('checkbox', { name: /Eggs/ })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /Flour/ })).not.toBeChecked()
+  })
+
+  it('Undo keeps what was ticked after Start over', () => {
+    render(<SnackbarHost />)
+    cook()
+    tickSomething()
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Eggs/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    fireEvent.click(within(stepper()).getByRole('button', { name: 'Gather' }))
+    expect(screen.getByRole('checkbox', { name: /Eggs/ })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /Flour/ })).toBeChecked()
+  })
+
+  it('Undo off screen keeps what was ticked after Start over', () => {
+    render(<SnackbarHost />)
+    const first = cook()
+    tickSomething()
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Eggs/ }))
+    first.unmount()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    cook()
+    fireEvent.click(within(stepper()).getByRole('button', { name: 'Gather' }))
+    expect(screen.getByRole('checkbox', { name: /Eggs/ })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /Flour/ })).toBeChecked()
+  })
+
+  it('hides Start over while nothing is ticked', () => {
+    cook()
+    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Flour/ }))
+    expect(screen.getByRole('button', { name: 'Start over' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Flour/ }))
+    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull()
   })
 
   it('offers Done at the bottom of the Cook stage only, and Done clears the ticks and returns to the Recipe', () => {
