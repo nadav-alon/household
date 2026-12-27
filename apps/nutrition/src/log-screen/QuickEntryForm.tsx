@@ -296,23 +296,29 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
     }
   }
 
-  const macroField = ({ key, fieldLabel }: Macro) => (
+  /** A decimal field; `onValue` is told when its text could not be parsed, which the input reports as empty. */
+  const numberField = (key: string, label: string, value: string, error: string | undefined, onValue: (value: string, unparsed: boolean) => void) => (
     <TextField
       key={key}
-      label={fieldLabel}
+      label={label}
       type="number"
       inputMode="decimal"
       step="any"
-      value={macroText[key]}
+      value={value}
       onInput={(event) => {
         const { value, validity } = event.currentTarget
-        touch(key)
-        setMacroBadInput({ ...macroBadInput, [key]: value === '' && validity.badInput })
-        setMacroText({ ...macroText, [key]: value })
+        onValue(value, value === '' && validity.badInput)
       }}
-      error={shows(key) ? macroErrors[key] : undefined}
+      error={error}
     />
   )
+
+  const macroField = ({ key, fieldLabel }: Macro) =>
+    numberField(key, fieldLabel, macroText[key], shows(key) ? macroErrors[key] : undefined, (value, unparsed) => {
+      touch(key)
+      setMacroBadInput({ ...macroBadInput, [key]: unparsed })
+      setMacroText({ ...macroText, [key]: value })
+    })
 
   /** Logs the drink as its own Quick Entry of one Serving, with the food's day, time and Meal Type. */
   function logDrink(edited: EstimateDrink): Promise<nutrition.LogEntryId> {
@@ -374,31 +380,13 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
           <fieldset class="stack log-quick-drink">
             <legend>Drink</legend>
             <TextField label="Drink name" value={drink.name} onInput={(event) => setDrink({ ...drink, name: event.currentTarget.value })} error={saveTapped ? drinkErrors.name : undefined} />
-            <TextField
-              label="Drink ml"
-              type="number"
-              inputMode="decimal"
-              step="any"
-              value={drink.ml}
-              onInput={(event) => setDrink({ ...drink, ml: event.currentTarget.value })}
-              error={saveTapped ? drinkErrors.ml : undefined}
-            />
-            {MACROS.map(({ key, label, unit }) => (
-              <TextField
-                key={key}
-                label={`Drink ${label.toLowerCase()} (${unit})`}
-                type="number"
-                inputMode="decimal"
-                step="any"
-                value={drink[key]}
-                onInput={(event) => {
-                  const { value, validity } = event.currentTarget
-                  setDrinkBadInput({ ...drinkBadInput, [key]: value === '' && validity.badInput })
-                  setDrink({ ...drink, [key]: value })
-                }}
-                error={saveTapped ? drinkErrors[key] : undefined}
-              />
-            ))}
+            {numberField('ml', 'Drink ml', drink.ml, saveTapped ? drinkErrors.ml : undefined, (value) => setDrink({ ...drink, ml: value }))}
+            {MACROS.map(({ key, label, unit }) =>
+              numberField(key, `Drink ${label.toLowerCase()} (${unit})`, drink[key], saveTapped ? drinkErrors[key] : undefined, (value, unparsed) => {
+                setDrinkBadInput({ ...drinkBadInput, [key]: unparsed })
+                setDrink({ ...drink, [key]: value })
+              }),
+            )}
             <Button type="button" variant="text" onClick={() => setDrink(null)}>
               Remove drink
             </Button>
