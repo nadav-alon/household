@@ -38,9 +38,9 @@ interface Draft {
   itemId: string
 }
 
-/** The changes that make a Food read as `fields`: a place, serving label or volume left out is cleared. */
-function toChanges({ place, servingLabel, mlPerServing, itemId, ...rest }: FoodFields): FoodChanges {
-  return { ...rest, place: place ?? null, servingLabel: servingLabel ?? null, mlPerServing: mlPerServing ?? null, itemId: itemId ?? null }
+/** The changes that make a Food read as `fields`: a place, serving label, grams per Serving or volume left out is cleared. */
+function toChanges({ place, servingLabel, mlPerServing, gramsPerServing, itemId, ...rest }: FoodFields): FoodChanges {
+  return { ...rest, place: place ?? null, servingLabel: servingLabel ?? null, mlPerServing: mlPerServing ?? null, gramsPerServing: gramsPerServing ?? null, itemId: itemId ?? null }
 }
 
 export interface FoodFormProps {

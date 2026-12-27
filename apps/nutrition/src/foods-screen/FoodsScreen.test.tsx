@@ -387,6 +387,23 @@ describe('FoodsScreen edit', () => {
     expect((await listed(foods))[0]?.mlPerServing).toBeUndefined()
   })
 
+  it('shows, changes and clears the grams per Serving', async () => {
+    const foods = fakeFoods()
+    await foods.add({ ...apple, name: 'Rice', gramsPerServing: nutrition.positiveGrams(200) })
+    renderInAppBar(<Foods foods={foods} />)
+    fireEvent.click(await screen.findByRole('button', { name: /Rice/ }))
+    expect(screen.getByLabelText('grams per serving (optional)')).toHaveValue(200)
+    fill('grams per serving (optional)', '250')
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByRole('listitem')
+    expect((await listed(foods))[0]?.gramsPerServing).toBe(250)
+    fireEvent.click(screen.getByRole('button', { name: /Rice/ }))
+    fill('grams per serving (optional)', '')
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByRole('listitem')
+    expect((await listed(foods))[0]?.gramsPerServing).toBeUndefined()
+  })
+
   it('clears the place and serving label when they are emptied', async () => {
     const foods = await opened()
     fill('Place (optional)', '')
