@@ -369,6 +369,8 @@ describe('CookMode ticks', () => {
   it('builds Prep and Cook steps as the same trailing-checkbox rows as Gather', () => {
     cook()
     expect(screen.getByRole('checkbox', { name: /Flour/ }).closest('.ui-list-row__control')).not.toBeNull()
+    fireEvent.click(within(stepper()).getByRole('button', { name: 'Prep' }))
+    expect(screen.getByRole('checkbox', { name: 'Sift the flour' }).closest('.ui-list-row__control')).not.toBeNull()
     fireEvent.click(within(stepper()).getByRole('button', { name: 'Cook' }))
     const box = screen.getByRole('checkbox', { name: 'Whisk' })
     expect(box.closest('.ui-list-row__control')).not.toBeNull()
