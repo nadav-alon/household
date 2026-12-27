@@ -248,8 +248,9 @@ const WHOLE_TOLERANCE = 1e-9;
 /**
  * The Recipe's reference problems: an Ingredient never referred to, shares that do not add up to the
  * whole (exact shares, so display rounding never triggers it; an Ingredient with no quantity skips
- * it), a reference to a name no Ingredient has, a name two Ingredients share, and an exact amount in a
- * unit of another kind. This is separate from the Recipe schema, which accepts any Step text.
+ * it, as does one with an exact amount in a unit of another kind, whose total is unknown), a reference
+ * to a name no Ingredient has, a name two Ingredients share, and an exact amount in a unit of another
+ * kind. This is separate from the Recipe schema, which accepts any Step text.
  */
 export function stepReferenceProblems(recipe: Pick<Recipe, "ingredients" | "prepSteps" | "steps">): StepReferenceProblem[] {
   const problems: StepReferenceProblem[] = [];
@@ -260,6 +261,8 @@ export function stepReferenceProblems(recipe: Pick<Recipe, "ingredients" | "prep
       problems.push({ kind: "shared-name", name });
     }
   }
+  const referred = new Set<string>();
+  const unconvertible = new Set<string>();
   const shares = new Map<string, number>();
   for (const { list, position, reference } of referencesOf(recipe)) {
     const place = { list, position };
@@ -270,9 +273,10 @@ export function stepReferenceProblems(recipe: Pick<Recipe, "ingredients" | "prep
     }
     const ingredient = named[0];
     if (named.length > 1 || ingredient === undefined) continue;
-    shares.set(reference.name, shares.get(reference.name) ?? 0);
+    referred.add(reference.name);
     const amount = referenceAmount(ingredient, reference.use);
     if (amount === undefined) {
+      unconvertible.add(reference.name);
       problems.push({ kind: "unit-of-another-kind", name: reference.name, place });
     } else if (ingredient.quantity !== undefined && amount.quantity !== undefined) {
       shares.set(reference.name, (shares.get(reference.name) ?? 0) + amount.quantity / ingredient.quantity);
@@ -281,10 +285,10 @@ export function stepReferenceProblems(recipe: Pick<Recipe, "ingredients" | "prep
   for (const ingredient of recipe.ingredients) {
     const name = linkName(ingredient);
     if (sharedNames.has(name)) continue;
-    const total = shares.get(name);
-    if (total === undefined) {
+    const total = shares.get(name) ?? 0;
+    if (!referred.has(name)) {
       problems.push({ kind: "never-referred", name });
-    } else if (ingredient.quantity !== undefined && Math.abs(total - 1) > WHOLE_TOLERANCE) {
+    } else if (ingredient.quantity !== undefined && !unconvertible.has(name) && Math.abs(total - 1) > WHOLE_TOLERANCE) {
       problems.push({ kind: "shares-do-not-add-up", name, total });
     }
   }

@@ -112,6 +112,11 @@ test("ingredientUses keeps a use in a unit of another kind, without an amount", 
   );
 });
 
+test("stepReferenceProblems skips the add-up check for an Ingredient whose total is unknown", () => {
+  assert.deepEqual(problems(["{flour: 1 ml} {salt}"]).map((problem) => problem.kind), ["unit-of-another-kind"]);
+  assert.deepEqual(problems(["{flour: 1 ml} {flour: 1/2} {salt}"]).map((problem) => problem.kind), ["unit-of-another-kind"]);
+});
+
 test("ingredientUses lists every use of one Ingredient in order with its amount", () => {
   const recipe = {
     ingredients: [{ name: "flour", quantity: 120, unit: "g" as const }, { name: "salt" }],
