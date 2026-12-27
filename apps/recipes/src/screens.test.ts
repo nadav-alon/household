@@ -480,3 +480,11 @@ describe('an Ingredient state action in the trailing cluster', () => {
     expect(rule('\\.trailing-cluster > button\\.ui-button')).toMatch(/min-height:\s*48px/)
   })
 })
+
+describe('the Recipe view\'s Ingredient rows at phone width', () => {
+  it('wraps the trailing cluster within a capped slot, so the name keeps room', () => {
+    expect(rule('\\.recipe-view \\.ui-list-row__trailing')).toMatch(/flex:\s*0 1 auto/)
+    expect(rule('\\.recipe-view \\.ui-list-row__trailing')).toMatch(/max-width:\s*60%/)
+    expect(rule('\\.recipe-view \\.trailing-cluster')).toMatch(/flex-wrap:\s*wrap/)
+  })
+})

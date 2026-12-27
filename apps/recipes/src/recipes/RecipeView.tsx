@@ -27,7 +27,7 @@ export interface RecipeViewProps {
   items: ItemsById
   /** The live Foods by Item, which a Recipe's Nutrition is added up from; `null` while they have not arrived or could not be read, when the Nutrition is left out. */
   foods?: recipes.FoodsByItemId | null
-  /** Where "Mark out" writes an Item's State. */
+  /** Where "Ran out" writes an Item's State. */
   itemsPort: ItemsPort
   /** Where the link to the Recipe's editor points. */
   editHref: string
@@ -45,23 +45,33 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-/** The Item a "Mark at home" tap marks, named in its snackbar. */
+/** The Item a "Ran out" or "Have it" tap marks, named in its snackbar. */
 interface ItemMarking {
   /** The name of the Item whose State changes, which the snackbar names rather than the Ingredient. */
   itemName: string
   itemId: core.ItemId
-}
-
-/** What "Mark out" changed, so Undo can put the Item back. */
-interface MarkedOut extends ItemMarking {
+  /** The Item's State before the tap, which Undo puts back. */
   previous: core.State
 }
 
+/** What an Undo of a marking puts back. */
+interface MarkingUndo {
+  itemId: core.ItemId
+  /** The State the marking gave the Item; Undo acts only while the Item still has it. */
+  set: core.State
+  /** The State Undo puts back. */
+  restore: core.State
+  /** Called just before Undo writes `restore`. */
+  onRestore?: () => void
+  /** Called when that write is refused. */
+  onRefused?: () => void
+}
+
 /**
- * Puts a marked-out Item back, but only while it is still the `out` that marking set; a newer State is left alone.
+ * Puts a marked Item back to `restore`, but only while it is still the `set` State that marking gave it; a newer State is left alone.
  * It reads the Item from the port when called, so it holds after the Recipe view is gone.
  */
-function undoMarkedOut(itemsPort: ItemsPort, marking: MarkedOut): void {
+function undoMarking(itemsPort: ItemsPort, { itemId, set, restore, onRestore, onRefused }: MarkingUndo): void {
   let settled = false
   let stop: (() => void) | undefined
   const finish = () => {
@@ -72,8 +82,12 @@ function undoMarkedOut(itemsPort: ItemsPort, marking: MarkedOut): void {
     (items) => {
       if (settled) return
       // The write starts before the watch ends, while the port still knows the Item's State.
-      if (items.find((item) => item.id === marking.itemId)?.state === 'out') {
-        itemsPort.setItemState(marking.itemId, marking.previous).catch((error: unknown) => showSnackbar({ text: messageOf(error) }))
+      if (items.find((item) => item.id === itemId)?.state === set) {
+        onRestore?.()
+        itemsPort.setItemState(itemId, restore).catch((error: unknown) => {
+          onRefused?.()
+          showSnackbar({ text: messageOf(error) })
+        })
       }
       finish()
     },
@@ -289,8 +303,8 @@ function IngredientLine({
   /** Whether the Ingredient is Bought on its Recipe, which is when an Unlinked one counts as at home. */
   bought: boolean
   busy: boolean
-  onMarkOut: (marking: MarkedOut) => void
-  /** Puts an Out Item back to the State it had before it was marked out here, or `enough` when that is not known. */
+  onMarkOut: (marking: ItemMarking) => void
+  /** Marks a running low or out Item as at home: the State it had before it was marked out here, or `enough` when that is not known. */
   onMarkAtHome: (marking: ItemMarking) => void
 }) {
   const status = classifyIngredient(ingredient, items, bought)
@@ -304,15 +318,19 @@ function IngredientLine({
       {text}
     </Button>
   )
+  const marking: ItemMarking | undefined = itemId !== undefined && item !== undefined ? { itemName: item.name, itemId, previous: item.state } : undefined
   const offersHandOff = itemId === undefined && status.kind !== 'assumed' && catalogueHref !== undefined
   const action =
-    status.kind === 'at home' && itemId !== undefined && item !== undefined ? (
-      itemAction('Mark out', () => onMarkOut({ itemName: item.name, itemId, previous: item.state }))
-    ) : status.kind === 'missing' && status.reason === 'item out' && itemId !== undefined && item !== undefined ? (
-      itemAction('Mark at home', () => onMarkAtHome({ itemName: item.name, itemId }))
+    status.kind === 'at home' && marking !== undefined ? (
+      <>
+        {itemAction('Ran out', () => onMarkOut(marking))}
+        {marking.previous === 'running low' && itemAction('Have it', () => onMarkAtHome(marking))}
+      </>
+    ) : status.kind === 'missing' && status.reason === 'item out' && marking !== undefined ? (
+      itemAction('Have it', () => onMarkAtHome(marking))
     ) : offersHandOff && catalogueHref !== undefined ? (
-      <CatalogueHandOff href={catalogueHref} aria-label={`Add ${name} to Catalogue`}>
-        Add
+      <CatalogueHandOff href={catalogueHref} aria-label={`Add to Catalogue: ${name}, opens the Catalogue app`}>
+        Add to Catalogue <span aria-hidden="true">↗</span>
       </CatalogueHandOff>
     ) : undefined
   return (
@@ -404,7 +422,7 @@ export function RecipeView({ recipeId, recipe, items, foods = recipes.NO_FOODS, 
 
   // What each Item was marked out as in this view, while it stays out. `seenOut` is set once `items` has shown the
   // Item out; after that, any other State drops the entry, so a later out from elsewhere is not "restored" from it.
-  const markedOut = useRef<Map<core.ItemId, { marking: MarkedOut; seenOut: boolean }>>(new Map())
+  const markedOut = useRef<Map<core.ItemId, { marking: ItemMarking; seenOut: boolean }>>(new Map())
 
   useEffect(() => {
     for (const [itemId, entry] of markedOut.current) {
@@ -413,22 +431,28 @@ export function RecipeView({ recipeId, recipe, items, foods = recipes.NO_FOODS, 
     }
   }, [items])
 
-  const markOut = (marking: MarkedOut) =>
+  // The snackbar outlives this view, so Undo does not depend on it: it checks the Item when tapped.
+  const showMarked = (itemName: string, as: 'out' | 'at home', undo: MarkingUndo) =>
+    showSnackbar({ text: `${itemName} marked as ${as}`, action: { label: 'Undo', onAction: () => undoMarking(itemsPort, undo) } })
+
+  const markOut = (marking: ItemMarking) =>
     setItemState(marking.itemId, 'out', () => {
       markedOut.current.set(marking.itemId, { marking, seenOut: false })
-      showSnackbar({
-        text: `${marking.itemName} marked as out`,
-        // The snackbar outlives this view, so Undo does not depend on it: it checks the Item when tapped.
-        action: { label: 'Undo', onAction: () => undoMarkedOut(itemsPort, marking) },
-      })
+      showMarked(marking.itemName, 'out', { itemId: marking.itemId, set: 'out', restore: marking.previous })
     })
 
   // The snackbar shows one message at a time, so this replaces any "marked as out" Undo.
-  const markAtHome = (marking: ItemMarking) =>
-    setItemState(marking.itemId, markedOut.current.get(marking.itemId)?.marking.previous ?? 'enough', () => {
+  const markAtHome = (marking: ItemMarking) => {
+    const entry = markedOut.current.get(marking.itemId)
+    const restoredTo = entry?.marking.previous ?? 'enough'
+    // Undoing back to out brings back what the Item was marked out as, so the next "Have it" restores it again.
+    const remember = entry === undefined || marking.previous !== 'out' ? undefined : () => void markedOut.current.set(marking.itemId, { marking: entry.marking, seenOut: false })
+    const forget = () => void markedOut.current.delete(marking.itemId)
+    setItemState(marking.itemId, restoredTo, () => {
       markedOut.current.delete(marking.itemId)
-      showSnackbar({ text: `${marking.itemName} marked as at home` })
+      showMarked(marking.itemName, 'at home', { itemId: marking.itemId, set: restoredTo, restore: marking.previous, onRestore: remember, onRefused: forget })
     })
+  }
 
   const articleRef = useRef<HTMLElement | null>(null)
   const titleClamped = useBarTitleClamped(articleRef, recipe.title)

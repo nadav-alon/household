@@ -681,7 +681,7 @@ describe('App Add to Catalogue from the Recipe view', () => {
     location.hash = recipeHref(r1)
     render(<App recipeStore={s} itemsPort={fakeItemsPort([])} />)
 
-    const link = await screen.findByRole('link', { name: 'Add Chive to Catalogue' })
+    const link = await screen.findByRole('link', { name: 'Add to Catalogue: Chive, opens the Catalogue app' })
     const handOff = new URL(link.getAttribute('href')!, location.origin)
     const back = new URL(new URLSearchParams(handOff.hash.split('?')[1]).get('return')!)
     expect(handOff.pathname).toBe('/household/catalogue/')
@@ -888,7 +888,7 @@ describe('App offline banner', () => {
     fireEvent.click(screen.getByRole('switch', { name: 'Want to make' }))
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Want to make' })).toBeChecked())
   })
-  it('does not refuse "Mark out" while offline', async () => {
+  it('does not refuse "Ran out" while offline', async () => {
     location.hash = recipeHref(r1)
     const egg = core.itemId('egg')
     const recipeStore = fakeRecipeStore([
@@ -900,7 +900,7 @@ describe('App offline banner', () => {
         <App recipeStore={recipeStore} itemsPort={itemsPort} />
       </ConnectivityProvider>,
     )
-    fireEvent.click(await screen.findByRole('button', { name: 'Mark out: Egg' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Ran out: Egg' }))
     await waitFor(() => expect(itemsPort.stateHistory(egg)).toEqual(['out']))
   })
 })
