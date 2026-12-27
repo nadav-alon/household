@@ -207,7 +207,8 @@ export interface IngredientUse {
   readonly amount?: ReferenceAmount;
 }
 
-interface PlacedReference extends StepPlace {
+interface PlacedReference {
+  readonly place: StepPlace;
   readonly reference: StepReference;
 }
 
@@ -217,7 +218,7 @@ function referencesOf(recipe: Pick<Recipe, "prepSteps" | "steps">): PlacedRefere
   for (const list of ["prepSteps", "steps"] as const) {
     recipe[list].forEach((step, position) => {
       for (const part of parseStep(step)) {
-        if (part.kind === "reference") placed.push({ list, position, reference: part.reference });
+        if (part.kind === "reference") placed.push({ place: { list, position }, reference: part.reference });
       }
     });
   }
@@ -242,10 +243,9 @@ export function ingredientUses(recipe: Pick<Recipe, "ingredients" | "prepSteps" 
   const ingredient = recipe.ingredients[position];
   if (ingredient === undefined || namedIngredients(recipe, linkName(ingredient)).length !== 1) return [];
   const uses: IngredientUse[] = [];
-  for (const { list, position: at, reference } of referencesOf(recipe)) {
+  for (const { place, reference } of referencesOf(recipe)) {
     if (reference.name !== linkName(ingredient)) continue;
     const amount = referenceAmount(ingredient, reference.use);
-    const place = { list, position: at };
     uses.push(amount === undefined ? { place, use: reference.use } : { place, use: reference.use, amount });
   }
   return uses;
@@ -296,8 +296,7 @@ export function stepReferenceProblems(recipe: Pick<Recipe, "ingredients" | "prep
   const referred = new Set<string>();
   const unconvertible = new Set<string>();
   const shares = new Map<string, number>();
-  for (const { list, position, reference } of referencesOf(recipe)) {
-    const place = { list, position };
+  for (const { place, reference } of referencesOf(recipe)) {
     const named = namedIngredients(recipe, reference.name);
     if (named.length === 0) {
       problems.push({ kind: "unknown-name", name: reference.name, place });
