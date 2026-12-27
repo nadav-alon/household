@@ -704,6 +704,31 @@ describe('LogScreen adding a drink while logging', () => {
     expect(drink?.mealType).toBe(entries.find((entry) => entry.name === 'Schnitzel plate')?.mealType)
   })
 
+  it('logs a Quick Entry and a typed drink as two entries sharing day, time and Meal Type', async () => {
+    const { log, onDone } = await setup({ withRecents: false })
+    fillQuick('Apple', apple)
+    typeDrink('Cola', '330')
+    pickMealType('Snack')
+    await save(onDone)
+
+    const entries = entriesOn(log, TODAY)
+    expect(entries.map((entry) => entry.name).sort()).toEqual(['Apple', 'Cola'])
+    expect(entries.map((entry) => entry.mealType)).toEqual(['snack', 'snack'])
+    expect(entries[0]?.eatenAt).toEqual(entries[1]?.eatenAt)
+    expect(entries.find((entry) => entry.name === 'Cola')).toMatchObject({ mlPerServing: 330, servings: 1 })
+  })
+
+  it('offers the saved Drinks on the Quick Entry form', async () => {
+    const { log, foods, onDone } = await setup({ withRecents: false })
+    await foods.add({ ...schnitzelFields, name: 'Cola', mlPerServing: nutrition.milliliters(330) })
+    fillQuick('Apple', apple)
+    fireEvent.click(screen.getByRole('button', { name: 'Add a drink' }))
+    fireEvent.click(within(screen.getByRole('list', { name: 'Saved drinks' })).getByText('Cola'))
+    await save(onDone)
+
+    expect(entriesOn(log, TODAY).map((entry) => entry.name).sort()).toEqual(['Apple', 'Cola'])
+  })
+
   it('does not offer a drink when confirming something that is not a saved Food', async () => {
     await setup()
     fireEvent.click(await screen.findByRole('button', { name: /^(?!Log ).*Toast/ }))

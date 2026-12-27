@@ -49,6 +49,8 @@ function currentFoods(foods: Foods): Promise<readonly SavedFood[]> {
 
 export type QuickEntryFormProps = LogStepProps & {
   foods: Foods
+  /** The Household's Foods as listed now, whose Drinks can be picked to log beside this entry. */
+  savedFoods: readonly SavedFood[]
   /** An estimate to start the form from; "Save as food" then starts ticked, and saving logs against a Food of the same name and place rather than adding a duplicate. */
   estimate?: EstimateLink
   /** A name to start the form with when there is no estimate to take it from. */
@@ -62,9 +64,10 @@ export type QuickEntryFormProps = LogStepProps & {
 
 /**
  * A name and per-Serving Nutrition typed once, with the confirm fields, logged as a Quick Entry; or,
- * with "Save as food", saved as a Food first and logged as an entry of that Food.
+ * with "Save as food", saved as a Food first and logged as an entry of that Food. A drink can be added,
+ * logged beside it as its own entry.
  */
-export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialName, itemId, barcode, lookUpProduct, onSaved, onBack }: QuickEntryFormProps) {
+export function QuickEntryForm({ log, stock, foods, savedFoods: drinkFoods, day, now, estimate, initialName, itemId, barcode, lookUpProduct, onSaved, onBack }: QuickEntryFormProps) {
   const { values, dirty: confirmDirty, fields } = useConfirmFields(newEntryInitial(day, now, estimate?.servings))
   const [name, setName] = useState(estimate?.name ?? initialName ?? '')
   const [macroText, setMacroText] = useState<MacroText>({
@@ -96,7 +99,7 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
   /** Whether a field's message shows: every one does once Save is tapped, before that only those the Member has touched. */
   const shows = (field: 'name' | MacroKey) => saveTapped || touched.has(field)
   const [saving, setSaving] = useState(false)
-  const drink = useDrink([], saveTapped, estimate?.drink === undefined ? undefined : { fields: estimate.drink, estimated: estimate.estimated })
+  const drink = useDrink(drinkFoods, saveTapped, estimate?.drink === undefined ? undefined : { fields: estimate.drink, estimated: estimate.estimated })
   const { formRef, onSaveFailed } = useFocusFirstInvalid()
   const [error, setError] = useState<string | null>(null)
 
@@ -281,7 +284,7 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
             setEstimated(event.currentTarget.checked)
           }} />
         {fields}
-        {estimate?.drink !== undefined && drink.section}
+        {drink.section}
         {error !== null && <p role="alert">{error}</p>}
         <Button type="submit" variant="filled" disabled={saving}>
           Save

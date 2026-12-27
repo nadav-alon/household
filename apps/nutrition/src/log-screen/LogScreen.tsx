@@ -259,7 +259,7 @@ export function LogScreen({ log, foods, items, recipes, day, now, onDone, onSave
     return <RecipeServingsStep name={row.link.name} onSave={(servings) => saveServings(row, servings)} onBack={backToChoosing} />
   }
   if (mode.kind === 'quick') {
-    return <QuickEntryForm log={log} stock={stock} foods={foods} day={day} now={now} estimate={estimate} onSaved={saved} onBack={backToChoosing} initialName={mode.name} itemId={mode.itemId} barcode={mode.barcode} lookUpProduct={lookUpProduct} />
+    return <QuickEntryForm log={log} stock={stock} foods={foods} savedFoods={savedFoods} day={day} now={now} estimate={estimate} onSaved={saved} onBack={backToChoosing} initialName={mode.name} itemId={mode.itemId} barcode={mode.barcode} lookUpProduct={lookUpProduct} />
   }
   if (mode.kind === 'unknown-barcode') {
     const { barcode } = mode
