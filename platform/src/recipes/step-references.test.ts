@@ -104,6 +104,14 @@ test("a reference links to an Ingredient's name without its surrounding spaces",
   assert.deepEqual(problems(["{flour}"], [...padded, { name: "flour" }]), [{ kind: "shared-name", name: "flour" }]);
 });
 
+test("ingredientUses keeps a use in a unit of another kind, without an amount", () => {
+  const recipe = { ingredients: [flour], prepSteps: [], steps: ["{flour: 1 ml}", "{flour: 1/2}"] };
+  assert.deepEqual(
+    ingredientUses(recipe, 0).map((use) => [use.place.position, use.amount?.quantity]),
+    [[0, undefined], [1, 60]],
+  );
+});
+
 test("ingredientUses lists every use of one Ingredient in order with its amount", () => {
   const recipe = {
     ingredients: [{ name: "flour", quantity: 120, unit: "g" as const }, { name: "salt" }],
@@ -111,10 +119,10 @@ test("ingredientUses lists every use of one Ingredient in order with its amount"
     steps: ["Add {salt}", "Fold in {flour: 1/2} and {flour: 30 g}, then a loose flour dusting"],
   };
   assert.deepEqual(
-    ingredientUses(recipe, 0).map((use) => [use.place.list, use.place.position, use.amount.quantity]),
+    ingredientUses(recipe, 0).map((use) => [use.place.list, use.place.position, use.amount?.quantity]),
     [["prepSteps", 0, 30], ["steps", 1, 60], ["steps", 1, 30]],
   );
-  assert.deepEqual(ingredientUses(recipe, 1).map((use) => formatAmount(use.amount)), ["salt"]);
+  assert.deepEqual(ingredientUses(recipe, 1).map((use) => use.amount && formatAmount(use.amount)), ["salt"]);
   assert.deepEqual(ingredientUses(recipe, 5), []);
 });
 

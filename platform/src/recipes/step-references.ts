@@ -181,11 +181,14 @@ export interface StepPlace {
   readonly position: number;
 }
 
-/** One use of an Ingredient: where, as written, and the amount it works out to. */
+/**
+ * One use of an Ingredient: where, as written, and the amount it works out to; no amount for an exact
+ * amount in a unit of another kind.
+ */
 export interface IngredientUse {
   readonly place: StepPlace;
   readonly use: ReferenceUse;
-  readonly amount: ReferenceAmount;
+  readonly amount?: ReferenceAmount;
 }
 
 interface PlacedReference extends StepPlace {
@@ -217,8 +220,7 @@ function namedIngredients(recipe: Pick<Recipe, "ingredients">, name: string): In
 
 /**
  * Every use of the Recipe's Ingredient at `position`, in order, Prep Steps first, with its amount. An
- * Ingredient whose name another shares cannot be referred to, so it has none; nor does an exact amount
- * in a unit of another kind.
+ * Ingredient whose name another shares cannot be referred to, so it has no uses.
  */
 export function ingredientUses(recipe: Pick<Recipe, "ingredients" | "prepSteps" | "steps">, position: number): IngredientUse[] {
   const ingredient = recipe.ingredients[position];
@@ -227,7 +229,8 @@ export function ingredientUses(recipe: Pick<Recipe, "ingredients" | "prepSteps" 
   for (const { list, position: at, reference } of referencesOf(recipe)) {
     if (reference.name !== linkName(ingredient)) continue;
     const amount = referenceAmount(ingredient, reference.use);
-    if (amount !== undefined) uses.push({ place: { list, position: at }, use: reference.use, amount });
+    const place = { list, position: at };
+    uses.push(amount === undefined ? { place, use: reference.use } : { place, use: reference.use, amount });
   }
   return uses;
 }
