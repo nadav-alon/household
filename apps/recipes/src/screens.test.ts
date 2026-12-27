@@ -13,22 +13,6 @@ describe('screen layout', () => {
     expect(rule('\\.recipe-messages')).toMatch(/padding:\s*0 var\(--shell-column-padding\)/)
   })
 
-  // The kit's tokens at a width: the base declarations, then (from 840px) the expanded overrides, the last declaration winning.
-  const kitTokens = readFileSync('../../ui/src/ui/tokens.css', 'utf8')
-  const expandedAt = kitTokens.indexOf('@media (min-width: 840px)')
-  const resolve = (expression: string, tokens: string): number => {
-    let text = expression
-    for (let i = 0; i < 20 && text.includes('var('); i++) {
-      text = text.replace(/var\((--[\w-]+)\)/g, (_, name: string) => {
-        const match = [...tokens.matchAll(new RegExp(`${name}:\\s*([^;]+);`, 'g'))].at(-1)
-        if (!match) throw new Error(`no token ${name}`)
-        return match[1].replace(/\s+/g, ' ')
-      })
-    }
-    const numeric = text.replace(/(-?[\d.]+)rem/g, (_, n: string) => `(${Number(n) * 16})`).replace(/([\d.]+)px/g, '$1')
-    return Function(`const calc = (x) => x; return (${numeric})`)() as number
-  }
-
   it('styles no bare main, article or form, which would fight household-ui\'s CentredCard', () => {
     expect(css).not.toMatch(/^(main|article|form)\s*[,{]/m)
   })
