@@ -201,6 +201,14 @@ describe('CookMode Start over and Done', () => {
     expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull()
   })
 
+  // screens.css sizes these buttons by this selector, and screens.test.ts reads only the stylesheet.
+  it('renders Next and Done as filled buttons directly under .cook-mode', () => {
+    cook()
+    expect(screen.getByRole('button', { name: 'Next' }).matches('.cook-mode > .ui-button--filled')).toBe(true)
+    fireEvent.click(within(stepper()).getByRole('button', { name: 'Cook' }))
+    expect(screen.getByRole('button', { name: 'Done' }).matches('.cook-mode > .ui-button--filled')).toBe(true)
+  })
+
   it('offers Done at the bottom of the Cook stage only, and Done clears the ticks and returns to the Recipe', () => {
     cook()
     expect(screen.queryByRole('button', { name: 'Done' })).toBeNull()
