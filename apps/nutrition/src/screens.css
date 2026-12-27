@@ -333,8 +333,7 @@ main.screen.sign-in p {
 }
 
 /* From 600px a form's buttons hug their label and sit at the end of the column; on a phone they keep the column's full width.
-   Listed by form, not as every button in a screen: the sign-in button stays centred and the Day's Today button stays put. */
-
+   Listed by form or section, not as every button in a screen: the sign-in button stays centred and the Day's Today button stays put. */
 @media (min-width: 600px) {
   .stack > .ui-button,
   .log-screen > .ui-button,
