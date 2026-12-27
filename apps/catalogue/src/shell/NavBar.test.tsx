@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/preact'
 import { NavBar } from './NavBar.tsx'
-import { declaration, read, tokenUsage } from '../testing/css.ts'
+import { declaration, mediaBlock, outsideMediaBlock, read, tokenUsage } from '../testing/css.ts'
 import { resetHash } from '../testing/hash.ts'
 
 afterEach(resetHash)
@@ -50,6 +50,12 @@ describe('NavBar', () => {
     const css = read('src/shell/NavBar.css')
     expect(css).toMatch(/@media \(min-width: 600px\)/)
     expect(css).toMatch(/\.shell-nav\s*{[^}]*position:\s*fixed;[^}]*bottom:\s*0/)
+  })
+
+  it('colours the bar surface-container and the rail surface', () => {
+    const file = 'src/shell/NavBar.css'
+    expect(outsideMediaBlock(file, '(min-width: 600px)')).toMatch(/\.shell-nav \{[^}]*background: var\(--md-sys-color-surface-container\);/)
+    expect(mediaBlock(file, '(min-width: 600px)')).toMatch(/\.shell-nav \{[^}]*background: var\(--md-sys-color-surface\);/)
   })
 
   const liftedControls = ':where(.ui-list-row--activatable :is(.ui-list-row__leading, .ui-list-row__trailing) :is(a, button, input, select, textarea, [tabindex]))'
