@@ -120,6 +120,11 @@ function parseItemFormValues(values: ItemFormValues, pendingCategory: ValidCateg
   }
 }
 
+/** Equal for two drafts that would create the same Category. */
+function categoryDraftKey({ name, shopId }: ValidCategoryDraft): string {
+  return JSON.stringify([name, shopId])
+}
+
 /** What the dialog is doing: adding a new Item, editing one, or restoring a deleted one. */
 type ItemDialogMode = 'add' | 'edit' | 'restore'
 
@@ -246,6 +251,8 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
   const [categoryError, setCategoryError] = useState<{ field: keyof CategoryDraft; message: string } | null>(null)
   /** The Category the Member defined in the prompt, created only when the Item is saved so discarding leaves none behind; it is the Item's Category until another is chosen. */
   const [pendingCategory, setPendingCategory] = useState<ValidCategoryDraft | null>(null)
+  /** The ids of the Categories this dialog has created, by `categoryDraftKey`, so that saving again after a failed save creates none twice. */
+  const createdCategoryIds = useRef(new Map<string, catalogue.CategoryId>())
   /** The "+ New Category" prompt: `null` while it is closed. */
   const [categoryDraft, setCategoryDraft] = useState<CategoryDraft | null>(null)
 
@@ -448,7 +455,9 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
       if (typeof category === 'string') {
         categoryId = category
       } else {
-        categoryId = await onCreateCategory(category.name, category.shopId)
+        const key = categoryDraftKey(category)
+        categoryId = createdCategoryIds.current.get(key) ?? (await onCreateCategory(category.name, category.shopId))
+        createdCategoryIds.current.set(key, categoryId)
         createdCategory = { id: categoryId, defaultShopId: category.shopId }
       }
       const edited = { ...result.input, categoryId, tagIds: savedTagIds, ...(savedAisleId !== (item?.aisleId ?? null) ? { aisleId: savedAisleId } : {}) }

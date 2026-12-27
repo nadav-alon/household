@@ -1838,6 +1838,28 @@ describe('adding a Category from the Item dialog', () => {
     expect(dialogField('Category')).toHaveDisplayValue('First aid')
   })
 
+  it('creates the new Category once when a failed Item save is retried', async () => {
+    const created = catalogue.categoryId('first-aid')
+    renderWith([], [medicine], [pharmacy])
+    createCategory.mockResolvedValue(created)
+    createItem.mockRejectedValueOnce(new Error('Offline'))
+    openDialog()
+    fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Plasters' } })
+    choose(screen.getByLabelText('Necessity'), 'essential')
+    chooseNewCategory()
+    fireEvent.input(screen.getByLabelText('New Category name'), { target: { value: 'First aid' } })
+    choose(screen.getByLabelText('Default Shop'), pharmacy.id)
+    fireEvent.click(screen.getByRole('button', { name: 'Create Category' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Offline')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+    await waitFor(() => expect(createItem).toHaveBeenCalledTimes(2))
+    expect(createItem).toHaveBeenLastCalledWith(fakeDb, expect.objectContaining({ categoryId: created }))
+    expect(createCategory).toHaveBeenCalledTimes(1)
+  })
+
   it('says a Shop is needed first when there are no Shops', () => {
     renderWith([], [medicine], [])
     openDialog()
