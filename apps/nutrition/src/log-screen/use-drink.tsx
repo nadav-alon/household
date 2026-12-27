@@ -120,13 +120,14 @@ export function useDrink(foods: readonly SavedFood[], showErrors: boolean, linke
   const ml = parseMlPerServing(fields.ml)
   const drinkMl = 'error' in ml ? undefined : ml.ml
   const unreadable = (key: MacroKey) => draft.kind === 'link' && draft.badInput[key] === true
+  // Only Calories is required; a blank macro is saved as 0.
   const errors = {
     name: fields.name.trim() === '' ? NAME_ERROR : undefined,
     ml: drinkMl === undefined ? DRINK_ML_ERROR : undefined,
     kcal: macroError(fields.kcal, true, unreadable('kcal')),
-    proteinG: macroError(fields.proteinG, true, unreadable('proteinG')),
-    carbsG: macroError(fields.carbsG, true, unreadable('carbsG')),
-    fatG: macroError(fields.fatG, true, unreadable('fatG')),
+    proteinG: macroError(fields.proteinG, false, unreadable('proteinG')),
+    carbsG: macroError(fields.carbsG, false, unreadable('carbsG')),
+    fatG: macroError(fields.fatG, false, unreadable('fatG')),
   }
   const valid = Object.values(errors).every((message) => message === undefined)
   const picked: Picked | undefined =
