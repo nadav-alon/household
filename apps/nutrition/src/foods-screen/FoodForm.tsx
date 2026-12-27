@@ -30,6 +30,8 @@ interface Draft {
   macros: Record<MacroKey, string>
   /** The volume per Serving, or empty when the Food is not a Drink. */
   mlPerServing: string
+  /** The mass of one Serving in grams, or empty when it is not known. */
+  gramsPerServing: string
   estimated: boolean
   /** The id of the linked Item, or empty for none. */
   itemId: string
@@ -52,7 +54,7 @@ export interface FoodFormProps {
   onDone: () => void
 }
 
-/** The form for a Food's fields: name, place, serving label, per-Serving Nutrition, its volume per Serving if it is a Drink, and whether it is Estimated, and the Item it is made from. */
+/** The form for a Food's fields: name, place, serving label, per-Serving Nutrition, its grams per Serving, its volume per Serving if it is a Drink, and whether it is Estimated, and the Item it is made from. */
 export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodFormProps) {
   /** The fields as loaded, which unsaved changes are measured against. */
   const initial: Draft = {
@@ -61,6 +63,7 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
     servingLabel: food?.servingLabel ?? '',
     macros: Object.fromEntries(MACROS.map(({ key }) => [key, food === undefined ? '' : String(food.perServing[key])])) as Record<MacroKey, string>,
     mlPerServing: food?.mlPerServing === undefined ? '' : String(food.mlPerServing),
+    gramsPerServing: food?.gramsPerServing === undefined ? '' : String(food.gramsPerServing),
     estimated: food?.estimated ?? false,
     itemId: food?.itemId ?? '',
   }
@@ -152,6 +155,7 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
         // Every macro passed validation above, so each converts.
         perServing: Object.fromEntries(MACROS.map(({ key, fromNumber }) => [key, fromNumber(Number(draft.macros[key]))])) as unknown as nutrition.Nutrition,
         ...('ml' in ml && ml.ml !== undefined && { mlPerServing: ml.ml }),
+        ...(draft.gramsPerServing.trim() !== '' && { gramsPerServing: nutrition.positiveGrams(Number(draft.gramsPerServing)) }),
         estimated: draft.estimated,
         ...(draft.itemId !== '' && { itemId: core.itemId(draft.itemId) }),
       },
@@ -224,6 +228,14 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
             }}
           />
         ))}
+        <TextField
+          label="grams per serving (optional)"
+          type="number"
+          inputMode="decimal"
+          step="any"
+          value={draft.gramsPerServing}
+          onInput={(event) => setDraft({ ...draft, gramsPerServing: event.currentTarget.value })}
+        />
         <MlPerServingField
           value={draft.mlPerServing}
           error={errors.mlPerServing}

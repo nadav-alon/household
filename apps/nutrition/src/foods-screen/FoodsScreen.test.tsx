@@ -188,6 +188,25 @@ describe('FoodsScreen add', () => {
     expect(await listed(foods)).toEqual([expect.objectContaining({ name: 'Cola', mlPerServing: 330 })])
   })
 
+  it('saves the grams per Serving, and leaves the field off a Food given none', async () => {
+    const foods = fakeFoods()
+    renderInAppBar(<Foods foods={foods} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
+    fill('Name', 'Rice')
+    fillNutrition('260', '5', '57', '0')
+    fill('grams per serving (optional)', '200')
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByRole('listitem')
+    fireEvent.click(screen.getByRole('button', { name: 'Add food' }))
+    fill('Name', 'Apple')
+    fillNutrition('95', '0', '25', '0')
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2))
+    const [appleFood, rice] = await listed(foods)
+    expect(rice?.gramsPerServing).toBe(200)
+    expect(appleFood).not.toHaveProperty('gramsPerServing')
+  })
+
   it('styles a field hint as supporting text under its field', async () => {
     renderInAppBar(<Foods foods={fakeFoods()} />)
     fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
