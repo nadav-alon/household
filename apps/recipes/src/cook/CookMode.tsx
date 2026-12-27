@@ -108,28 +108,25 @@ export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: Coo
   const mayDim = useWakeLock()
   const [ticks, setTicks] = useState<Ticks>(() => readTicks(recipeId, recipe))
   const [stage, setStage] = useState<Stage>(() => resumeStage(recipe, stages, ticks))
-  const toggle = (which: Stage, index: number) => {
-    const ticked = ticks[which].includes(index) ? ticks[which].filter((i) => i !== index) : [...ticks[which], index]
-    const next = { ...ticks, [which]: ticked }
+  const saveTicks = (next: Ticks) => {
     setTicks(next)
     writeTicks(recipeId, recipe, next)
   }
-  const clear = () => {
-    setTicks(NO_TICKS)
-    writeTicks(recipeId, recipe, NO_TICKS)
+  const toggle = (which: Stage, index: number) => {
+    const ticked = ticks[which].includes(index) ? ticks[which].filter((i) => i !== index) : [...ticks[which], index]
+    saveTicks({ ...ticks, [which]: ticked })
   }
   const anyTicked = hasTicks(ticks)
   const startOver = () => {
     const before = { ticks, stage }
-    clear()
+    saveTicks(NO_TICKS)
     setStage(stages[0]!)
     showSnackbar({
       text: 'Progress cleared',
       action: {
         label: 'Undo',
         onAction: () => {
-          setTicks(before.ticks)
-          writeTicks(recipeId, recipe, before.ticks)
+          saveTicks(before.ticks)
           setStage(before.stage)
         },
       },
@@ -137,7 +134,7 @@ export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: Coo
   }
   const [failure, setFailure] = useState<string | null>(null)
   const finish = () => {
-    clear()
+    saveTicks(NO_TICKS)
     returnTo(backHref)
   }
   // Done was pressed on a Wanted Recipe and its un-Want write has not settled. Offline, a write reaches the local copy
