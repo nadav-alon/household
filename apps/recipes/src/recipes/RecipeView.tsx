@@ -54,12 +54,24 @@ interface ItemMarking {
   previous: core.State
 }
 
+/** What an Undo of a marking puts back. */
+interface MarkingUndo {
+  itemId: core.ItemId
+  /** The State the marking gave the Item; Undo acts only while the Item still has it. */
+  set: core.State
+  /** The State Undo puts back. */
+  restore: core.State
+  /** Called just before Undo writes `restore`. */
+  onRestore?: () => void
+  /** Called when that write is refused. */
+  onRefused?: () => void
+}
 
 /**
  * Puts a marked Item back to `restore`, but only while it is still the `set` State that marking gave it; a newer State is left alone.
  * It reads the Item from the port when called, so it holds after the Recipe view is gone.
  */
-function undoMarking(itemsPort: ItemsPort, itemId: core.ItemId, set: core.State, restore: core.State, onRestore?: () => void, onRefused?: () => void): void {
+function undoMarking(itemsPort: ItemsPort, { itemId, set, restore, onRestore, onRefused }: MarkingUndo): void {
   let settled = false
   let stop: (() => void) | undefined
   const finish = () => {
@@ -354,14 +366,14 @@ export function RecipeView({ recipeId, recipe, items, foods = recipes.NO_FOODS, 
     }
   }, [items])
 
+  // The snackbar outlives this view, so Undo does not depend on it: it checks the Item when tapped.
+  const showMarked = (itemName: string, as: 'out' | 'at home', undo: MarkingUndo) =>
+    showSnackbar({ text: `${itemName} marked as ${as}`, action: { label: 'Undo', onAction: () => undoMarking(itemsPort, undo) } })
+
   const markOut = (marking: ItemMarking) =>
     setItemState(marking.itemId, 'out', () => {
       markedOut.current.set(marking.itemId, { marking, seenOut: false })
-      showSnackbar({
-        text: `${marking.itemName} marked as out`,
-        // The snackbar outlives this view, so Undo does not depend on it: it checks the Item when tapped.
-        action: { label: 'Undo', onAction: () => undoMarking(itemsPort, marking.itemId, 'out', marking.previous) },
-      })
+      showMarked(marking.itemName, 'out', { itemId: marking.itemId, set: 'out', restore: marking.previous })
     })
 
   // The snackbar shows one message at a time, so this replaces any "marked as out" Undo.
@@ -373,10 +385,7 @@ export function RecipeView({ recipeId, recipe, items, foods = recipes.NO_FOODS, 
     const forget = () => void markedOut.current.delete(marking.itemId)
     setItemState(marking.itemId, restoredTo, () => {
       markedOut.current.delete(marking.itemId)
-      showSnackbar({
-        text: `${marking.itemName} marked as at home`,
-        action: { label: 'Undo', onAction: () => undoMarking(itemsPort, marking.itemId, restoredTo, marking.previous, remember, forget) },
-      })
+      showMarked(marking.itemName, 'at home', { itemId: marking.itemId, set: restoredTo, restore: marking.previous, onRestore: remember, onRefused: forget })
     })
   }
 
