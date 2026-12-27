@@ -915,9 +915,9 @@ describe('RecipeView nutrition', () => {
 
   it('puts the Nutrition below the Ingredients and the Steps', () => {
     view(recipe({ servings: 2, steps: ['Mix'], ingredients: [{ name: 'Flour', itemId: id('flour'), quantity: 100, unit: 'g' }] }))
-    const order = (text: string) => screen.getByRole('heading', { name: text })
-    expect(order('Ingredients').compareDocumentPosition(order('Nutrition')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(order('Steps').compareDocumentPosition(order('Nutrition')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const heading = (text: string) => screen.getByRole('heading', { name: text })
+    expect(heading('Ingredients').compareDocumentPosition(heading('Nutrition')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(heading('Steps').compareDocumentPosition(heading('Nutrition')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('keeps Log above the Ingredients', () => {
