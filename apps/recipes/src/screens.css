@@ -196,8 +196,6 @@ textarea {
 
 /* The signed-out screen: the app's line and its one action, centred in the window. */
 main.screen.sign-in {
-  width: 100%;
-  margin-inline: auto;
   align-items: center;
   justify-content: center;
   min-height: calc(100dvh - var(--shell-top-bar-height)); /* the viewport less the TopAppBar */
@@ -355,8 +353,6 @@ main.screen.sign-in {
 
 /* A screen waiting for its data: the progress indicator and its label, centred in the window under the app bar. */
 .screen--loading {
-  width: 100%;
-  margin-inline: auto;
   display: grid;
   place-items: center;
   align-content: center;
