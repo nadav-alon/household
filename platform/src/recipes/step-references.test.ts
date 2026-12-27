@@ -83,6 +83,11 @@ test("formatQuantity gives an amount without the name", () => {
   assert.equal(formatQuantity({}), undefined);
 });
 
+test("formatQuantity shows eighths as fractions", () => {
+  assert.equal(formatQuantity({ quantity: 1 / 8, unit: "tsp" }), "⅛ tsp");
+  assert.equal(formatQuantity({ quantity: 1.375, unit: "tsp" }), "1⅜ tsp");
+});
+
 test("ingredientUses lists every use of one Ingredient in order with its amount", () => {
   const recipe = {
     ingredients: [{ name: "flour", quantity: 120, unit: "g" as const }, { name: "salt" }],

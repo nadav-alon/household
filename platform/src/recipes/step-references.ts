@@ -112,11 +112,15 @@ export function referenceAmount(ingredient: Ingredient, use: ReferenceUse): Refe
 }
 
 const FRACTIONS: ReadonlyArray<readonly [number, string]> = [
+  [1 / 8, "⅛"],
   [1 / 4, "¼"],
   [1 / 3, "⅓"],
+  [3 / 8, "⅜"],
   [1 / 2, "½"],
+  [5 / 8, "⅝"],
   [2 / 3, "⅔"],
   [3 / 4, "¾"],
+  [7 / 8, "⅞"],
 ];
 
 function formatCount(value: number): string {
