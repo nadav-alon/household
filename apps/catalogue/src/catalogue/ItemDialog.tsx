@@ -120,6 +120,17 @@ function parseItemFormValues(values: ItemFormValues, pendingCategory: ValidCateg
   }
 }
 
+/** A Category the dialog has created, with the draft it was created from. */
+interface CreatedCategory {
+  draft: ValidCategoryDraft
+  id: catalogue.CategoryId
+}
+
+/** The id of the Category already created from a draft with this name and default Shop; undefined when none was. */
+function findCreatedCategoryId(created: readonly CreatedCategory[], { name, shopId }: ValidCategoryDraft): catalogue.CategoryId | undefined {
+  return created.find(({ draft }) => draft.name === name && draft.shopId === shopId)?.id
+}
+
 /** What the dialog is doing: adding a new Item, editing one, or restoring a deleted one. */
 type ItemDialogMode = 'add' | 'edit' | 'restore'
 
@@ -246,6 +257,11 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
   const [categoryError, setCategoryError] = useState<{ field: keyof CategoryDraft; message: string } | null>(null)
   /** The Category the Member defined in the prompt, created only when the Item is saved so discarding leaves none behind; it is the Item's Category until another is chosen. */
   const [pendingCategory, setPendingCategory] = useState<ValidCategoryDraft | null>(null)
+  /**
+   * The Categories this dialog has created, so that saving again after a failed save with the same name and default Shop creates none twice.
+   * A draft whose name (its case included) or default Shop was changed between saves creates another Category, and the earlier one stays.
+   */
+  const createdCategories = useRef<CreatedCategory[]>([])
   /** The "+ New Category" prompt: `null` while it is closed. */
   const [categoryDraft, setCategoryDraft] = useState<CategoryDraft | null>(null)
 
@@ -410,11 +426,12 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
       return
     }
     const { category } = result
-    // A Category still to be created holds no Items, so no name is taken in it.
-    if (typeof category === 'string') {
+    // A Category still to be created holds no Items, so no name is taken in it; one created by an earlier, failed save may.
+    const existingCategoryId = typeof category === 'string' ? category : findCreatedCategoryId(createdCategories.current, category)
+    if (existingCategoryId !== undefined) {
       // An edit that leaves the name and Category as they are is not checked: another Item sharing them must not block it.
-      const nameKept = item !== undefined && !restoring && item.categoryId === category && sameName(item.name, result.input.name)
-      const taken = nameKept ? undefined : findItemByName(items, category, result.input.name)
+      const nameKept = item !== undefined && !restoring && item.categoryId === existingCategoryId && sameName(item.name, result.input.name)
+      const taken = nameKept ? undefined : findItemByName(items, existingCategoryId, result.input.name)
       if (taken !== undefined && taken.id !== item?.id) {
         setErrors({ name: ITEM_NAME_TAKEN_MESSAGE })
         focusField('name')
@@ -448,7 +465,8 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
       if (typeof category === 'string') {
         categoryId = category
       } else {
-        categoryId = await onCreateCategory(category.name, category.shopId)
+        categoryId = existingCategoryId ?? (await onCreateCategory(category.name, category.shopId))
+        if (existingCategoryId === undefined) createdCategories.current.push({ draft: category, id: categoryId })
         createdCategory = { id: categoryId, defaultShopId: category.shopId }
       }
       const edited = { ...result.input, categoryId, tagIds: savedTagIds, ...(savedAisleId !== (item?.aisleId ?? null) ? { aisleId: savedAisleId } : {}) }
