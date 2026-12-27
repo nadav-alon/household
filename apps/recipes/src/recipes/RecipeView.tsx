@@ -371,6 +371,11 @@ function useBarTitleClamped(articleRef: RefObject<HTMLElement>, title: string): 
   return clamped
 }
 
+/** Whether a Recipe has no Ingredients, Prep Steps or Steps, so there is no cook mode to open for it. */
+export function hasNothingToCook(recipe: recipes.Recipe): boolean {
+  return recipe.ingredients.length === 0 && recipe.prepSteps.length === 0 && recipe.steps.length === 0
+}
+
 export function RecipeView({ recipeId, recipe, items, foods = recipes.NO_FOODS, itemsPort, editHref, cookHref, onSetWanted, onSetServings, goToNutrition = (href) => location.assign(href) }: RecipeViewProps) {
   const [inFlight, setInFlight] = useState<ReadonlySet<core.ItemId>>(new Set())
   const [failure, setFailure] = useState<string | null>(null)
@@ -454,7 +459,6 @@ export function RecipeView({ recipeId, recipe, items, foods = recipes.NO_FOODS, 
 
   const shown = foods === null ? null : recipes.shownNutrition(recipe, items, foods)
   const resuming = hasTicks(readTicks(recipeId, recipe))
-  const nothingToCook = recipe.ingredients.length === 0 && recipe.prepSteps.length === 0 && recipe.steps.length === 0
   const host = recipe.sourceUrl === undefined ? undefined : sourceHost(recipe.sourceUrl)
 
   return (
@@ -472,7 +476,7 @@ export function RecipeView({ recipeId, recipe, items, foods = recipes.NO_FOODS, 
           </Button>
         </TopAppBarActions>
         {failure !== null && <AlertBanner message={failure} />}
-        {nothingToCook ? (
+        {hasNothingToCook(recipe) ? (
           <section class="recipe-empty">
             <p>No ingredients or steps yet</p>
             <Button variant="tonal" onClick={() => navigate(editHref)}>
