@@ -29,11 +29,8 @@ interface TargetField {
   readonly fieldLabel: string
 }
 
-/** The Target fields, in order: the macros, then the daily hydration Target in ml. Every Target may be left empty, and its label says so. */
-const FIELDS: readonly TargetField[] = [...MACROS, { key: 'hydrationMl', fieldLabel: 'Hydration (ml)' }].map(({ key, fieldLabel }) => ({
-  key,
-  fieldLabel: `${fieldLabel} (optional)`,
-}))
+/** The Target fields, in order: the macros, then the daily hydration Target in litres, as the Day shows it, though it is stored in ml. Every Target may be left empty, which the form says once above them. */
+const FIELDS: readonly TargetField[] = [...MACROS, { key: 'hydrationMl', fieldLabel: 'Hydration (L)' }]
 
 /** A glass or bottle size the form edits, kept in Nutrition Settings rather than with the Targets. */
 type SizeKey = keyof WaterSizes
@@ -86,6 +83,31 @@ function validate(draft: Draft, badInput: BadInput): Errors {
   return errors
 }
 
+declare const litresBrand: unique symbol
+
+/** A volume in litres, as the hydration field takes it. */
+type Litres = number & { readonly [litresBrand]: true }
+
+function isLitres(value: number): value is Litres {
+  return Number.isFinite(value) && value > 0
+}
+
+function litres(value: number): Litres {
+  if (!isLitres(value)) throw new Error(`Not Litres: ${value}`)
+  return value
+}
+
+/** The text a Target's field shows: hydration in litres, unrounded so that saving it keeps the stored whole ml, the rest as stored. */
+function targetText(key: TargetKey, value: Targets[TargetKey]): string {
+  if (typeof value !== 'number') return ''
+  return key === 'hydrationMl' ? String(value / 1000) : String(value)
+}
+
+/** The stored hydration Target for the litres entered: whole ml, at least 1. */
+function hydrationTarget(entered: Litres): nutrition.Milliliters {
+  return nutrition.milliliters(Math.max(1, Math.round(entered * 1000)))
+}
+
 function setTarget<K extends TargetKey>(targets: Targets, key: K, value: number) {
   targets[key] = BRAND_TARGET[key](value)
 }
@@ -95,7 +117,9 @@ function toTargets(draft: Draft): Targets {
   const targets: Targets = {}
   for (const { key } of FIELDS) {
     const text = draft[key].trim()
-    if (text !== '') setTarget(targets, key, Number(text))
+    if (text === '') continue
+    if (key === 'hydrationMl') targets.hydrationMl = hydrationTarget(litres(Number(text)))
+    else setTarget(targets, key, Number(text))
   }
   return targets
 }
@@ -165,7 +189,7 @@ export function TargetsScreen({ targets: port, settings }: TargetsScreenProps) {
     return port.subscribe(
       (targets) => {
         setTargetsError(null)
-        follow(Object.fromEntries(FIELDS.map(({ key }) => [key, targets?.[key] === undefined ? '' : String(targets[key])])))
+        follow(Object.fromEntries(FIELDS.map(({ key }) => [key, targetText(key, targets?.[key])])))
         setTargetsLoaded(true)
       },
       (error) => setTargetsError(error.message),
@@ -231,6 +255,7 @@ export function TargetsScreen({ targets: port, settings }: TargetsScreenProps) {
         label={fieldLabel}
         type="number"
         inputMode="decimal"
+        step="any"
         value={draft[key]}
         error={errors[key]}
         onInput={(event) => {
@@ -250,6 +275,7 @@ export function TargetsScreen({ targets: port, settings }: TargetsScreenProps) {
   return (
     <main class="screen targets">
       <form class="stack" noValidate onSubmit={handleSubmit}>
+        <p class="supporting-text">Every Target is optional: leave one empty for no Target.</p>
         {FIELDS.map(renderField)}
         <section class="stack" aria-labelledby={waterHeadingId}>
           <hr class="section-divider" />

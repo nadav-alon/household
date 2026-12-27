@@ -57,7 +57,7 @@ A Log Entry whose Food or Quick Entry has a volume per Serving. Its ml (volume t
 _Avoid_: beverage
 
 **Hydration Target**:
-The Member's optional daily goal for water, in ml, set with the other Targets. The Day's hydration, Water Entries plus Drinks, is shown against it.
+The Member's optional daily goal for water, stored in ml and entered in litres with the other Targets. The Day's hydration, Water Entries plus Drinks, is shown against it.
 _Avoid_: water goal
 
 **Water buttons**:
