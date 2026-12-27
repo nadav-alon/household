@@ -39,6 +39,7 @@ import {
   fieldId,
   INGREDIENT_PARTS,
   fieldProblems,
+  isNutritionBlank,
   linkedTo,
   UNLINKED,
   ASSUMED,
@@ -287,7 +288,7 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
                 />
               ))}
             </div>
-            {(draft.nutrition.kind !== '' || NUTRITION_PARTS.some((part) => draft.nutrition[part].trim() !== '')) && (
+            {!isNutritionBlank(draft.nutrition) && (
               <Select
                 label="Nutrition kind"
                 {...fieldProps(fieldId.nutrition('kind'))}

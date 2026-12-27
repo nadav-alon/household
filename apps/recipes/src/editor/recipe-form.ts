@@ -198,7 +198,8 @@ function isWebAddress(value: string): boolean {
   return protocol === 'http:' || protocol === 'https:'
 }
 
-function isNutritionBlank(nutrition: NutritionDraft): boolean {
+/** Whether no Nutrition per Serving has been entered, so none is required or saved. */
+export function isNutritionBlank(nutrition: NutritionDraft): boolean {
   return nutrition.kind === '' && NUTRITION_PARTS.every((part) => nutrition[part].trim() === '')
 }
 
