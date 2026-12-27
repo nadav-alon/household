@@ -749,6 +749,34 @@ describe('LogScreen Quick Entry', () => {
     expect(entriesOn(log, TODAY)).toEqual([])
   })
 
+  it.each(['Calories (kcal)', 'Protein (g)', 'Carbs (g)', 'Fat (g)'])('blocks saving %s text the number input cannot parse, with a message', async (label) => {
+    const { log, onDone } = await setup({ withRecents: false })
+    fillQuick('Apple', apple)
+    const input = screen.getByLabelText(label)
+    Object.defineProperty(input, 'validity', { value: { badInput: true }, configurable: true })
+    fireEvent.input(input, { target: { value: '' } })
+    expect(screen.getByText('Enter a number, zero or more.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(onDone).not.toHaveBeenCalled()
+    expect(entriesOn(log, TODAY)).toEqual([])
+  })
+
+  it('leaves validation to the app, so the browser does not swallow a Save with unparsed text', async () => {
+    await setup({ withRecents: false })
+    fireEvent.click(screen.getByRole('button', { name: 'Quick entry' }))
+    expect(screen.getByLabelText('Name').closest('form')).toHaveAttribute('novalidate')
+  })
+
+  it('asks before Back discards macro text the number input could not parse, with nothing else typed', async () => {
+    await setup({ withRecents: false })
+    fireEvent.click(screen.getByRole('button', { name: 'Quick entry' }))
+    const input = screen.getByLabelText('Fat (g)')
+    Object.defineProperty(input, 'validity', { value: { badInput: true }, configurable: true })
+    fireEvent.input(input, { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(discardDialog()).toBeInTheDocument()
+  })
+
   it('blocks saving zero servings with a message', async () => {
     const { log, onDone } = await setup({ withRecents: false })
     fillQuick('Apple', apple)
