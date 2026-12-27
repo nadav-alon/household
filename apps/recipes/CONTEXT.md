@@ -72,7 +72,7 @@ _Avoid_: check, done (for the mark)
 **Computed Nutrition**:
 A Recipe's Nutrition per Serving added up from its Ingredients' linked Items' Foods: g and kg through the
 Food's grams per Serving, tbsp through its grams per tablespoon and then grams per Serving, tsp as a third
-of a tbsp, ml and l through its ml per Serving, a piece as one Serving; cup and an Ingredient with no
-quantity do not convert. Whole-Recipe totals divide by Servings. It exists only when
+of a tbsp, ml and l through its ml per Serving or, without one, as 15 ml to a tbsp, a piece as one Serving;
+cup and an Ingredient with no quantity do not convert. Whole-Recipe totals divide by Servings. It exists only when
 every Ingredient converts; otherwise the Recipe lists the blocking Ingredients. A Recipe shows its entered
 `source` Nutrition first, then a complete Computed Nutrition, then its entered `estimate`.

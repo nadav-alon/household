@@ -100,7 +100,7 @@ function undoMarking(itemsPort: ItemsPort, { itemId, set, restore, onRestore, on
 }
 
 /** Where a blocking Ingredient's reason is fixed. */
-type BlockerFixPlace = 'link item' | 'new food' | 'foods' | 'recipe'
+type BlockerFixPlace = 'link item' | 'new food' | 'recipe'
 
 /** Each reason's wording, which follows the Ingredient's name, and where it is fixed. */
 const BLOCKERS: Record<recipes.NutritionBlockerReason, { text: string; fix: BlockerFixPlace }> = {
@@ -108,11 +108,9 @@ const BLOCKERS: Record<recipes.NutritionBlockerReason, { text: string; fix: Bloc
   'item gone': { text: 'is linked to a deleted Catalogue item', fix: 'recipe' },
   'no food': { text: 'has no nutrition details', fix: 'new food' },
   'no quantity': { text: 'has no quantity', fix: 'recipe' },
-  // The Food form has no grams per serving field, so the fix on offer is changing the Recipe's unit.
+  // The Food form has no field for either mass, so the fix on offer is changing the Recipe's unit.
   'no grams': { text: 'has nutrition details without grams per serving', fix: 'recipe' },
-  // The Food form has no grams per tablespoon field either.
   'no grams per tbsp': { text: 'has nutrition details without grams per tablespoon', fix: 'recipe' },
-  'no ml': { text: 'has nutrition details without ml per serving', fix: 'foods' },
   'unit does not convert': { text: "has a unit that can't be turned into a serving", fix: 'recipe' },
 }
 
@@ -150,13 +148,6 @@ function BlockerFix({ blocker, recipeId, recipe, editHref }: { blocker: recipes.
     return (
       <a href={`${nutritionUrl()}#/foods/new`} class="ui-button ui-button--text" aria-label={`Add nutrition details for ${name}`}>
         Add in Nutrition
-      </a>
-    )
-  }
-  if (fix === 'foods') {
-    return (
-      <a href={`${nutritionUrl()}#/foods`} class="ui-button ui-button--text" aria-label={`Open Nutrition's Foods for ${name}`}>
-        Open Foods
       </a>
     )
   }

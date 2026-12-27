@@ -71,6 +71,25 @@ test("computeNutrition blocks a spoon on the grams per tablespoon, then on the g
   assert.deepEqual(reasons({ gramsPerTbsp: positiveGrams(15) }), ["no grams", "no grams"]);
 });
 
+test("computeNutrition converts ml and l at 15 ml to a tablespoon when the Food has no ml per Serving", () => {
+  const oil = { perServing: per(100), gramsPerServing: positiveGrams(14), gramsPerTbsp: positiveGrams(14) };
+  const poured = recipe({
+    servings: 1,
+    ingredients: [
+      { name: "oil", itemId: id("flour"), quantity: 30, unit: "ml" },
+      { name: "oil", itemId: id("flour"), quantity: 0.045, unit: "l" },
+    ],
+  });
+  const kcalFrom = (food: Parameters<typeof computeNutrition>[2]) => {
+    const result = computeNutrition(poured, items, food);
+    return result.kind === "complete" ? result.perServing.kcal : result;
+  };
+  // 2 + 3 tablespoons, each one Serving
+  assert.equal(kcalFrom(new Map([[id("flour"), oil]])), 500);
+  // the Food's own volume wins: 75 ml of 25 ml Servings
+  assert.equal(kcalFrom(new Map([[id("flour"), { ...oil, mlPerServing: milliliters(25) }]])), 300);
+});
+
 test("computeNutrition names each blocking Ingredient and why", () => {
   const result = computeNutrition(
     recipe({
@@ -95,7 +114,7 @@ test("computeNutrition names each blocking Ingredient and why", () => {
         ["a", "no item"],
         ["b", "no food"],
         ["c", "no grams"],
-        ["d", "no ml"],
+        ["d", "no grams per tbsp"],
         ["e", "unit does not convert"],
         ["f", "no quantity"],
       ],
