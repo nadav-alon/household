@@ -18,7 +18,7 @@
   box-shadow: var(--md-sys-elevation-level3);
 }
 
-/* With a FAB mounted, also clear of it (3.5rem) and its gap floating above. */
+/* With a FAB mounted, also clear the FAB (3.5rem) and the gap above it. */
 body:has(.ui-fab) .ui-snackbar {
   bottom: calc(var(--shell-bottom-clearance) + var(--md-sys-spacing-4) + 3.5rem + var(--md-sys-spacing-4));
 }
