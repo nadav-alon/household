@@ -881,6 +881,24 @@ describe('RecipeView nutrition', () => {
     expect(screen.getByRole('link', { name: 'Link Salt to a Catalogue item' })).toBeInTheDocument()
   })
 
+  it.each([
+    ['item gone', { itemId: id('gone'), quantity: 1, unit: 'g' }, {}, 'Edit the Recipe for Thing', '#/edit'],
+    ['no food', { itemId: id('milk'), quantity: 1, unit: 'g' }, {}, 'Add nutrition details for Thing', '/household/nutrition/#/foods/new'],
+    ['no quantity', { itemId: id('flour') }, {}, 'Edit the Recipe for Thing', '#/edit'],
+    ['no grams', { itemId: id('flour'), quantity: 1, unit: 'g' }, { gramsPerServing: undefined }, 'Edit the Recipe for Thing', '#/edit'],
+    ['no ml', { itemId: id('flour'), quantity: 1, unit: 'ml' }, {}, "Open Nutrition's Foods for Thing", '/household/nutrition/#/foods'],
+    ['unit does not convert', { itemId: id('flour'), quantity: 1, unit: 'cup' }, {}, 'Edit the Recipe for Thing', '#/edit'],
+  ] as const)('links the "%s" reason to where it can be fixed', (_reason, ingredient, food, linkName, href) => {
+    const changed = new Map([[id('flour'), { ...foods.get(id('flour'))!, ...food }]])
+    render(<RecipeView recipeId={rid} recipe={recipe({ servings: 2, ingredients: [{ name: 'Thing', ...ingredient }] })} items={items} foods={changed} itemsPort={fakeItemsPort([])} {...defaults} />)
+    expect(screen.getByRole('link', { name: linkName })).toHaveAttribute('href', href)
+  })
+
+  it('links the "no item" reason to the Catalogue\'s add-Item hand-off', () => {
+    view(recipe({ servings: 2, ingredients: [{ name: 'Salt' }] }))
+    expect(screen.getByRole('link', { name: 'Link Salt to a Catalogue item' })).toHaveAttribute('href', addToCatalogueHref(rid, 0, 'Salt'))
+  })
+
   it('puts the Nutrition below the Ingredients and the Steps', () => {
     view(recipe({ servings: 2, steps: ['Mix'], ingredients: [{ name: 'Flour', itemId: id('flour'), quantity: 100, unit: 'g' }] }))
     const order = (text: string) => screen.getByRole('heading', { name: text })

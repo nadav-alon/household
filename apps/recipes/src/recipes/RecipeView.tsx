@@ -9,8 +9,7 @@ import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { Switch } from 'household-ui/ui/Switch.tsx'
 import { TextField } from 'household-ui/ui/TextField.tsx'
-import { catalogueUrl } from '../catalogue-url.ts'
-import { logRecipeHref } from '../nutrition-url.ts'
+import { logRecipeHref, nutritionUrl } from '../nutrition-url.ts'
 import type { ItemsPort } from '../items/items-port.ts'
 import { BackButton } from '../shell/BackButton.tsx'
 import { CatalogueHandOff } from '../shell/CatalogueHandOff.tsx'
@@ -86,35 +85,45 @@ function undoMarkedOut(itemsPort: ItemsPort, marking: MarkedOut): void {
   if (settled) stop()
 }
 
-const BLOCKER_TEXT = {
-  'no item': "isn't linked to a Catalogue item",
-  'item gone': 'its Catalogue item was deleted',
-  'no food': 'its Catalogue item has no nutrition details',
-  'no quantity': 'has no quantity',
-  'no grams': "its nutrition details don't say grams per serving",
-  'no ml': "its nutrition details don't say ml per serving",
-  'unit does not convert': "its unit can't be turned into a serving",
-} as const
+/** Where a blocking Ingredient's reason is fixed. */
+type BlockerFixPlace = 'link item' | 'new food' | 'foods' | 'recipe'
 
-/** The reasons fixed in the Catalogue; the rest are fixed on the Recipe. */
-const CATALOGUE_FIXES: ReadonlySet<recipes.NutritionBlocker['reason']> = new Set(['item gone', 'no food', 'no grams', 'no ml'])
+/** Each reason's wording, which follows the Ingredient's name, and where it is fixed. */
+const BLOCKERS: Record<recipes.NutritionBlockerReason, { text: string; fix: BlockerFixPlace }> = {
+  'no item': { text: "isn't linked to a Catalogue item", fix: 'link item' },
+  'item gone': { text: 'its Catalogue item was deleted', fix: 'recipe' },
+  'no food': { text: 'its Catalogue item has no nutrition details', fix: 'new food' },
+  'no quantity': { text: 'has no quantity', fix: 'recipe' },
+  // The Food form has no grams per serving field, so the fix on offer is changing the Recipe's unit.
+  'no grams': { text: "its nutrition details don't say grams per serving", fix: 'recipe' },
+  'no ml': { text: "its nutrition details don't say ml per serving", fix: 'foods' },
+  'unit does not convert': { text: "its unit can't be turned into a serving", fix: 'recipe' },
+}
 
 /** The link to where a blocking Ingredient's reason can be fixed. */
 function BlockerFix({ blocker, recipeId, recipe, editHref }: { blocker: recipes.NutritionBlocker; recipeId: RecipeId; recipe: recipes.Recipe; editHref: string }) {
   const name = blocker.ingredient.name.trim()
   const index = recipe.ingredients.indexOf(blocker.ingredient)
-  if (blocker.reason === 'no item' && name !== '' && index >= 0) {
+  const { fix } = BLOCKERS[blocker.reason]
+  if (fix === 'link item' && name !== '' && index >= 0) {
     return (
       <CatalogueHandOff href={addToCatalogueHref(recipeId, index, name)} aria-label={`Link ${name} to a Catalogue item`}>
         Add to Catalogue
       </CatalogueHandOff>
     )
   }
-  if (CATALOGUE_FIXES.has(blocker.reason)) {
+  if (fix === 'new food') {
     return (
-      <CatalogueHandOff href={`${catalogueUrl()}#/items`} aria-label={`Open the Catalogue for ${name}`}>
-        Open Catalogue
-      </CatalogueHandOff>
+      <a href={`${nutritionUrl()}#/foods/new`} class="ui-button ui-button--text" aria-label={`Add nutrition details for ${name}`}>
+        Add in Nutrition
+      </a>
+    )
+  }
+  if (fix === 'foods') {
+    return (
+      <a href={`${nutritionUrl()}#/foods`} class="ui-button ui-button--text" aria-label={`Open Nutrition's Foods for ${name}`}>
+        Open Foods
+      </a>
     )
   }
   return (
@@ -149,7 +158,7 @@ function NutritionSection({ shown, recipeId, recipe, editHref }: { shown: recipe
             )}
             {shown.blockers.map((blocker, index) => (
               <li key={index}>
-                {blocker.ingredient.name} {BLOCKER_TEXT[blocker.reason]}{' '}
+                {blocker.ingredient.name} {BLOCKERS[blocker.reason].text}{' '}
                 <BlockerFix blocker={blocker} recipeId={recipeId} recipe={recipe} editHref={editHref} />
               </li>
             ))}
