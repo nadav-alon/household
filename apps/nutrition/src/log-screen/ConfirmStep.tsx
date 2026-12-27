@@ -4,6 +4,7 @@ import { Button } from 'household-ui/ui/Button.tsx'
 import { BackArrow } from '../BackArrow.tsx'
 import { NutritionGrid } from '../NutritionGrid.tsx'
 import { errorMessage } from '../error-message.ts'
+import type { SavedFood } from '../foods/foods.ts'
 import { rescaleNutrition } from '../log/rescale.ts'
 import { servings as toServings } from '../log/servings.ts'
 import { newEntryInitial, useConfirmFields } from './confirm-fields.tsx'
@@ -13,17 +14,21 @@ import { useFocusFirstInvalid } from '../use-focus-first-invalid.ts'
 
 export type { Picked }
 
-export type ConfirmStepProps = LogStepProps & { picked: Picked }
+export type ConfirmStepProps = LogStepProps & {
+  picked: Picked
+  /** The Household's Foods, whose Drinks can be picked to log beside this one. */
+  foods: readonly SavedFood[]
+}
 
 
 /** Confirms a picked Food or Recent: servings, Meal Type and eaten time, then logs it, with a drink beside it if one is added to a Food. */
-export function ConfirmStep({ log, stock, picked, day, now, onSaved, onBack }: ConfirmStepProps) {
+export function ConfirmStep({ log, stock, picked, foods, day, now, onSaved, onBack }: ConfirmStepProps) {
   const { values, servings, fields } = useConfirmFields(newEntryInitial(day, now), picked.gramsPerServing)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   /** Whether Save has been tapped, after which the drink's messages show. */
   const [saveTapped, setSaveTapped] = useState(false)
-  const drink = useDrink(saveTapped)
+  const drink = useDrink(foods, saveTapped)
   const { formRef, onSaveFailed } = useFocusFirstInvalid()
 
   const eaten = servings && rescaleNutrition(picked.perServing, toServings(1), servings)

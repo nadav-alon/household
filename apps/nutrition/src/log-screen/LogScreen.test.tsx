@@ -685,6 +685,25 @@ describe('LogScreen adding a drink while logging', () => {
     expect(loggedNow(log).map((entry) => entry.name)).toEqual(['Schnitzel plate'])
   })
 
+  it('lists the saved Foods that are Drinks to pick, and logs the picked one as an entry of that Food', async () => {
+    const { log, foods, onDone } = await openFood()
+    const colaId = await foods.add({ ...schnitzelFields, name: 'Cola', perServing: { kcal: kcal(139), proteinG: grams(0), carbsG: grams(35), fatG: grams(0) }, mlPerServing: nutrition.milliliters(330), estimated: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Add a drink' }))
+    const saved = within(await screen.findByRole('list', { name: 'Saved drinks' }))
+    expect(saved.queryByText('Schnitzel plate')).not.toBeInTheDocument()
+
+    fireEvent.click(saved.getByText('Cola'))
+    expect(screen.queryByLabelText('Drink name')).not.toBeInTheDocument()
+    fireEvent.input(screen.getByLabelText('Servings'), { target: { value: '2' } })
+    await save(onDone)
+
+    const entries = loggedNow(log)
+    expect(entries).toHaveLength(2)
+    const drink = entries.find((entry) => entry.name === 'Cola')
+    expect(drink).toMatchObject({ source: { kind: 'food', foodId: colaId }, servings: 1, mlPerServing: 330, nutrition: { kcal: 139, carbsG: 35 } })
+    expect(drink?.mealType).toBe(entries.find((entry) => entry.name === 'Schnitzel plate')?.mealType)
+  })
+
   it('does not offer a drink when confirming something that is not a saved Food', async () => {
     await setup()
     fireEvent.click(await screen.findByRole('button', { name: /^(?!Log ).*Toast/ }))

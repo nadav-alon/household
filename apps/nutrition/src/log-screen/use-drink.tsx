@@ -1,13 +1,18 @@
 import { useId, useState } from 'preact/hooks'
 import type { ComponentChildren } from 'preact'
+import type { nutrition } from 'data-platform'
 import { Button } from 'household-ui/ui/Button.tsx'
+import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { TextField } from 'household-ui/ui/TextField.tsx'
 import type { EstimateDrink } from '../estimate-link.ts'
 import { NAME_ERROR } from '../food-field-errors.ts'
+import { byName } from '../foods/matches.ts'
+import { supportingLine } from '../foods/supporting-line.ts'
+import type { SavedFood } from '../foods/foods.ts'
 import { MACROS, type MacroKey } from '../macros.ts'
 import { parseMlPerServing } from '../ml-per-serving.ts'
-import type { Picked } from './log-picked.ts'
+import { pickedFood, type Picked } from './log-picked.ts'
 import { macroError, numberField, toNutrition } from './macro-fields.tsx'
 
 /** The message for a drink whose ml is empty or not above zero. */
@@ -19,8 +24,15 @@ export interface LinkedDrink {
   readonly estimated: boolean
 }
 
-/** The drink being added: typed as a name and ml, or carried by an estimate link, which also has macros to edit. */
-type Draft = { kind: 'typed'; fields: EstimateDrink } | { kind: 'link'; fields: EstimateDrink; estimated: boolean }
+/** The drink being added: typed as a name and ml, carried by an estimate link, which also has macros to edit, or a saved Food. */
+type Draft = { kind: 'typed'; fields: EstimateDrink } | { kind: 'link'; fields: EstimateDrink; estimated: boolean } | { kind: 'food'; food: DrinkFood }
+
+/** A saved Food that is a Drink. */
+type DrinkFood = SavedFood & { mlPerServing: nutrition.Milliliters }
+
+function isDrink(food: SavedFood): food is DrinkFood {
+  return food.mlPerServing !== undefined
+}
 
 const EMPTY_DRINK: EstimateDrink = { name: '', ml: '', kcal: '0', proteinG: '0', carbsG: '0', fatG: '0' }
 
@@ -37,9 +49,9 @@ export interface DrinkState {
 
 /**
  * The one drink that can be added to what is being logged, starting from `linked` when an estimate
- * link carried one. Its messages show only once `showErrors` is set.
+ * link carried one. The Drinks among `foods` are offered in place of typing one. Its messages show only once `showErrors` is set.
  */
-export function useDrink(showErrors: boolean, linked?: LinkedDrink): DrinkState {
+export function useDrink(foods: readonly SavedFood[], showErrors: boolean, linked?: LinkedDrink): DrinkState {
   const [draft, setDraft] = useState<Draft | null>(linked === undefined ? null : { kind: 'link', ...linked })
   /** The drink's macro fields holding text that could not be read, which the number input reports as empty, or that the estimate link gave unreadably. */
   const [badInput, setBadInput] = useState<Partial<Record<MacroKey, boolean>>>(() =>
@@ -65,6 +77,37 @@ export function useDrink(showErrors: boolean, linked?: LinkedDrink): DrinkState 
     }
   }
 
+  const remove = (
+    <Button type="button" variant="text" onClick={() => setDraft(null)}>
+      Remove drink
+    </Button>
+  )
+  const frame = (content: ComponentChildren) => (
+    <section class="stack" aria-labelledby={headingId}>
+      <hr class="section-divider" />
+      <SectionHeading level={2} id={headingId}>
+        Drink
+      </SectionHeading>
+      {content}
+      {remove}
+    </section>
+  )
+
+  if (draft.kind === 'food') {
+    const { food } = draft
+    return {
+      section: frame(
+        <p>
+          {food.name}, {food.mlPerServing} ml
+        </p>,
+      ),
+      picked: pickedFood(food),
+      valid: true,
+      snapshot,
+    }
+  }
+
+  const drinks = draft.kind === 'typed' ? foods.filter(isDrink).sort(byName) : []
   const { fields } = draft
   const edit = (changes: Partial<EstimateDrink>) => setDraft({ ...draft, fields: { ...fields, ...changes } })
   const ml = parseMlPerServing(fields.ml)
@@ -90,12 +133,15 @@ export function useDrink(showErrors: boolean, linked?: LinkedDrink): DrinkState 
       : undefined
 
   return {
-    section: (
-      <section class="stack" aria-labelledby={headingId}>
-        <hr class="section-divider" />
-        <SectionHeading level={2} id={headingId}>
-          Drink
-        </SectionHeading>
+    section: frame(
+      <>
+        {drinks.length > 0 && (
+          <ul class="entry-list" aria-label="Saved drinks">
+            {drinks.map((food) => (
+              <ListRow key={food.id} headline={food.name} supporting={supportingLine(food)} onActivate={() => setDraft({ kind: 'food', food })} />
+            ))}
+          </ul>
+        )}
         <TextField label="Drink name" value={fields.name} onInput={(event) => edit({ name: event.currentTarget.value })} error={showErrors ? errors.name : undefined} />
         {numberField('ml', 'Drink ml', fields.ml, showErrors ? errors.ml : undefined, (value) => edit({ ml: value }))}
         {draft.kind === 'link' &&
@@ -105,10 +151,7 @@ export function useDrink(showErrors: boolean, linked?: LinkedDrink): DrinkState 
               edit({ [key]: value })
             }),
           )}
-        <Button type="button" variant="text" onClick={() => setDraft(null)}>
-          Remove drink
-        </Button>
-      </section>
+      </>,
     ),
     picked,
     valid,

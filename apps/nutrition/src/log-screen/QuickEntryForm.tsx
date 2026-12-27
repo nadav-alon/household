@@ -96,7 +96,7 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
   /** Whether a field's message shows: every one does once Save is tapped, before that only those the Member has touched. */
   const shows = (field: 'name' | MacroKey) => saveTapped || touched.has(field)
   const [saving, setSaving] = useState(false)
-  const drink = useDrink(saveTapped, estimate?.drink === undefined ? undefined : { fields: estimate.drink, estimated: estimate.estimated })
+  const drink = useDrink([], saveTapped, estimate?.drink === undefined ? undefined : { fields: estimate.drink, estimated: estimate.estimated })
   const { formRef, onSaveFailed } = useFocusFirstInvalid()
   const [error, setError] = useState<string | null>(null)
 
