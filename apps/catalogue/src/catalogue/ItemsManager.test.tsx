@@ -1544,6 +1544,16 @@ describe('adding a Category from the Item dialog', () => {
     choose(dialogField('Category'), option.value)
   }
 
+  /** Fills the add form with "Plasters", held for a new "First aid" Category at the pharmacy. */
+  function fillPlastersInNewCategory() {
+    fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Plasters' } })
+    choose(screen.getByLabelText('Necessity'), 'essential')
+    chooseNewCategory()
+    fireEvent.input(screen.getByLabelText('New Category name'), { target: { value: 'First aid' } })
+    choose(screen.getByLabelText('Default Shop'), pharmacy.id)
+    fireEvent.click(screen.getByRole('button', { name: 'Create Category' }))
+  }
+
   it('lists "+ New Category" in the Category picker', () => {
     renderWith([], [medicine], [pharmacy])
     openDialog()
@@ -1569,12 +1579,7 @@ describe('adding a Category from the Item dialog', () => {
     renderWith([], [medicine], [pharmacy, grocery])
     createCategory.mockResolvedValue(created.id)
     openDialog()
-    fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Plasters' } })
-    choose(screen.getByLabelText('Necessity'), 'essential')
-    chooseNewCategory()
-    fireEvent.input(screen.getByLabelText('New Category name'), { target: { value: 'First aid' } })
-    choose(screen.getByLabelText('Default Shop'), pharmacy.id)
-    fireEvent.click(screen.getByRole('button', { name: 'Create Category' }))
+    fillPlastersInNewCategory()
 
     expect(createCategory).not.toHaveBeenCalled()
     expect(dialogField('Category')).toHaveDisplayValue('First aid')
@@ -1636,12 +1641,7 @@ describe('adding a Category from the Item dialog', () => {
   it('creates no Category replaced by another before saving', async () => {
     renderWith([], [medicine], [pharmacy])
     openDialog()
-    fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Plasters' } })
-    choose(screen.getByLabelText('Necessity'), 'essential')
-    chooseNewCategory()
-    fireEvent.input(screen.getByLabelText('New Category name'), { target: { value: 'First aid' } })
-    choose(screen.getByLabelText('Default Shop'), pharmacy.id)
-    fireEvent.click(screen.getByRole('button', { name: 'Create Category' }))
+    fillPlastersInNewCategory()
     choose(dialogField('Category'), medicine.id)
 
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
@@ -1653,12 +1653,7 @@ describe('adding a Category from the Item dialog', () => {
   it('creates no Category when the dialog is discarded', async () => {
     renderWith([], [medicine], [pharmacy])
     openDialog()
-    fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Plasters' } })
-    choose(screen.getByLabelText('Necessity'), 'essential')
-    chooseNewCategory()
-    fireEvent.input(screen.getByLabelText('New Category name'), { target: { value: 'First aid' } })
-    choose(screen.getByLabelText('Default Shop'), pharmacy.id)
-    fireEvent.click(screen.getByRole('button', { name: 'Create Category' }))
+    fillPlastersInNewCategory()
 
     await discardDialog()
 
@@ -1823,12 +1818,7 @@ describe('adding a Category from the Item dialog', () => {
     renderWith([], [medicine], [pharmacy])
     createCategory.mockRejectedValue(new Error('Offline'))
     openDialog()
-    fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Plasters' } })
-    choose(screen.getByLabelText('Necessity'), 'essential')
-    chooseNewCategory()
-    fireEvent.input(screen.getByLabelText('New Category name'), { target: { value: 'First aid' } })
-    choose(screen.getByLabelText('Default Shop'), pharmacy.id)
-    fireEvent.click(screen.getByRole('button', { name: 'Create Category' }))
+    fillPlastersInNewCategory()
 
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
@@ -1844,12 +1834,7 @@ describe('adding a Category from the Item dialog', () => {
     createCategory.mockResolvedValue(created)
     createItem.mockRejectedValueOnce(new Error('Offline'))
     openDialog()
-    fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Plasters' } })
-    choose(screen.getByLabelText('Necessity'), 'essential')
-    chooseNewCategory()
-    fireEvent.input(screen.getByLabelText('New Category name'), { target: { value: 'First aid' } })
-    choose(screen.getByLabelText('Default Shop'), pharmacy.id)
-    fireEvent.click(screen.getByRole('button', { name: 'Create Category' }))
+    fillPlastersInNewCategory()
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Offline')
 
