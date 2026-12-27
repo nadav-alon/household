@@ -172,6 +172,10 @@ describe('Editor section rhythm', () => {
     // The negative margin above halves this gap, so the heading's spacing-2 depends on it.
     expect(rule('\\.editor-section')).toMatch(/gap:\s*var\(--md-sys-spacing-4\)/)
   })
+
+  it('stands Delete Recipe spacing-2 beyond the form gap from the Notes group above it', () => {
+    expect(rule('\\.screen > \\.ui-button--destructive')).toMatch(/margin-top:\s*var\(--md-sys-spacing-2\)/)
+  })
 })
 
 describe('Row card', () => {
