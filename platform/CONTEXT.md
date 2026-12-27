@@ -117,6 +117,17 @@ catalogue never holds quantities. It is _assumed_ when the Recipe takes it for g
 is an **Unlinked Ingredient**.
 _Avoid_: component
 
+**Ingredient reference**:
+Markup in a Recipe's Step or Prep Step naming one of its Ingredients and how much of it is used
+there: `{flour}` all of it, `{flour: 1/2}` a **Share**, `{flour: 60 g}` an exact amount. It links by
+Ingredient name.
+_Avoid_: tag, placeholder
+
+**Share**:
+The part of an Ingredient that an **Ingredient reference** uses, as a fraction above 0 and at most
+the whole.
+_Avoid_: portion
+
 **Unlinked Ingredient**:
 An Ingredient of a Recipe that names no Item and is not assumed. It never auto-creates an Item; the Recipe offers creating one in the Catalogue, which links back to it. Only
 an Unlinked Ingredient of a Wanted Recipe can be **Bought**.
