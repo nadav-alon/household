@@ -15,7 +15,7 @@ import {
   type CategoryDraft,
   type CategoryRecord,
 } from './categories.ts'
-import { createShop, shopName, watchShops, type ShopRecord } from './shops.ts'
+import { createShop, findShopByName, SHOP_NAME_TAKEN_MESSAGE, shopName, watchShops, type ShopRecord } from './shops.ts'
 import { BLANK_NAME_MESSAGE } from './ShopsManager.tsx'
 import { TopAppBarNavigation } from 'household-ui/shell/TopAppBar.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
@@ -92,6 +92,7 @@ function CategoryFields({ nameLabel, error, draft, shops, onChange, newShopName,
     if (newShopName === null) return
     const trimmedName = newShopName.trim()
     if (trimmedName.length === 0) return setShopError(BLANK_NAME_MESSAGE)
+    if (findShopByName(shops, trimmedName) !== undefined) return setShopError(SHOP_NAME_TAKEN_MESSAGE)
     try {
       const createdId = await onCreateShop(trimmedName)
       onChange((current) => ({ ...current, shopId: createdId }))
@@ -240,15 +241,11 @@ export function CategoriesManager({ db }: CategoriesManagerProps) {
             key={category.id}
             headline={category.name}
             supporting={shopName(shops, category.defaultShopId)}
-            control={
-              <Button variant="text" aria-label={`Edit ${category.name}`} onClick={() => openEdit(category)}>
-                Edit
-              </Button>
-            }
+            onActivate={() => openEdit(category)}
           />
         ))}
       </ul>
-      <Fab symbol={AddIcon} label="Add Category" onClick={openAdd} />
+      <Fab extended symbol={AddIcon} label="Add Category" onClick={openAdd} />
       <Dialog open={adding} title="Add Category" onClose={closeDialogs} hasUnsavedEdits={addHasUnsavedEdits}>
         {(close) => adding && (
           <form class={DIALOG_FORM_CLASS} onSubmit={handleCreate}>
@@ -257,7 +254,7 @@ export function CategoriesManager({ db }: CategoriesManagerProps) {
               <Button variant="text" onClick={close}>
                 Cancel
               </Button>
-              <Button type="submit">Add</Button>
+              <Button variant="text" type="submit">Add</Button>
             </DialogActions>
           </form>
         )}
@@ -288,7 +285,7 @@ export function CategoriesManager({ db }: CategoriesManagerProps) {
               <Button variant="text" onClick={close}>
                 Cancel
               </Button>
-              <Button type="submit">Save</Button>
+              <Button variant="text" type="submit">Save</Button>
             </DialogActions>
           </form>
         )}

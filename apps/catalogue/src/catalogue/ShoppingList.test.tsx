@@ -327,6 +327,29 @@ describe('ShoppingList', () => {
     expect(row).not.toHaveTextContent('optional')
   })
 
+  it.each([
+    { necessity: 'essential', state: 'out', flag: 'Out', urgent: true },
+    { necessity: 'important', state: 'out', flag: 'Out', urgent: true },
+    { necessity: 'essential', state: 'running low', flag: 'Running low', urgent: true },
+    { necessity: 'important', state: 'running low', flag: 'Running low', urgent: false },
+    { necessity: 'optional', state: 'out', flag: 'Out', urgent: false },
+    { necessity: 'optional', state: 'running low', flag: 'Running low', urgent: false },
+  ] as const)('flags a $state Item whose Necessity is $necessity as $flag, in the urgent colour: $urgent', ({ necessity, state, flag, urgent }) => {
+    recipes = fakeRecipes([wantedRecipeNeeding('soap')])
+    const soap: ItemRecord = {
+      id: core.itemId('soap'),
+      name: 'Dish soap',
+      state,
+      categoryId: cleaning.id,
+      necessity,
+      tagIds: [],
+    }
+    renderWith([soap], [cleaning], [grocery])
+
+    const supporting = within(screen.getByText('Dish soap').closest('li')!).getByText(flag)
+    expect(supporting.classList.contains('ui-list-row__supporting--urgent')).toBe(urgent)
+  })
+
   it('flags a running low Item whose Necessity is optional, needed by a Wanted Recipe, as running low only', () => {
     recipes = fakeRecipes([wantedRecipeNeeding('candles')])
     const candles: ItemRecord = {
@@ -344,7 +367,7 @@ describe('ShoppingList', () => {
     expect(row).not.toHaveTextContent('optional')
   })
 
-  it('shows running low with an icon under an unmuted name, in a two-line 72dp row, and leaves an out row one line', () => {
+  it('shows running low with an icon under an unmuted name, in a two-line 72dp row, and flags an out row Out the same way', () => {
     const soap: ItemRecord = {
       id: core.itemId('soap'),
       name: 'Dish soap',
@@ -369,8 +392,8 @@ describe('ShoppingList', () => {
     expect(low.querySelector('.ui-list-row__supporting--with-icon svg')).not.toBeNull()
     expect(within(low).getByText('Running low')).toHaveClass('ui-list-row__supporting')
     const out = screen.getByText('Bandages').closest('li')!
-    expect(out).not.toHaveClass('ui-list-row--two-line')
-    expect(out.querySelector('.ui-list-row__supporting')).toBeNull()
+    expect(out).toHaveClass('ui-list-row--two-line')
+    expect(within(out).getByText('Out')).toHaveClass('ui-list-row__supporting')
   })
 
   it('does not flag an out Item as running low', () => {
@@ -1110,7 +1133,12 @@ describe('ShoppingList sorted by aisle', () => {
   }
 
   function rowNames() {
-    return screen.getAllByRole('checkbox').map((box) => box.closest('li')?.textContent)
+    return screen.getAllByRole('checkbox').map((box) => headlineOf(box.closest('li')))
+  }
+
+  /** The text of the first row headline inside `element`, leaving out the supporting flag and chips. */
+  function headlineOf(element: Element | null) {
+    return element?.querySelector('.ui-list-row__headline')?.textContent
   }
 
   it('keeps name order with no Store dropdown while the toggle is off', () => {
@@ -1164,8 +1192,8 @@ describe('ShoppingList sorted by aisle', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sort by aisle' }))
 
     expect(headings()).toEqual([aisleB, aisleA, 'No aisle'])
-    expect(screen.getByRole('heading', { name: aisleA }).nextElementSibling?.textContent).toBe('Rice')
-    expect(screen.getByRole('heading', { name: 'No aisle' }).nextElementSibling?.textContent).toBe('Soap')
+    expect(headlineOf(screen.getByRole('heading', { name: aisleA }).nextElementSibling)).toBe('Rice')
+    expect(headlineOf(screen.getByRole('heading', { name: 'No aisle' }).nextElementSibling)).toBe('Soap')
   })
 
   const HINT = 'Add a Store and order its aisles in Settings → Shops'
@@ -1186,6 +1214,14 @@ describe('ShoppingList sorted by aisle', () => {
     renderWith([soap, rice, milk], [cleaning], [grocery])
     fireEvent.click(screen.getByRole('button', { name: 'Sort by aisle' }))
     expect(screen.getByRole('link', { name: HINT })).toHaveAttribute('href', '#/settings/shops')
+  })
+
+  it('renders the hint link as a text button', () => {
+    renderWith([soap, rice, milk], [cleaning], [grocery])
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by aisle' }))
+    expect(screen.getByRole('link', { name: HINT })).toHaveClass('ui-button', 'ui-button--text')
+    // 12dp under the chip row keeps the chips' and the link's 48dp touch targets apart.
+    expect(declaration('src/catalogue/ShoppingList.css', '.shopping-list__sort-hint', 'margin-block')).toBe('var(--md-sys-spacing-3) var(--md-sys-spacing-2)')
   })
 
   it('still hints when only a Store the list does not sort by places an Aisle', () => {

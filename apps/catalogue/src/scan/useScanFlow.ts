@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks'
 import type { Firestore } from 'firebase/firestore'
 import type { core } from 'data-platform'
-import { attachBarcode, findBarcodeHolders, findDeletedItemByBarcode, isLiveReference, itemsWithBarcode, restoreItem, type BarcodeHolder, type CarriedBarcode, type ItemRecord } from '../catalogue/items.ts'
+import { attachBarcode, findBarcodeHolders, findDeletedItemByBarcode, findItemByName, isLiveReference, itemsWithBarcode, restoreItem, type BarcodeHolder, type CarriedBarcode, type ItemRecord } from '../catalogue/items.ts'
 import type { CategoryRecord } from '../catalogue/categories.ts'
 import type { ShopRecord } from '../catalogue/shops.ts'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
@@ -22,7 +22,7 @@ export interface ScanFlowOptions {
   onKnown: (found: readonly ItemRecord[]) => void
   /** Called once a deleted Item has been restored as it was. */
   onRestored: (item: ItemRecord) => void
-  /** Called when a deleted Item's Category or Shop is gone, so the Member must pick live ones to restore it with. */
+  /** Called when a deleted Item cannot be restored as it was, its Category or Shop being gone or its name taken in its Category, so the Member must edit it. */
   onRestoreNeedsEdit: (item: ItemRecord) => void
   /** Called once the scanned Barcode has been attached to `item`; `attachText` is the finished acknowledgement: "Added barcode to <Item>", or "Moved barcode to <Item>" when it came off other Items. */
   onAttached: (item: ItemRecord, attachText: string) => void
@@ -92,7 +92,8 @@ export function useScanFlow({ db, items, categories, shops, listsLoaded, onError
     // Until both lists have loaded, a Category or Shop cannot be told from a deleted one; the offer stays open.
     if (!listsLoaded) return showSnackbar({ text: 'Categories and Shops are still loading, try again in a moment' })
     setDeletedMatch(undefined)
-    if (!isLiveReference(categories, item.categoryId) || !isLiveReference(shops, item.shopId)) return onRestoreNeedsEdit(item)
+    const nameTaken = findItemByName(items ?? [], item.categoryId, item.name) !== undefined
+    if (nameTaken || !isLiveReference(categories, item.categoryId) || !isLiveReference(shops, item.shopId)) return onRestoreNeedsEdit(item)
     try {
       await restoreItem(db, item, categories, shops)
     } catch (err) {

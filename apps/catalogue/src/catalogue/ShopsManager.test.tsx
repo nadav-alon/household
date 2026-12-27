@@ -13,6 +13,8 @@ import type { CategoryRecord } from './categories.ts'
 import type { ItemRecord } from './items.ts'
 import type { StoreRecord } from './stores.ts'
 import type { AisleRecord } from './aisles.ts'
+import { SHOP_NAME_TAKEN_MESSAGE } from './shops.ts'
+import { resetWriteRejections, watchWriteRejections } from './writeRejections.ts'
 import { bandages, grocery, medicine, pharmacy } from './testFixtures.ts'
 import { readdirSync } from 'node:fs'
 import { declaration, read, tokenUsage } from '../testing/css.ts'
@@ -261,6 +263,46 @@ describe('ShopsManager', () => {
     expect(createShop).not.toHaveBeenCalled()
   })
 
+  it('refuses to add a Shop whose name another Shop has, in any case or spacing, without calling createShop', () => {
+    renderWithShops([grocery])
+    fireEvent.click(screen.getByRole('button', { name: 'Add Shop' }))
+
+    fireEvent.input(screen.getByLabelText('New Shop name'), { target: { value: `  ${grocery.name.toUpperCase()} ` } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+    expect(screen.getByLabelText(/Shop name/)).toHaveAccessibleDescription(SHOP_NAME_TAKEN_MESSAGE)
+    expect(createShop).not.toHaveBeenCalled()
+  })
+
+  it('refuses to rename a Shop to the name of another Shop, without calling renameShop', () => {
+    renderWithShops([grocery, pharmacy])
+    openEditor('Pharmacy')
+    fireEvent.input(screen.getByLabelText('Shop name'), { target: { value: grocery.name } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(screen.getByLabelText(/Shop name/)).toHaveAccessibleDescription(SHOP_NAME_TAKEN_MESSAGE)
+    expect(renameShop).not.toHaveBeenCalled()
+  })
+
+  it('saves a Shop whose unchanged name another Shop already shares', () => {
+    const twin = { ...pharmacy, id: catalogue.shopId('pharmacy-2') }
+    renderWithShops([pharmacy, twin])
+    fireEvent.click(screen.getAllByRole('button', { name: /^Pharmacy/ })[1]!)
+    fireEvent.input(screen.getByLabelText('Shop name'), { target: { value: ' PHARMACY ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(renameShop).toHaveBeenCalledWith(fakeDb, twin, 'PHARMACY')
+  })
+
+  it('lets a Shop keep its own name when only its case changes', () => {
+    renderWithShops([pharmacy])
+    openEditor('Pharmacy')
+    fireEvent.input(screen.getByLabelText('Shop name'), { target: { value: 'PHARMACY' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(renameShop).toHaveBeenCalledWith(fakeDb, pharmacy, 'PHARMACY')
+  })
+
   it('refuses to rename a Shop to a blank name, without calling renameShop', () => {
     renderWithShops([pharmacy])
     openEditor('Pharmacy')
@@ -355,6 +397,24 @@ describe('ShopsManager', () => {
     await waitFor(() => expect(status).toHaveTextContent('Deleted Pharmacy'))
     fireEvent.click(within(status).getByRole('button', { name: 'Undo' }))
     expect(restoreShop).toHaveBeenCalledWith(fakeDb, pharmacy)
+  })
+
+  it('refuses the Undo, reporting why, when another Shop has taken the name since the deletion', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const listener = vi.fn()
+    const unwatch = watchWriteRejections(listener)
+    const { push } = renderLive([pharmacy], { withSnackbar: true })
+    openEditor('Pharmacy')
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    const status = screen.getByRole('status')
+    await waitFor(() => expect(status).toHaveTextContent('Deleted Pharmacy'))
+    act(() => push([{ ...pharmacy, id: catalogue.shopId('pharmacy-2') }]))
+    fireEvent.click(within(status).getByRole('button', { name: 'Undo' }))
+
+    expect(restoreShop).not.toHaveBeenCalled()
+    expect(listener).toHaveBeenLastCalledWith([expect.objectContaining({ message: `Could not restore Pharmacy: ${SHOP_NAME_TAKEN_MESSAGE}` })])
+    unwatch()
+    resetWriteRejections()
   })
 
   it('shows no snackbar when deletion fails', async () => {

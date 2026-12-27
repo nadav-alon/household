@@ -7,14 +7,16 @@
   margin: 0;
 }
 
-/* A row is one 72dp line: the icon-only State control trails, and the headline and supporting text each stay on one line, cut with an ellipsis. */
+/* A row is one 72dp line: the State control, icons over labels, trails, and the headline and supporting text each stay on one line, cut with an ellipsis. */
 .item-group__items .ui-list-row__headline {
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .item-group__items .ui-list-row__supporting {
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

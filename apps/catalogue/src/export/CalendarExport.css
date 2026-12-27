@@ -14,6 +14,14 @@
   color: var(--md-sys-color-on-surface-variant);
 }
 
+/* 8dp apart, so the 48dp touch targets of the 40dp link buttons do not overlap. */
+.calendar-export__links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--md-sys-spacing-2);
+}
+
 .calendar-export__signin-error {
   margin: 0 0 var(--md-sys-spacing-4);
   font-size: var(--md-sys-typescale-body-medium-size);

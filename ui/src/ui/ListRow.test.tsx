@@ -535,6 +535,18 @@ describe('ListRow supporting icon', () => {
     expect(screen.getByText('Running low').closest('.ui-list-row__supporting')).toHaveClass('ui-list-row__supporting--with-icon')
   })
 
+  it('sets the icon and text in the error colour with supportingTone urgent', () => {
+    expect(declaration(stylesheet, '.ui-list-row__supporting--with-icon.ui-list-row__supporting--urgent', 'color')).toBe('var(--md-sys-color-error)')
+    render(
+      <ul>
+        <ListRow headline="Soap" supporting="Out" supportingIcon={WarningIcon} supportingTone="urgent" />
+        <ListRow headline="Milk" supporting="Running low" supportingIcon={WarningIcon} />
+      </ul>,
+    )
+    expect(screen.getByText('Out').closest('.ui-list-row__supporting')).toHaveClass('ui-list-row__supporting--urgent')
+    expect(screen.getByText('Running low').closest('.ui-list-row__supporting')).not.toHaveClass('ui-list-row__supporting--urgent')
+  })
+
   it('hides the icon from assistive tech, so the accessible name is the text alone', () => {
     render(
       <ul>

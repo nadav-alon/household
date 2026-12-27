@@ -7,7 +7,7 @@ import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 import { ItemsManagerOnLiveCatalogue, watchers } from '../testing/itemsOnLiveCatalogue.tsx'
 import { ItemsManager } from './ItemsManager.tsx'
 import { LiveCatalogueProvider } from './liveCatalogue.tsx'
-import type { ItemRecord } from './items.ts'
+import { ITEM_NAME_TAKEN_MESSAGE, type ItemRecord } from './items.ts'
 import type { CategoryRecord } from './categories.ts'
 import type { ShopRecord } from './shops.ts'
 import type { AisleRecord } from './aisles.ts'
@@ -17,6 +17,7 @@ import type { TagRecord } from './tags.ts'
 import { NO_ITEMS_FILTER, returnUrl, type AddItemHandoff, type ItemsFilter } from '../ui/route.ts'
 import { setItemsFilter, useItemsFilter } from '../ui/useRoute.ts'
 import { resetHash, untilHashChange, untilPopState } from '../testing/hash.ts'
+import { resetWriteRejections, watchWriteRejections } from './writeRejections.ts'
 import { bandages, bandagesWithBarcodes, cleaning, grocery, medicine, pharmacy } from './testFixtures.ts'
 import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
@@ -381,6 +382,16 @@ describe('ItemsManager', () => {
     expect(screen.getByText('enough · the waterproof ones · essential')).toBeInTheDocument()
   })
 
+  it('labels each State segment under its icon', () => {
+    renderWith([bandages], [medicine], [pharmacy])
+
+    const group = screen.getByRole('group', { name: 'State for Bandages' })
+    expect(group).toHaveClass('ui-segmented--labelled')
+    for (const state of ['enough', 'running low', 'out']) {
+      expect(within(group).getByRole('button', { name: state })).toHaveTextContent(state)
+    }
+  })
+
   it('keeps an Item row to one line with an icon-only State control trailing', () => {
     renderWith([bandages], [medicine], [pharmacy])
 
@@ -394,6 +405,8 @@ describe('ItemsManager', () => {
       expect(declaration(sheet, `.item-group__items .ui-list-row__${part}`, 'white-space')).toBe('nowrap')
       expect(declaration(sheet, `.item-group__items .ui-list-row__${part}`, 'text-overflow')).toBe('ellipsis')
       expect(declaration(sheet, `.item-group__items .ui-list-row__${part}`, 'overflow')).toBe('hidden')
+      // Without a width bound the span grows to its content and never cuts the text.
+      expect(declaration(sheet, `.item-group__items .ui-list-row__${part}`, 'max-width')).toBe('100%')
     }
   })
 
@@ -676,6 +689,45 @@ describe('adding an Item', () => {
     expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('An Item needs a name.')
   })
 
+  it('refuses a name another Item in the chosen Category has, in any case or spacing, without calling createItem', () => {
+    renderWith([bandages], [medicine, cleaning], [pharmacy, grocery])
+    openDialog()
+
+    fireEvent.input(screen.getByLabelText('Name'), { target: { value: ' bANDAGES ' } })
+    choose(dialogField('Category'), medicine.id)
+    choose(screen.getByLabelText('Necessity'), 'essential')
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+    expect(screen.getByLabelText('Name')).toHaveAccessibleDescription(ITEM_NAME_TAKEN_MESSAGE)
+    expect(createItem).not.toHaveBeenCalled()
+  })
+
+  it('drops the name-taken error when the Category changes', () => {
+    renderWith([bandages], [medicine, cleaning], [pharmacy, grocery])
+    openDialog()
+    fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Bandages' } })
+    choose(dialogField('Category'), medicine.id)
+    choose(screen.getByLabelText('Necessity'), 'essential')
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    expect(screen.getByLabelText('Name')).toHaveAccessibleDescription(ITEM_NAME_TAKEN_MESSAGE)
+
+    choose(dialogField('Category'), cleaning.id)
+
+    expect(screen.getByLabelText('Name')).toBeValid()
+  })
+
+  it('accepts a name an Item in another Category has', () => {
+    renderWith([bandages], [medicine, cleaning], [pharmacy, grocery])
+    openDialog()
+
+    fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Bandages' } })
+    choose(dialogField('Category'), cleaning.id)
+    choose(screen.getByLabelText('Necessity'), 'essential')
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+    expect(createItem).toHaveBeenCalled()
+  })
+
   it('refuses to add an Item without choosing a Necessity', () => {
     renderWith([], [medicine], [pharmacy])
     openDialog()
@@ -810,6 +862,29 @@ describe('editing an Item', () => {
     expect(screen.getByLabelText('Shop override')).toHaveValue(grocery.id)
   })
 
+  it("refuses to rename an Item to another Item's name in its Category, without writing", () => {
+    const plasters = { ...bandages, id: core.itemId('plasters'), name: 'Plasters' }
+    renderWith([waterproofBandages, plasters], [medicine, cleaning], [pharmacy, grocery])
+    openRow('Plasters')
+
+    fireEvent.input(screen.getByLabelText('Name'), { target: { value: ' bandages ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(screen.getByLabelText('Name')).toHaveAccessibleDescription(ITEM_NAME_TAKEN_MESSAGE)
+    expect(updateItem).not.toHaveBeenCalled()
+  })
+
+  it('saves an edit that keeps its name and Category, even when another Item already shares them', async () => {
+    const twin = { ...bandages, id: core.itemId('bandages-2'), brandNote: 'the second one' }
+    renderWith([bandages, twin], [medicine, cleaning], [pharmacy, grocery])
+    fireEvent.click(screen.getByRole('button', { name: /the second one/ }))
+
+    choose(screen.getByLabelText('Necessity'), 'optional')
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(updateItem).toHaveBeenCalledWith(fakeDb, twin, expect.objectContaining({ necessity: 'optional' }), [medicine, cleaning]))
+  })
+
   it('clears the name error once a name is typed, without saving again', () => {
     renderWith([waterproofBandages], [medicine, cleaning], [pharmacy, grocery])
     openRow('Bandages')
@@ -886,6 +961,24 @@ describe('editing an Item', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
     expect(restoreItem).toHaveBeenCalledWith(fakeDb, waterproofBandages, [medicine, cleaning], [pharmacy, grocery])
     expect(window.location.hash).toBe(hashBeforeUndo)
+  })
+
+  it('refuses the Undo, reporting why, when another Item in the Category has taken the name since the deletion', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const listener = vi.fn()
+    const unwatch = watchWriteRejections(listener)
+    const { publishItems } = renderWith([bandages], [medicine], [pharmacy])
+    render(<SnackbarHost />)
+    fireEvent.click(screen.getByRole('button', { name: /^Bandages/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    act(() => publishItems([{ ...bandages, id: core.itemId('bandages-2') }]))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+
+    expect(restoreItem).not.toHaveBeenCalled()
+    expect(listener).toHaveBeenLastCalledWith([expect.objectContaining({ message: `Could not restore Bandages: ${ITEM_NAME_TAKEN_MESSAGE}` })])
+    unwatch()
+    resetWriteRejections()
   })
 
   it('hands Undo the Categories as they are when it is pressed, not when the Item was deleted', () => {
@@ -1517,6 +1610,28 @@ describe('adding a Category from the Item dialog', () => {
     )
   })
 
+  it('accepts into a new Category a name an existing Category refused', async () => {
+    const created = catalogue.categoryId('first-aid')
+    renderWith([bandages], [medicine], [pharmacy])
+    createCategory.mockResolvedValue(created)
+    openDialog()
+    fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Bandages' } })
+    choose(dialogField('Category'), medicine.id)
+    choose(screen.getByLabelText('Necessity'), 'essential')
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    expect(screen.getByLabelText('Name')).toHaveAccessibleDescription(ITEM_NAME_TAKEN_MESSAGE)
+
+    chooseNewCategory()
+    fireEvent.input(screen.getByLabelText('New Category name'), { target: { value: 'First aid' } })
+    choose(screen.getByLabelText('Default Shop'), pharmacy.id)
+    fireEvent.click(screen.getByRole('button', { name: 'Create Category' }))
+
+    expect(screen.getByLabelText('Name')).toBeValid()
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+    await waitFor(() => expect(createItem).toHaveBeenCalledWith(fakeDb, expect.objectContaining({ name: 'Bandages', categoryId: created })))
+  })
+
   it('creates no Category replaced by another before saving', async () => {
     renderWith([], [medicine], [pharmacy])
     openDialog()
@@ -2040,6 +2155,21 @@ describe('a scanned barcode', () => {
     expect(restoreItemWithEdit).toHaveBeenCalledWith(fakeDb, bandages, expect.objectContaining({ categoryId: cleaning.id }))
     expect(restoreItem).not.toHaveBeenCalled()
     expect(updateItem).not.toHaveBeenCalled()
+  })
+
+  it('opens the restore dialog, not restoring as it was, when the deleted Item\'s name is taken in its Category', async () => {
+    findDeletedItemByBarcode.mockResolvedValue(bandages)
+    renderWith([{ ...bandages, id: core.itemId('bandages-2') }], [medicine], [pharmacy])
+    scan()
+    const offer = await screen.findByRole('dialog', { name: 'Restore Bandages?' })
+
+    fireEvent.click(within(offer).getByRole('button', { name: 'Restore' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Restore Item' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+    expect(within(dialog).getByLabelText('Name')).toHaveAccessibleDescription(ITEM_NAME_TAKEN_MESSAGE)
+    expect(restoreItem).not.toHaveBeenCalled()
+    expect(restoreItemWithEdit).not.toHaveBeenCalled()
   })
 
   it('issues the Item dialog\'s pop before pushing the restored Item\'s filter', async () => {

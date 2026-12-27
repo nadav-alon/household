@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { JSX } from 'preact'
 import { catalogue, core } from 'data-platform'
-import { isLiveReference, type ItemEdit, type ItemInput, type ItemRecord } from './items.ts'
+import { findItemByName, isLiveReference, ITEM_NAME_TAKEN_MESSAGE, type ItemEdit, type ItemInput, type ItemRecord } from './items.ts'
+import { sameName } from './names.ts'
 import { findAisleByName, type AisleRecord } from './aisles.ts'
 import { findTagByName, type TagRecord } from './tags.ts'
 import { validateCategoryDraft, type CategoryDraft, type CategoryRecord, type ValidCategoryDraft } from './categories.ts'
@@ -36,6 +37,8 @@ export interface ItemDialogProps {
   initialCategoryId?: catalogue.CategoryId
   /** The scanned Barcode the new Item will carry, shown read-only; ignored when editing. */
   barcode?: core.Barcode
+  /** The live Items; a name another of them in the chosen Category has is refused. */
+  items: readonly ItemRecord[]
   categories: readonly CategoryRecord[]
   shops: readonly ShopRecord[]
   /** The live Tags; an id on the Item that names none of them is a deleted Tag and shows no chip. */
@@ -123,7 +126,7 @@ function confirmLabel(item: ItemDialogProps['item']): string {
 }
 
 /** The form for an Item's name, brand note, Category, Necessity, Shop override and Tags, plus its State when adding, plus its Barcodes when editing or, when adding from a scan, the pending `barcode` shown read-only, in a dialog that starts from `item`, or empty, on each open. */
-export function ItemDialog({ open, item, restoring, initialName, initialState, initialCategoryId, barcode, categories, shops, tags, aisles, onCreateCategory, onCreateTag, onCreateAisle, onSave, onDelete, onClose }: ItemDialogProps) {
+export function ItemDialog({ open, item, restoring, initialName, initialState, initialCategoryId, barcode, items, categories, shops, tags, aisles, onCreateCategory, onCreateTag, onCreateAisle, onSave, onDelete, onClose }: ItemDialogProps) {
   const [hasUnsavedEdits, setHasUnsavedEdits] = useState(false)
   return (
     <Dialog
@@ -148,6 +151,7 @@ export function ItemDialog({ open, item, restoring, initialName, initialState, i
             initialState={initialState}
             initialCategoryId={initialCategoryId}
             barcode={barcode}
+            items={items}
             categories={categories}
             shops={shops}
             tags={tags}
@@ -205,7 +209,7 @@ interface ItemFormProps extends Omit<ItemDialogProps, 'open'> {
   onUnsavedEditsChange: (hasUnsavedEdits: boolean) => void
 }
 
-function ItemForm({ item, restoring, initialName, initialState, initialCategoryId, barcode, categories, shops, tags, aisles, onCreateCategory, onCreateTag, onCreateAisle, onSave, onDelete, onClose, onCancel, onUnsavedEditsChange }: ItemFormProps) {
+function ItemForm({ item, restoring, initialName, initialState, initialCategoryId, barcode, items, categories, shops, tags, aisles, onCreateCategory, onCreateTag, onCreateAisle, onSave, onDelete, onClose, onCancel, onUnsavedEditsChange }: ItemFormProps) {
   const [opening] = useState(() => openingValues({ item, restoring, categories, shops, initialName, initialState, initialCategoryId }))
   const [values, setValues] = useState<ItemFormValues>(opening)
   const [errors, setErrors] = useState<ItemFormErrors>({})
@@ -235,6 +239,8 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
   /** Sets a field, and drops its shown error once the new value is valid, without waiting for the next Save. */
   function set(field: Exclude<keyof ItemFormValues, 'state'>, value: string) {
     setValues((current) => ({ ...current, [field]: value }))
+    // A name is taken only within a Category, so choosing another one withdraws that refusal; Save checks again.
+    if (field === 'categoryId') setErrors(({ name, ...rest }) => (name === undefined || name === ITEM_NAME_TAKEN_MESSAGE ? rest : { name, ...rest }))
     if (!isErrorField(field)) return
     // Decided on the errors as they are when the update runs, not on this render's copy.
     setErrors((current) => {
@@ -390,6 +396,18 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
       focusField(firstErrorField(result.errors))
       return
     }
+    const { category } = result
+    // A Category still to be created holds no Items, so no name is taken in it.
+    if (typeof category === 'string') {
+      // An edit that leaves the name and Category as they are is not checked: another Item sharing them must not block it.
+      const nameKept = item !== undefined && !restoring && item.categoryId === category && sameName(item.name, result.input.name)
+      const taken = nameKept ? undefined : findItemByName(items, category, result.input.name)
+      if (taken !== undefined && taken.id !== item?.id) {
+        setErrors({ name: ITEM_NAME_TAKEN_MESSAGE })
+        focusField('name')
+        return
+      }
+    }
     setErrors({})
     setSaveError(null)
     try {
@@ -412,7 +430,6 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
       } catch (err) {
         return rejectTagOnSave(err)
       }
-      const { category } = result
       let categoryId: catalogue.CategoryId
       let createdCategory: Pick<CategoryRecord, 'id' | 'defaultShopId'> | undefined
       if (typeof category === 'string') {
