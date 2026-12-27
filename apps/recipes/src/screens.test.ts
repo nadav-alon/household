@@ -456,7 +456,8 @@ describe('an Ingredient state action in the trailing cluster', () => {
 
 describe('Tap targets', () => {
   it('raises buttons and segmented options to at least 48px tall', () => {
-    expect(rule('\\.ui-button,\\s*\\.ui-segmented__option')).toMatch(/min-height:\s*3rem/)
+    // The kit's `.ui-button` loads after this file, so only a more specific selector beats its height.
+    expect(rule(':root \\.ui-button,\\s*\\.ui-segmented__option')).toMatch(/min-height:\s*3rem/)
     expect(css).toMatch(/\n\.ui-segmented__option\s*\{\s*height:\s*auto/)
   })
 })

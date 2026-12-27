@@ -475,8 +475,9 @@ main.screen.sign-in {
   cursor: pointer;
 }
 
-/* Every button and segmented option in the app is at least 48px tall, so a tap lands with a busy or messy hand. The kit's own height is 40px, with a 48px hit area behind it. */
-.ui-button,
+/* Every button and segmented option in the app is at least 48px tall, so a tap lands with a busy or messy hand. The kit's own height is 40px, with a 48px hit area behind it.
+   `:root` lifts the button selector above the kit's `.ui-button`, whose stylesheet loads after this one. */
+:root .ui-button,
 .ui-segmented__option {
   min-height: 3rem;
 }
