@@ -11,16 +11,16 @@ const boxOf = async (locator: Locator) => {
 
 test('the Recipe view and cook mode controls are at least 48px tall', async ({ page }) => {
   await openSignedIn(page, '#/recipes/shakshuka')
-  const main = page.getByRole('main')
+  const view = page.getByRole('article')
   for (const control of [
     page.getByRole('button', { name: 'Edit' }),
-    main.getByRole('button', { name: 'Cook' }),
-    main.getByRole('link', { name: 'Add', exact: true }).first(),
+    view.getByRole('button', { name: 'Cook' }),
+    view.getByRole('link', { name: 'Add Feta to Catalogue' }),
   ]) {
     expect((await boxOf(control)).height).toBeGreaterThanOrEqual(48)
   }
 
-  await main.getByRole('button', { name: 'Cook' }).click()
+  await view.getByRole('button', { name: 'Cook' }).click()
   const stages = page.getByRole('group', { name: 'Stage' })
   expect((await boxOf(stages.getByRole('button', { name: 'Gather' }))).height).toBeGreaterThanOrEqual(48)
   await page.getByRole('checkbox').first().click()
