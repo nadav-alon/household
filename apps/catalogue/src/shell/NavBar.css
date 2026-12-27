@@ -67,6 +67,7 @@
     justify-content: flex-start;
     gap: var(--md-sys-spacing-3);
     padding: var(--md-sys-spacing-6) var(--md-sys-spacing-2);
+    background: var(--md-sys-color-surface);
   }
 
   .shell-nav__destination {
