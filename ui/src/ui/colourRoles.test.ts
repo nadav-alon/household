@@ -148,7 +148,7 @@ describe('on-container contrast', () => {
     }
   })
 
-  it('keeps primary seed-faithful and the containers pale tones of their palettes', () => {
+  it('keeps primary seed-faithful and the containers pale tones of their palettes, bar a chroma lowered on the light secondary container', () => {
     const pinned = {
       '#2f9e44': {
         light: ['#006b23', '#8dfa94', '#c1eebd', '#ffd9e0'],

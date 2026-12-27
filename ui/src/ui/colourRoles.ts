@@ -124,7 +124,7 @@ function onContainerArgb(palette: TonalPalette, container: number, mode: ColourM
 /** The tone every primary, secondary and tertiary container takes: pale in light, deep in dark, so containers sit quietly beside the saturated `primary`. */
 const containerTones = { light: 90, dark: 30 } as const
 
-/** Which of the scheme's palettes each container role is a tone of. */
+/** Which of the scheme's palettes each container role is a tone of, except that the light secondary container may take a lower chroma of its palette's hue: see `lightSecondaryContainerPalette`. */
 const containerPalettes = {
   primaryContainer: 'primaryPalette',
   secondaryContainer: 'secondaryPalette',
