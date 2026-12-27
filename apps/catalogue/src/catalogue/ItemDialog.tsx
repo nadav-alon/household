@@ -426,11 +426,12 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
       return
     }
     const { category } = result
-    // A Category still to be created holds no Items, so no name is taken in it.
-    if (typeof category === 'string') {
+    // A Category still to be created holds no Items, so no name is taken in it; one created by an earlier, failed save may.
+    const existingCategoryId = typeof category === 'string' ? category : findCreatedCategoryId(createdCategories.current, category)
+    if (existingCategoryId !== undefined) {
       // An edit that leaves the name and Category as they are is not checked: another Item sharing them must not block it.
-      const nameKept = item !== undefined && !restoring && item.categoryId === category && sameName(item.name, result.input.name)
-      const taken = nameKept ? undefined : findItemByName(items, category, result.input.name)
+      const nameKept = item !== undefined && !restoring && item.categoryId === existingCategoryId && sameName(item.name, result.input.name)
+      const taken = nameKept ? undefined : findItemByName(items, existingCategoryId, result.input.name)
       if (taken !== undefined && taken.id !== item?.id) {
         setErrors({ name: ITEM_NAME_TAKEN_MESSAGE })
         focusField('name')
@@ -464,9 +465,8 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
       if (typeof category === 'string') {
         categoryId = category
       } else {
-        const existingId = findCreatedCategoryId(createdCategories.current, category)
-        categoryId = existingId ?? (await onCreateCategory(category.name, category.shopId))
-        if (existingId === undefined) createdCategories.current.push({ draft: category, id: categoryId })
+        categoryId = existingCategoryId ?? (await onCreateCategory(category.name, category.shopId))
+        if (existingCategoryId === undefined) createdCategories.current.push({ draft: category, id: categoryId })
         createdCategory = { id: categoryId, defaultShopId: category.shopId }
       }
       const edited = { ...result.input, categoryId, tagIds: savedTagIds, ...(savedAisleId !== (item?.aisleId ?? null) ? { aisleId: savedAisleId } : {}) }

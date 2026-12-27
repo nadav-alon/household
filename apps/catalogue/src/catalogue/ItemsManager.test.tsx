@@ -1845,6 +1845,23 @@ describe('adding a Category from the Item dialog', () => {
     expect(createCategory).toHaveBeenCalledTimes(1)
   })
 
+  it('refuses a retry whose name was taken in the already created Category', async () => {
+    const created = catalogue.categoryId('first-aid')
+    const { publishItems } = renderWith([], [medicine], [pharmacy])
+    createCategory.mockResolvedValue(created)
+    createItem.mockRejectedValueOnce(new Error('Offline'))
+    openDialog()
+    fillPlastersInNewCategory()
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Offline')
+    act(() => publishItems([{ ...bandages, name: 'plasters', categoryId: created }]))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+    expect(screen.getByLabelText('Name')).toHaveAccessibleDescription(ITEM_NAME_TAKEN_MESSAGE)
+    expect(createItem).toHaveBeenCalledTimes(1)
+  })
+
   it('says a Shop is needed first when there are no Shops', () => {
     renderWith([], [medicine], [])
     openDialog()
