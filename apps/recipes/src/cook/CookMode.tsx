@@ -18,6 +18,7 @@ import { useWakeLock } from './use-wake-lock.ts'
 import { hasTicks, mergeTicks, NO_TICKS, readTicks, resumeStage, fingerprint, forgetUndo, offerUndo, showCook, writeTicks, type Stage, type Ticks } from './cook-ticks.ts'
 
 const STAGE_LABEL: Record<Stage, string> = { gather: 'Gather', prep: 'Prep', cook: 'Cook' }
+const STAGE_ORDER: readonly Stage[] = ['gather', 'prep', 'cook']
 
 export interface CookModeProps {
   /** The Recipe's id, which its ticks are kept under. */
@@ -111,7 +112,10 @@ export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: Coo
     ticks = readTicks(recipeId, recipe)
     setHeld({ words, ticks })
   }
-  const [stage, setStage] = useState<Stage>(() => resumeStage(recipe, stages, ticks))
+  const [chosenStage, setStage] = useState<Stage>(() => resumeStage(recipe, stages, ticks))
+  // An edit can leave the chosen stage with nothing in it: the next one with something takes its place.
+  const stage = stages.includes(chosenStage) ? chosenStage : stages.find((s) => STAGE_ORDER.indexOf(s) > STAGE_ORDER.indexOf(chosenStage))!
+  if (stage !== chosenStage) setStage(stage)
   const saveTicks = (next: Ticks) => {
     setHeld({ words, ticks: next })
     writeTicks(recipeId, recipe, next)

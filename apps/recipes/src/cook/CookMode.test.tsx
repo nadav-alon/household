@@ -434,4 +434,15 @@ describe('CookMode ticks', () => {
     expect(screen.getByRole('checkbox', { name: /Flour/i })).toBeChecked()
     expect(localStorage.length).toBe(1)
   })
+
+  it('moves on to the next stage when an edit removes the one on screen, and stays there', () => {
+    const view = cook()
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    const show = (r: recipes.Recipe) => view.rerender(<CookMode recipeId={rid} recipe={r} items={items} backHref="#/" onSetWanted={onSetWanted} />)
+    show(recipe({ prepSteps: [] }))
+    expect(within(stepper()).getByRole('button', { name: 'Cook', pressed: true })).toBeInTheDocument()
+    expect(screen.getByText('Whisk')).toBeInTheDocument()
+    show(recipe())
+    expect(within(stepper()).getByRole('button', { name: 'Cook', pressed: true })).toBeInTheDocument()
+  })
 })
