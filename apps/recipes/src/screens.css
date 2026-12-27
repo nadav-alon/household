@@ -477,10 +477,6 @@ main.screen.sign-in {
   min-height: 3rem;
 }
 
-.ui-segmented__option {
-  height: auto;
-}
-
 /* Cook mode's Next and Done sit in a bar pinned to the bottom of the viewport, within thumb reach, and are taller than the 48px floor. An empty bar (the last stage has only Done; none has neither) takes no space. */
 .cook-advance {
   position: sticky;
