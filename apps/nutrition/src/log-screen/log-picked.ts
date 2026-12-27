@@ -58,6 +58,23 @@ export function logPicked(log: LogStore, picked: Picked, values: ConfirmValues):
   })
 }
 
+/**
+ * Logs `picked` with the confirm values and, when given, one Serving of `drink` as its own entry with the
+ * same eaten time and Meal Type, then tells the Member. When the drink fails to save neither is left
+ * logged, so a retry logs both.
+ */
+export async function logWithDrink(log: LogStore, stock: Stock, picked: Picked, values: ConfirmValues, drink: Picked | undefined): Promise<void> {
+  const id = await logPicked(log, picked, values)
+  let drinkId: nutrition.LogEntryId | undefined
+  try {
+    drinkId = drink === undefined ? undefined : await logPicked(log, drink, { ...values, servings: servings(1) })
+  } catch (err) {
+    await log.softDelete(id)
+    throw err
+  }
+  showLogged(log, stock, picked, values, id, drinkId === undefined ? [] : [drinkId])
+}
+
 /** What the snackbar says after logging `name`, so every way of logging answers alike. */
 export function loggedText(name: string, mealType: ConfirmValues['mealType']): string {
   return `Logged ${name} to ${mealTypeLabel(mealType)}`

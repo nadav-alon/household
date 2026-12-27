@@ -630,6 +630,69 @@ describe('LogScreen confirm step', () => {
   })
 })
 
+describe('LogScreen adding a drink while logging', () => {
+  async function openFood() {
+    const view = await setup()
+    fireEvent.click(await screen.findByRole('button', { name: /^(?!Log ).*Schnitzel plate/ }))
+    return view
+  }
+
+  /** The entries this test's save logged: those at `NOW`, apart from the seeded Recents. */
+  const loggedNow = (log: LogStore) => entriesOn(log, TODAY).filter((entry) => entry.eatenAt.getTime() === NOW.getTime())
+
+  function typeDrink(name: string, ml: string) {
+    fireEvent.click(screen.getByRole('button', { name: 'Add a drink' }))
+    fireEvent.input(screen.getByLabelText('Drink name'), { target: { value: name } })
+    fireEvent.input(screen.getByLabelText('Drink ml'), { target: { value: ml } })
+  }
+
+  async function save(onDone: () => void) {
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+  }
+
+  it('logs a saved Food and a typed drink as two entries sharing day, time and Meal Type', async () => {
+    const { log, onDone } = await openFood()
+    typeDrink(' Cola ', '330')
+    fireEvent.input(screen.getByLabelText('Servings'), { target: { value: '2' } })
+    pickMealType('Dinner')
+    await save(onDone)
+
+    const entries = loggedNow(log)
+    expect(entries).toHaveLength(2)
+    expect(entries.find((entry) => entry.name === 'Schnitzel plate')).toMatchObject({ servings: 2, mealType: 'dinner' })
+    const drink = entries.find((entry) => entry.name === 'Cola')
+    expect(drink).toMatchObject({ source: { kind: 'quick' }, servings: 1, mlPerServing: 330, mealType: 'dinner', nutrition: { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 } })
+    expect(drink).not.toHaveProperty('estimated')
+  })
+
+  it('asks for the drink’s name and ml, saving nothing until they are given', async () => {
+    const { log, onDone } = await openFood()
+    typeDrink('', '')
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText(/drink’s ml/)).toBeInTheDocument()
+    expect(loggedNow(log)).toEqual([])
+    expect(onDone).not.toHaveBeenCalled()
+  })
+
+  it('logs only the Food once the drink is removed', async () => {
+    const { log, onDone } = await openFood()
+    typeDrink('Cola', '330')
+    fireEvent.click(screen.getByRole('button', { name: 'Remove drink' }))
+    await save(onDone)
+
+    expect(loggedNow(log).map((entry) => entry.name)).toEqual(['Schnitzel plate'])
+  })
+
+  it('does not offer a drink when confirming something that is not a saved Food', async () => {
+    await setup()
+    fireEvent.click(await screen.findByRole('button', { name: /^(?!Log ).*Toast/ }))
+
+    expect(screen.queryByRole('button', { name: 'Add a drink' })).not.toBeInTheDocument()
+  })
+})
+
 /** Opens the Quick Entry form and fills its name and macros. */
 function fillQuick(name: string, macros: { kcal: string; protein: string; carbs: string; fat: string }) {
   fireEvent.click(screen.getByRole('button', { name: 'Quick entry' }))
