@@ -62,26 +62,27 @@ export async function setFoodNutrition(db: Firestore, input: SetFoodNutrition): 
     if (data === undefined || !isLive(data)) {
       throw new Error(`No live Food ${JSON.stringify(id)}; see list_foods.`);
     }
-    const { estimated: _estimated, mlPerServing: currentMlPerServing, gramsPerServing: currentGramsPerServing, gramsPerTbsp: currentGramsPerTbsp, ...rest } = data;
+    const { estimated: _estimated, mlPerServing: currentMlPerServing, ...rest } = data;
     const clearMl = mlPerServing === null;
     const nextMlPerServing = clearMl ? undefined : (mlPerServing ?? currentMlPerServing);
-    const nextGramsPerServing = gramsPerServing ?? currentGramsPerServing;
-    const nextGramsPerTbsp = gramsPerTbsp ?? currentGramsPerTbsp;
+    // Only the masses the caller gave: `rest` already holds the Food's own.
+    const givenGrams = {
+      ...(gramsPerServing === undefined ? {} : { gramsPerServing }),
+      ...(gramsPerTbsp === undefined ? {} : { gramsPerTbsp }),
+    };
     const next = {
       ...rest,
       perServing,
       ...(estimated === undefined ? {} : { estimated }),
       ...(nextMlPerServing === undefined ? {} : { mlPerServing: nextMlPerServing }),
-      ...(nextGramsPerServing === undefined ? {} : { gramsPerServing: nextGramsPerServing }),
-      ...(nextGramsPerTbsp === undefined ? {} : { gramsPerTbsp: nextGramsPerTbsp }),
+      ...givenGrams,
     };
     foodSchema.parse(next);
     transaction.update(ref, {
       perServing,
       estimated: estimated ?? deleteField(),
       ...(clearMl ? { mlPerServing: deleteField() } : mlPerServing === undefined ? {} : { mlPerServing }),
-      ...(gramsPerServing === undefined ? {} : { gramsPerServing }),
-      ...(gramsPerTbsp === undefined ? {} : { gramsPerTbsp }),
+      ...givenGrams,
     });
   });
   return foodId(id);
