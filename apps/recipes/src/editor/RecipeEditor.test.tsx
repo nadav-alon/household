@@ -1734,7 +1734,7 @@ describe('RecipeEditor collapsed Ingredients', () => {
     renderSaved()
     expect(screen.getByRole('button', { name: 'Eggs · 4 pieces · In Catalogue' })).toHaveAttribute('aria-expanded', 'false')
     expect(screen.getByRole('button', { name: 'Water · assumed' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Salt' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Salt · Not in the Catalogue' })).toBeInTheDocument()
     expect(screen.queryByLabelText('Ingredient 1 name')).toBeNull()
     expect(screen.getByRole('button', { name: 'Move Ingredient 2 down' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Remove Ingredient 2' })).toBeInTheDocument()
@@ -1743,18 +1743,18 @@ describe('RecipeEditor collapsed Ingredients', () => {
   it('writes the unit plural beyond one and shows the prep note on the summary', () => {
     const cups: RecipeEntry = { id: entry.id, recipe: { ...entry.recipe, ingredients: [{ name: 'Rice', quantity: 2, unit: 'cup', prepNote: 'rinsed' }, { name: 'Oil', quantity: 1, unit: 'tbsp' }] } }
     render(<RecipeEditor store={fakeRecipeStore([cups])} itemsPort={itemsPort()} entry={cups} />)
-    expect(screen.getByRole('button', { name: 'Rice · 2 cups · rinsed' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Oil · 1 tbsp' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Rice · 2 cups · rinsed · Not in the Catalogue' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Oil · 1 tbsp · Not in the Catalogue' })).toBeInTheDocument()
   })
 
   it('keeps the unit singular for a fraction below one, stored or typed', () => {
     const halves: RecipeEntry = { id: entry.id, recipe: { ...entry.recipe, ingredients: [{ name: 'Milk', quantity: 0.5, unit: 'cup' }] } }
     render(<RecipeEditor store={fakeRecipeStore([halves])} itemsPort={itemsPort()} entry={halves} />)
-    const toggle = screen.getByRole('button', { name: 'Milk · 1/2 cup' })
+    const toggle = screen.getByRole('button', { name: 'Milk · 1/2 cup · Not in the Catalogue' })
     fireEvent.click(toggle)
     fireEvent.input(field('Ingredient 1 quantity'), { target: { value: '¾' } })
     fireEvent.click(toggle)
-    expect(toggle).toHaveAccessibleName('Milk · ¾ cup')
+    expect(toggle).toHaveAccessibleName('Milk · ¾ cup · Not in the Catalogue')
   })
 
   it('shows the unit as chosen beside text that is not a quantity', () => {
@@ -1768,7 +1768,7 @@ describe('RecipeEditor collapsed Ingredients', () => {
 
   it('shows a chevron on each summary', () => {
     renderSaved()
-    expect(screen.getByRole('button', { name: 'Salt' }).querySelector('.row-card-chevron svg')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Salt · Not in the Catalogue' }).querySelector('.row-card-chevron svg')).toBeInTheDocument()
   })
 
   it('says a link to a deleted Item is broken, on the summary', () => {
@@ -1779,14 +1779,14 @@ describe('RecipeEditor collapsed Ingredients', () => {
 
   it('opens an Ingredient when its summary is tapped, and closes it again, keeping its edits and focus', () => {
     renderSaved()
-    fireEvent.click(screen.getByRole('button', { name: 'Salt' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Salt · Not in the Catalogue' }))
     expect(screen.getByRole('button', { name: 'Eggs · 4 pieces · In Catalogue' })).toHaveAttribute('aria-expanded', 'false')
     fireEvent.input(field('Ingredient 3 name'), { target: { value: 'Sea salt' } })
     const toggle = screen.getByRole('button', { name: 'Sea salt' })
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
     fireEvent.click(toggle)
     expect(screen.queryByLabelText('Ingredient 3 name')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Sea salt' })).toBe(toggle)
+    expect(screen.getByRole('button', { name: 'Sea salt · Not in the Catalogue' })).toBe(toggle)
   })
 
   it('leaves a newly added Ingredient open, and the saved ones collapsed', () => {
@@ -1798,7 +1798,7 @@ describe('RecipeEditor collapsed Ingredients', () => {
 
   it('opens a collapsed Ingredient a refused Save has a problem with, and focuses its field', () => {
     renderSaved()
-    fireEvent.click(screen.getByRole('button', { name: 'Salt' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Salt · Not in the Catalogue' }))
     fireEvent.input(field('Ingredient 3 quantity'), { target: { value: 'lots' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salt' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))

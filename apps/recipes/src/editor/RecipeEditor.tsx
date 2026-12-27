@@ -462,13 +462,13 @@ function IngredientRow({ ingredient, open, onToggle, fieldProps, items, position
   )
 }
 
-/** The word a collapsed Ingredient's summary ends with for its link. */
+/** The words a collapsed Ingredient's summary ends with, saying how it stands with the Catalogue or that it is Assumed. */
 const LINK_WORDS = {
   live: 'In Catalogue',
   unchecked: 'In Catalogue',
   'soft-deleted': 'link broken',
   assumed: 'assumed',
-  unlinked: '',
+  unlinked: 'Not in the Catalogue',
 } as const
 
 const SAVE_FIRST_NOTE = 'Save the Recipe first to add this to the Catalogue.'
