@@ -264,6 +264,20 @@ describe('FoodsScreen add', () => {
     expect(add).not.toHaveBeenCalled()
   })
 
+  it.each(['0', '-5'])('blocks saving a grams per Serving of %s', async (grams) => {
+    const foods = fakeFoods()
+    const add = vi.spyOn(foods, 'add')
+    renderInAppBar(<Foods foods={foods} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Add food' }))
+    fill('Name', 'Rice')
+    fillNutrition('260', '5', '57', '0')
+    fill('grams per serving (optional)', grams)
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.getByLabelText('grams per serving (optional)')).toBeInvalid()
+    expect(screen.getByLabelText('grams per serving (optional)')).toHaveAccessibleDescription('Enter a number above zero, or leave empty.')
+    expect(add).not.toHaveBeenCalled()
+  })
+
   it('leaves out an empty place and serving label', async () => {
     const foods = fakeFoods()
     renderInAppBar(<Foods foods={foods} />)

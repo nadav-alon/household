@@ -14,13 +14,14 @@ import { MACRO_ERROR, NAME_ERROR } from '../food-field-errors.ts'
 import { MACROS, type MacroKey } from '../macros.ts'
 import { MlPerServingField } from '../MlPerServingField.tsx'
 import { parseMlPerServing } from '../ml-per-serving.ts'
+import { parseOptionalPositive } from '../optional-positive.ts'
 import type { ProductLookup } from '../open-food-facts/open-food-facts.ts'
 import { LookupNote, type LookupStatus } from '../open-food-facts/LookupNote.tsx'
 import type { FoodChanges, FoodFields, FoodItem, Foods, SavedFood } from '../foods/foods.ts'
 
-type Errors = Partial<Record<'name' | 'mlPerServing' | MacroKey, string>>
-/** Macro and ml per Serving fields whose input holds text the number field could not parse, which it reports as empty. */
-type BadInput = Partial<Record<'mlPerServing' | MacroKey, true>>
+type Errors = Partial<Record<'name' | 'gramsPerServing' | 'mlPerServing' | MacroKey, string>>
+/** Macro, grams per Serving and ml per Serving fields whose input holds text the number field could not parse, which it reports as empty. */
+type BadInput = Partial<Record<'gramsPerServing' | 'mlPerServing' | MacroKey, true>>
 
 /** What the form's fields hold, as the text typed into them. */
 interface Draft {
@@ -143,6 +144,8 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
       const value = Number(text)
       if (badInput[key] === true || text === '' || !Number.isFinite(value) || value < 0) found[key] = MACRO_ERROR
     }
+    const grams = parseOptionalPositive(draft.gramsPerServing, badInput.gramsPerServing === true)
+    if ('error' in grams) found.gramsPerServing = grams.error
     const ml = parseMlPerServing(draft.mlPerServing, badInput.mlPerServing === true)
     if ('error' in ml) found.mlPerServing = ml.error
     if (Object.keys(found).length > 0) return { errors: found }
@@ -155,7 +158,7 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
         // Every macro passed validation above, so each converts.
         perServing: Object.fromEntries(MACROS.map(({ key, fromNumber }) => [key, fromNumber(Number(draft.macros[key]))])) as unknown as nutrition.Nutrition,
         ...('ml' in ml && ml.ml !== undefined && { mlPerServing: ml.ml }),
-        ...(draft.gramsPerServing.trim() !== '' && { gramsPerServing: nutrition.positiveGrams(Number(draft.gramsPerServing)) }),
+        ...('value' in grams && grams.value !== undefined && { gramsPerServing: nutrition.positiveGrams(grams.value) }),
         estimated: draft.estimated,
         ...(draft.itemId !== '' && { itemId: core.itemId(draft.itemId) }),
       },
@@ -234,7 +237,17 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
           inputMode="decimal"
           step="any"
           value={draft.gramsPerServing}
-          onInput={(event) => setDraft({ ...draft, gramsPerServing: event.currentTarget.value })}
+          error={errors.gramsPerServing}
+          onInput={(event) => {
+            const { value, validity } = event.currentTarget
+            setBadInput((previous) => {
+              const next = { ...previous }
+              if (value === '' && validity.badInput) next.gramsPerServing = true
+              else delete next.gramsPerServing
+              return next
+            })
+            setDraft({ ...draft, gramsPerServing: value })
+          }}
         />
         <MlPerServingField
           value={draft.mlPerServing}
