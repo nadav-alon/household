@@ -169,6 +169,8 @@ describe('Editor section rhythm', () => {
       /margin-top:\s*var\(--md-sys-spacing-2\)/,
     )
     expect(rule('\\.editor-section > :first-child')).toMatch(/margin-bottom:\s*calc\(-1 \* var\(--md-sys-spacing-2\)\)/)
+    // The negative margin above halves this gap, so the heading's spacing-2 depends on it.
+    expect(rule('\\.editor-section')).toMatch(/gap:\s*var\(--md-sys-spacing-4\)/)
   })
 })
 
