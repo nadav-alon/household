@@ -259,6 +259,15 @@ describe('Nutrition per Serving', () => {
     expect(fieldProblems({ ...titled, nutrition: typed })).toEqual([])
   })
 
+  it('reports Ingredient problems before Nutrition ones, as Nutrition comes last on the form', () => {
+    const ingredient = { ...emptyIngredient(), quantity: '1' }
+    const draft = { ...emptyDraft(), title: 'Soup', ingredients: [ingredient], nutrition: { ...emptyDraft().nutrition, kcal: '320' } }
+    expect(fieldProblems(draft).map((p) => p.field)).toEqual([
+      fieldId.ingredient(ingredient, 'name'),
+      ...(['proteinG', 'carbsG', 'fatG', 'kind'] as const).map(fieldId.nutrition),
+    ])
+  })
+
   it('counts a changed nutrition field as edited and a changed value as dirty', () => {
     const before = draftOf(entered)
     const after = { ...before, nutrition: { ...before.nutrition, proteinG: '10' } }
