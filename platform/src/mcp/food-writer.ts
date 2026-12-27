@@ -26,8 +26,9 @@ export async function addFood(db: Firestore, input: NewFood): Promise<FoodId> {
 }
 
 /**
- * Which Food changes and its new Nutrition: `perServing`, `estimated`, `mlPerServing` and
- * `gramsPerServing` and `gramsPerTbsp` are validated as `addFood` validates them, and no other key is accepted.
+ * Which Food changes and its new Nutrition: `perServing`, `estimated`, `mlPerServing`,
+ * `gramsPerServing` and `gramsPerTbsp` are validated as `addFood` validates them, and no other key
+ * is accepted.
  */
 export const setFoodNutritionSchema = z.strictObject({
   foodId: foodIdSchema,
@@ -45,9 +46,9 @@ export type SetFoodNutrition = z.input<typeof setFoodNutritionSchema>;
  * numbers are then taken from a label or source), keeping its other fields. `mlPerServing` sets a
  * drink's volume per serving; left out it keeps the Food's own, so correcting the Nutrition of a
  * drink never drops its volume; `null` clears it, turning a drink back into a non-drink.
- * `gramsPerServing` sets the mass of one serving in grams, and `gramsPerTbsp` that of a level tablespoon;
- * left out, each keeps the Food's own. Existing
- * Log Entries hold their own snapshot and are not touched.
+ * `gramsPerServing` sets the mass of one serving in grams, and `gramsPerTbsp` that of a level
+ * tablespoon; left out, each keeps the Food's own. Existing Log Entries hold their own snapshot and
+ * are not touched.
  * The input is validated by `setFoodNutritionSchema` and the resulting Food by the Food schema
  * before anything is sent; a `ZodError` is thrown when either is refused (so a legacy Food that no
  * longer passes the schema cannot be fixed here), and an `Error` for an unknown or soft-deleted
