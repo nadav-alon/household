@@ -1114,6 +1114,22 @@ describe('LogScreen opened from an estimate link', () => {
       expect(entries.find((entry) => entry.name === 'Shawarma plate')).not.toHaveProperty('estimated')
     })
 
+    it('leaves neither logged when the drink fails to save, so a retry logs both as the form then is', async () => {
+      const { log, onDone } = await setupLink(withDrink)
+      const create = log.create.bind(log)
+      const spy = vi.spyOn(log, 'create').mockImplementationOnce(create).mockRejectedValueOnce(new Error('offline'))
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      await screen.findByRole('alert')
+      expect(entriesOn(log, TODAY)).toEqual([])
+      fireEvent.input(screen.getByLabelText('Eaten at'), { target: { value: '2026-03-10T09:00' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(onDone).toHaveBeenCalled())
+      expect(spy).toHaveBeenCalledTimes(4)
+      const entries = entriesOn(log, TODAY)
+      expect(entries).toHaveLength(2)
+      for (const entry of entries) expect(entry.eatenAt).toEqual(new Date('2026-03-10T09:00'))
+    })
+
     it('logs only the food once the drink is removed', async () => {
       const { log, onDone } = await setupLink(withDrink)
       fireEvent.click(screen.getByRole('button', { name: 'Remove drink' }))

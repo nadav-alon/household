@@ -128,8 +128,6 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
   const [drinkBadInput, setDrinkBadInput] = useState<Partial<Record<MacroKey, boolean>>>(() =>
     Object.fromEntries((estimate?.drink?.unreadable ?? []).map((key) => [key, true])),
   )
-  /** The food's entry, once logged by an attempt whose drink then failed, so a retry logs only the drink rather than the food twice. */
-  const loggedFood = useRef<nutrition.LogEntryId | null>(null)
   const [estimated, setEstimated] = useState(estimate?.estimated ?? false)
   /** The Food created by a save whose logging then failed, with the fields it was saved with, so a retry brings it up to date rather than saving a second one. */
   const createdFood = useRef<{ id: nutrition.FoodId; fields: FoodFields } | null>(null)
@@ -281,10 +279,16 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
         await foods.softDelete(createdFood.current.id)
         createdFood.current = null
       }
-      const foodId = loggedFood.current ?? (await logPicked(log, picked, values))
-      loggedFood.current = foodId
-      const drinkId = drink === null ? undefined : await logDrink(drink)
-      showLogged(log, stock, picked, values, foodId, drinkId === undefined ? [] : [drinkId])
+      const foodEntryId = await logPicked(log, picked, values)
+      let drinkEntryId: nutrition.LogEntryId | undefined
+      try {
+        drinkEntryId = drink === null ? undefined : await logDrink(drink)
+      } catch (err) {
+        // Neither is left logged, so a retry logs both from the form as it then is.
+        await log.softDelete(foodEntryId)
+        throw err
+      }
+      showLogged(log, stock, picked, values, foodEntryId, drinkEntryId === undefined ? [] : [drinkEntryId])
       onSaved()
     } catch (err) {
       setError(errorMessage(err, 'Could not save.'))
