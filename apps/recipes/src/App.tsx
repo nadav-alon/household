@@ -355,16 +355,23 @@ function CatalogueReturnScreen({
 
 const ignore = () => {}
 
-/** A Recipe's view, or its cook mode when `cooking` and it has something to cook. */
+/**
+ * A Recipe's view, or its cook mode when `cooking` and it has something to cook. With nothing to cook, the cook URL
+ * is left for the view's, which the view's own navigation assumes it is on.
+ */
 function RecipeScreen({ id, recipeStore, itemsPort, foodsPort, cooking = false }: AppProps & { id: RecipeId; cooking?: boolean }) {
   const { entries, failed, fail, retry, attempt } = useRecipeEntries(recipeStore)
   const items = useItemsById(itemsPort, fail, attempt)
   // Nutrition is an extra: Foods that are slow or fail to read leave it out, not the Recipe or cook mode.
   const foods = useFoodsByItemId(foodsPort, ignore, attempt)
+  const entry = entries?.find((e) => e.id === id)
+  const leaveCook = cooking && entry !== undefined && hasNothingToCook(entry.recipe)
+  useEffect(() => {
+    if (leaveCook) returnTo(recipeHref(id))
+  }, [leaveCook, id])
 
   if (failed) return <LoadFailed onRetry={retry} />
   if (entries === null || items === null) return <RecipeLoading label="Loading the Recipe" />
-  const entry = entries.find((e) => e.id === id)
   if (entry === undefined) return <RecipeNotFound />
   if (cooking && !hasNothingToCook(entry.recipe)) return <CookMode recipeId={id} recipe={entry.recipe} items={items} backHref={recipeHref(id)} onSetWanted={(wanted) => recipeStore.setWanted(id, wanted)} />
   return (
