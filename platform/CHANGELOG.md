@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Rules**, **Schema**: a Food takes an optional positive `gramsPerTbsp`, the mass of one level tablespoon (15 ml) in grams; a Log Entry does not copy it. `add_food` and `set_food_nutrition` take it (`set_food_nutrition` keeps it when left out) and `list_foods` returns it. Redeploy `firestore.rules`.
+- **Schema**: `recipes` exports a reader for Ingredient references in a Step (`{name}`, `{name: 1/2}`, `{name: 60 g}`): `parseStep`, `referenceAmount`, `formatAmount`, `formatQuantity`, `ingredientUses` and `stepReferenceProblems`. The Recipe schema is unchanged.
 
 ## v0.33.0
 
