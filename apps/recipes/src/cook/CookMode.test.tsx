@@ -54,6 +54,14 @@ describe('CookMode stages', () => {
     expect(screen.queryByRole('button', { name: 'Next' })).toBeNull()
   })
 
+  it('holds Next, and Done on the last stage, in the advance bar', () => {
+    const { container } = cook()
+    const bar = () => within(container.querySelector<HTMLElement>('.cook-advance')!)
+    expect(bar().getByRole('button', { name: 'Next' })).toBeInTheDocument()
+    fireEvent.click(within(stepper()).getByRole('button', { name: 'Cook' }))
+    expect(bar().getByRole('button', { name: 'Done' })).toBeInTheDocument()
+  })
+
   it('opens any stage from the stepper', () => {
     cook()
     fireEvent.click(within(stepper()).getByRole('button', { name: 'Cook' }))
