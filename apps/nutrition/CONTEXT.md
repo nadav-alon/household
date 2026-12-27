@@ -35,7 +35,7 @@ _Avoid_: recipe deep link
 
 **Recents**:
 The distinct things the Member logged lately, Foods and Quick Entries alike, offered for logging again: those eaten under the current Meal Type first, then the most often logged, ties by most recent.
-Logging a Quick Entry again makes a new Quick Entry with the same name, Nutrition, volume per Serving and Estimated flag.
+Logging a Quick Entry again makes a new Quick Entry with the same name, Nutrition, volume per Serving and Estimated flag. A Drink with all-zero Nutrition does not replace the Nutrition or Estimated flag already logged under its name.
 _Avoid_: history, favourites
 
 **Meal Type**:
@@ -55,6 +55,9 @@ _Avoid_: water log, glass
 **Drink**:
 A Log Entry whose Food or Quick Entry has a volume per Serving. Its ml (volume times Servings) counts toward the Day's hydration alongside the Water Entries.
 _Avoid_: beverage
+
+**Add a drink**:
+The choice, on the Quick Entry form and the confirm step of a saved Food, to log one Drink with what is being logged, as its own Log Entry with the same day, time and Meal Type: one Serving of a saved Food that is a Drink, or a Quick Entry typed as a name and ml, with zero Calories and macros.
 
 **Hydration Target**:
 The Member's optional daily goal for water, in ml, set with the other Targets. The Day's hydration, Water Entries plus Drinks, is shown against it.

@@ -26,7 +26,7 @@ import { guessMealType } from '../meal-type.ts'
 import { recents, type Recent } from '../log/recents.ts'
 import { ConfirmStep, type Picked } from './ConfirmStep.tsx'
 import { defaultConfirmValues } from './confirm-fields.tsx'
-import { logPicked, showLogged, type Stock } from './log-picked.ts'
+import { logPicked, pickedFood, showLogged, type Stock } from './log-picked.ts'
 import type { ProductLookup } from '../open-food-facts/open-food-facts.ts'
 import { RecipeServingsStep } from './RecipeServingsStep.tsx'
 import { QuickEntryForm } from './QuickEntryForm.tsx'
@@ -75,20 +75,6 @@ interface PickRowFields {
   perServing: nutrition.Nutrition
   estimated: boolean
   picked: Picked
-}
-
-/** The confirm step's subject for a saved Food. */
-function pickedFood(food: SavedFood): Picked {
-  return {
-    name: food.name,
-    source: { kind: 'food', foodId: food.id },
-    perServing: food.perServing,
-    servingLabel: food.servingLabel,
-    ...(food.mlPerServing !== undefined && { mlPerServing: food.mlPerServing }),
-    ...(food.gramsPerServing !== undefined && { gramsPerServing: food.gramsPerServing }),
-    ...(food.estimated && { estimated: true as const }),
-    ...(food.itemId !== undefined && { itemId: food.itemId }),
-  }
 }
 
 /** The confirm step's subject for a Recipe: a Quick Entry counted in Servings of the Recipe. */
@@ -266,14 +252,14 @@ export function LogScreen({ log, foods, items, recipes, day, now, onDone, onSave
   const backToChoosing = stepHistory.back
   const saved = stepHistory.finish
   if (mode.kind === 'confirm') {
-    return <ConfirmStep log={log} stock={stock} picked={mode.picked} day={day} now={now} onSaved={saved} onBack={backToChoosing} />
+    return <ConfirmStep log={log} stock={stock} picked={mode.picked} foods={savedFoods} day={day} now={now} onSaved={saved} onBack={backToChoosing} />
   }
   if (mode.kind === 'recipe-servings') {
     const { row } = mode
     return <RecipeServingsStep name={row.link.name} onSave={(servings) => saveServings(row, servings)} onBack={backToChoosing} />
   }
   if (mode.kind === 'quick') {
-    return <QuickEntryForm log={log} stock={stock} foods={foods} day={day} now={now} estimate={estimate} onSaved={saved} onBack={backToChoosing} initialName={mode.name} itemId={mode.itemId} barcode={mode.barcode} lookUpProduct={lookUpProduct} />
+    return <QuickEntryForm log={log} stock={stock} foods={foods} savedFoods={savedFoods} day={day} now={now} estimate={estimate} onSaved={saved} onBack={backToChoosing} initialName={mode.name} itemId={mode.itemId} barcode={mode.barcode} lookUpProduct={lookUpProduct} />
   }
   if (mode.kind === 'unknown-barcode') {
     const { barcode } = mode

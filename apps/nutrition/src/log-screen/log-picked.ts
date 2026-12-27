@@ -5,6 +5,7 @@ import { errorMessage } from '../error-message.ts'
 import { nextStockAction, type Items, type SavedItem } from '../items/items.ts'
 import { mealTypeLabel } from '../log/meal-type-label.ts'
 import type { Day } from '../day.ts'
+import type { SavedFood } from '../foods/foods.ts'
 import type { LogStore } from '../log/log-store.ts'
 import { rescaleNutrition } from '../log/rescale.ts'
 import { servings } from '../log/servings.ts'
@@ -24,6 +25,20 @@ export interface Picked {
   readonly estimated?: true
   /** The Catalogue Item the Food being logged is linked to; its stock actions are offered once the entry is logged. */
   readonly itemId?: core.ItemId
+}
+
+/** The confirm step's subject for a saved Food. */
+export function pickedFood(food: SavedFood): Picked {
+  return {
+    name: food.name,
+    source: { kind: 'food', foodId: food.id },
+    perServing: food.perServing,
+    servingLabel: food.servingLabel,
+    ...(food.mlPerServing !== undefined && { mlPerServing: food.mlPerServing }),
+    ...(food.gramsPerServing !== undefined && { gramsPerServing: food.gramsPerServing }),
+    ...(food.estimated && { estimated: true as const }),
+    ...(food.itemId !== undefined && { itemId: food.itemId }),
+  }
 }
 
 /** Where the snackbar after logging finds the Items it offers stock actions for. */
@@ -56,6 +71,23 @@ export function logPicked(log: LogStore, picked: Picked, values: ConfirmValues):
     ...(picked.gramsPerServing !== undefined && { gramsPerServing: picked.gramsPerServing }),
     ...values,
   })
+}
+
+/**
+ * Logs `picked` with the confirm values and, when given, one Serving of `drink` as its own entry with the
+ * same eaten time and Meal Type, then tells the Member. When the drink fails to save neither is left
+ * logged, so a retry logs both.
+ */
+export async function logWithDrink(log: LogStore, stock: Stock, picked: Picked, values: ConfirmValues, drink: Picked | undefined): Promise<void> {
+  const id = await logPicked(log, picked, values)
+  let drinkId: nutrition.LogEntryId | undefined
+  try {
+    drinkId = drink === undefined ? undefined : await logPicked(log, drink, { ...values, servings: servings(1) })
+  } catch (err) {
+    await log.softDelete(id)
+    throw err
+  }
+  showLogged(log, stock, picked, values, id, drinkId === undefined ? [] : [drinkId])
 }
 
 /** What the snackbar says after logging `name`, so every way of logging answers alike. */

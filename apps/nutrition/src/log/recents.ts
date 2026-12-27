@@ -14,10 +14,17 @@ export const MAX_RECENTS = 10
 const quickEntryKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase()
 
 interface Candidate {
-  readonly recent: Recent
+  recent: Recent
   count: number
   /** Whether any occurrence was logged under the current Meal Type. */
   atMealType: boolean
+  /** Whether `recent` is still waiting on an older occurrence to tell its Nutrition. */
+  nutritionUnknown: boolean
+}
+
+/** A Drink with all-zero Nutrition, as one added by name and ml alone is, says nothing about what its name holds. */
+function hasUnknownNutrition({ mlPerServing, nutrition }: LogEntry): boolean {
+  return mlPerServing !== undefined && Object.values(nutrition).every((amount) => amount === 0)
 }
 
 /**
@@ -26,7 +33,8 @@ interface Candidate {
  * at most `MAX_RECENTS`. A Food entry whose Food is not in
  * `liveFoods` is dropped; the rest carry the live Food's current name. A Quick Entry, identified by
  * its name ignoring case and whitespace, carries the name, per-Serving Nutrition, Estimated flag and ml per Serving of its newest
- * occurrence.
+ * occurrence. A Drink with all-zero Nutrition is the exception: its Nutrition and Estimated flag give way
+ * to those of the newest occurrence that is not one, when there is such an occurrence.
  */
 export function recents(
   entries: readonly LogEntry[],
@@ -55,11 +63,17 @@ export function recents(
     }
     const seen = candidates.get(key)
     const atMealType = entry.mealType === mealType
+    const nutritionUnknown = recent.kind === 'quick' && hasUnknownNutrition(entry)
     if (seen) {
       seen.count += 1
       seen.atMealType ||= atMealType
+      if (seen.nutritionUnknown && !nutritionUnknown && seen.recent.kind === 'quick' && recent.kind === 'quick') {
+        const { estimated: _unknown, ...kept } = seen.recent
+        seen.recent = { ...kept, perServing: recent.perServing, ...(recent.estimated && { estimated: true as const }) }
+        seen.nutritionUnknown = false
+      }
     }
-    else candidates.set(key, { recent, count: 1, atMealType })
+    else candidates.set(key, { recent, count: 1, atMealType, nutritionUnknown })
   }
   // Map order is newest first and the sort is stable, so equal ranks stay newest first.
   return [...candidates.values()]
