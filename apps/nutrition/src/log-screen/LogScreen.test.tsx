@@ -245,6 +245,19 @@ describe('LogScreen confirm step rhythm', () => {
   })
 })
 
+describe('LogScreen no-match spacing', () => {
+  it('lays the Foods section out as a column with an 8dp gap, and 8dp more before the Quick entry button, so it sits 16dp below the message', () => {
+    const rule = cssRule('.log-foods')
+    expect(rule).toContain('flex-direction: column')
+    expect(rule).toContain('gap: var(--md-sys-spacing-2)')
+    expect(cssRule('.log-foods > .ui-button')).toContain('margin-block-start: var(--md-sys-spacing-2)')
+  })
+
+  it('keeps Quick entry hugging its label on a phone, not stretched across the column', () => {
+    expect(cssRule('.log-foods > .ui-button')).toContain('align-self: flex-start')
+  })
+})
+
 describe('LogScreen rows', () => {
   it('shows place · kcal · protein and the Estimated mark on Recents and on results, telling same-named Foods apart', async () => {
     const { foods } = await setup()
