@@ -319,13 +319,13 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
 
   /** Logs the drink as its own Quick Entry of one Serving, with the food's day, time and Meal Type. */
   function logDrink(edited: EstimateDrink): Promise<nutrition.LogEntryId> {
-    const ml = parseMlPerServing(edited.ml)
-    if ('error' in ml || ml.ml === undefined || values === undefined) throw new Error('The drink is not valid.')
+    const drinkMl = parseMlPerServing(edited.ml)
+    if ('error' in drinkMl || drinkMl.ml === undefined || values === undefined) throw new Error('The drink is not valid.')
     const picked: Picked = {
       name: edited.name.trim(),
       source: { kind: 'quick' },
       perServing: toNutrition(edited),
-      mlPerServing: ml.ml,
+      mlPerServing: drinkMl.ml,
       // The link's own flag: the form's checkbox speaks for the food.
       ...(estimate?.estimated && { estimated: true as const }),
     }
