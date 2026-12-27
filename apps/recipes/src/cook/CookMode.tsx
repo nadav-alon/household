@@ -15,7 +15,7 @@ import type { RecipeId } from '../recipes/recipe-store.ts'
 import { flag, ingredientDetail } from '../recipes/ingredient-text.ts'
 import { useOnline } from '../connectivity/connectivity.tsx'
 import { useWakeLock } from './use-wake-lock.ts'
-import { hasTicks, NO_TICKS, readTicks, resumeStage, forgetUndo, offerUndo, showCook, writeTicks, type Stage, type Ticks } from './cook-ticks.ts'
+import { hasTicks, mergeTicks, NO_TICKS, readTicks, resumeStage, forgetUndo, offerUndo, showCook, writeTicks, type Stage, type Ticks } from './cook-ticks.ts'
 
 const STAGE_LABEL: Record<Stage, string> = { gather: 'Gather', prep: 'Prep', cook: 'Cook' }
 
@@ -115,7 +115,7 @@ export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: Coo
   // Registered anew on each render, so that Undo acts on the latest ticks and Recipe.
   useLayoutEffect(() =>
     showCook(recipeId, recipe, (cleared) => {
-      saveTicks(cleared.ticks)
+      saveTicks(mergeTicks(ticks, cleared.ticks))
       setStage(cleared.stage)
     }),
   )

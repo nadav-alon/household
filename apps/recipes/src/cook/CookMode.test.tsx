@@ -166,6 +166,32 @@ describe('CookMode Start over and Done', () => {
     expect(screen.getByRole('checkbox', { name: /Flour/ })).not.toBeChecked()
   })
 
+  it('Undo keeps what was ticked after Start over', () => {
+    render(<SnackbarHost />)
+    cook()
+    tickSomething()
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Eggs/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    fireEvent.click(within(stepper()).getByRole('button', { name: 'Gather' }))
+    expect(screen.getByRole('checkbox', { name: /Eggs/ })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /Flour/ })).toBeChecked()
+  })
+
+  it('Undo off screen keeps what was ticked after Start over', () => {
+    render(<SnackbarHost />)
+    const first = cook()
+    tickSomething()
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Eggs/ }))
+    first.unmount()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    cook()
+    fireEvent.click(within(stepper()).getByRole('button', { name: 'Gather' }))
+    expect(screen.getByRole('checkbox', { name: /Eggs/ })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /Flour/ })).toBeChecked()
+  })
+
   it('hides Start over while nothing is ticked', () => {
     cook()
     expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull()

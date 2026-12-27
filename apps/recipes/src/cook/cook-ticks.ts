@@ -24,6 +24,12 @@ function fingerprint(recipe: recipes.Recipe): string {
 
 export const hasTicks = (ticks: Ticks) => ticks.gather.length + ticks.prep.length + ticks.cook.length > 0
 
+/** Everything ticked in either. */
+export function mergeTicks(a: Ticks, b: Ticks): Ticks {
+  const union = (stage: Stage) => [...new Set([...a[stage], ...b[stage]])]
+  return { gather: union('gather'), prep: union('prep'), cook: union('cook') }
+}
+
 function isPositions(value: unknown): value is number[] {
   return Array.isArray(value) && value.every((entry) => Number.isInteger(entry) && entry >= 0)
 }
@@ -96,7 +102,7 @@ function undoStartOver(id: RecipeId, recipe: recipes.Recipe, cleared: Cleared): 
   // The cleared ticks are positions in the Recipe as it was: an edit since then forgets them.
   if (screen) {
     if (fingerprint(screen.recipe) === fingerprint(recipe)) screen.restore(cleared)
-  } else if (!savedForOtherWords(id, recipe)) writeTicks(id, recipe, cleared.ticks)
+  } else if (!savedForOtherWords(id, recipe)) writeTicks(id, recipe, mergeTicks(readTicks(id, recipe), cleared.ticks))
 }
 
 /** Whether ticks are saved for other words than this Recipe's, which only a cook since an edit can have left. */
