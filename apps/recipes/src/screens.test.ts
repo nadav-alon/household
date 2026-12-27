@@ -7,6 +7,26 @@ const themeCss = readFileSync('src/theme.css', 'utf8')
 const rulesStarting = (selector: string) => [...css.matchAll(new RegExp(`${selector}[^{,]*\\{[^}]*\\}`, 'g'))].map((m) => m[0]).join('\n')
 const rule = (selector: string) => new RegExp(`${selector}\\s*\\{[^}]*\\}`).exec(css)?.[0] ?? ''
 
+const from600 = /@media \(min-width: 600px\)\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g
+const wideRules = [...css.matchAll(from600)].map(([block]) => block).join('\n')
+// Everything a phone can get, max-width media blocks included.
+const phoneCss = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(from600, '')
+
+// The selectors of the rules that would stop a filled button under .parent from filling the column on a phone.
+const narrowingOnPhone = (parent: string) => {
+  const inside = new RegExp(`\\.${parent}\\s*>|\\.${parent}(?![\\w-]).*\\.ui-button`)
+  const anyButton = /^(?:\.screen\s*>?\s*)?\.ui-button[\w-]*$/
+  const container = new RegExp(`^[a-z]*(?:\\.(?:screen|${parent}))+$`)
+  return [...phoneCss.matchAll(/([^{}]*)\{([^{}]*)\}/g)]
+    .filter(([, selector = '', body = '']) =>
+      selector
+        .split(',')
+        .map((part) => part.trim())
+        .some((part) => (/align-self/.test(body) && (inside.test(part) || anyButton.test(part))) || (/align-items:(?!\s*(?:stretch|normal))/.test(body) && container.test(part))),
+    )
+    .map(([, selector = '']) => selector.trim())
+}
+
 describe('screen layout', () => {
   it("pads the column inline with the kit's --shell-column-padding", () => {
     expect(rule('\\.screen')).toMatch(/padding-inline:\s*var\(--shell-column-padding\)/)
@@ -101,23 +121,27 @@ describe('Cook button on the Recipe view', () => {
   })
 
   it('stays full width below 600px', () => {
-    const outsideMedia = css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')
-    const hugging = [...outsideMedia.matchAll(/([^{}]*)\{([^}]*)\}/g)].filter(
-      ([, selector, body]) => /align-self/.test(body ?? '') && (selector ?? '').split(',').some((part) => /\.recipe-view\s*>/.test(part) || /^\s*\.ui-button[\w-]*\s*$/.test(part)),
-    )
-    expect(hugging.map(([, selector]) => selector?.trim()), 'a rule outside a media block sets align-self on a .recipe-view child or on every .ui-button').toEqual([])
+    expect(narrowingOnPhone('recipe-view')).toEqual([])
   })
 })
 
 describe('Edit Recipe button on a Recipe with nothing to cook', () => {
-  const wide = [...css.matchAll(/@media \(min-width: 600px\)\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g)].map(([block]) => block).join('\n')
-
   it('hugs its label at the start of the column from 600px', () => {
-    expect(wide).toMatch(/\.recipe-empty > \.ui-button\s*\{[^}]*align-self:\s*flex-start/)
+    expect(wideRules).toMatch(/\.recipe-empty > \.ui-button\s*\{[^}]*align-self:\s*flex-start/)
   })
 
   it('stays full width below 600px', () => {
     expect(css.match(/\.recipe-empty[^{}]*\{[^}]*align-self/g)).toHaveLength(1)
+  })
+})
+
+describe('Next and Done buttons on Cook mode', () => {
+  it('hug their label at the start of the column from 600px', () => {
+    expect(wideRules).toMatch(/\.cook-mode > \.ui-button--filled\s*\{[^}]*align-self:\s*flex-start/)
+  })
+
+  it('stay full width below 600px', () => {
+    expect(narrowingOnPhone('cook-mode')).toEqual([])
   })
 })
 
