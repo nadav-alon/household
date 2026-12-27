@@ -15,7 +15,7 @@ import type { RecipeId } from '../recipes/recipe-store.ts'
 import { flag, ingredientDetail } from '../recipes/ingredient-text.ts'
 import { useOnline } from '../connectivity/connectivity.tsx'
 import { useWakeLock } from './use-wake-lock.ts'
-import { hasTicks, NO_TICKS, readTicks, resumeStage, showCook, undoStartOver, writeTicks, type Stage, type Ticks } from './cook-ticks.ts'
+import { hasTicks, NO_TICKS, readTicks, resumeStage, forgetUndo, offerUndo, showCook, writeTicks, type Stage, type Ticks } from './cook-ticks.ts'
 
 const STAGE_LABEL: Record<Stage, string> = { gather: 'Gather', prep: 'Prep', cook: 'Cook' }
 
@@ -125,20 +125,21 @@ export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: Coo
   }
   const anyTicked = hasTicks(ticks)
   const startOver = () => {
-    const before = { ticks, stage }
+    const undo = offerUndo(recipeId, recipe, { ticks, stage })
     saveTicks(NO_TICKS)
     setStage(stages[0]!)
     showSnackbar({
       text: 'Progress cleared',
       action: {
         label: 'Undo',
-        onAction: () => undoStartOver(recipeId, recipe, before),
+        onAction: undo,
       },
     })
   }
   const [failure, setFailure] = useState<string | null>(null)
   const finish = () => {
     saveTicks(NO_TICKS)
+    forgetUndo(recipeId)
     returnTo(backHref)
   }
   // Done was pressed on a Wanted Recipe and its un-Want write has not settled. Offline, a write reaches the local copy

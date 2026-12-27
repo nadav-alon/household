@@ -126,6 +126,18 @@ describe('CookMode Start over and Done', () => {
     expect(screen.getByRole('checkbox', { name: /Flour/ })).toBeChecked()
   })
 
+  it('Undo after Done brings nothing back', () => {
+    render(<SnackbarHost />)
+    cook()
+    tickSomething()
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
+    fireEvent.click(within(stepper()).getByRole('button', { name: 'Cook' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(screen.getByRole('checkbox', { name: 'Whisk' })).not.toBeChecked()
+    expect(localStorage.length).toBe(0)
+  })
+
   it('hides Start over while nothing is ticked', () => {
     cook()
     expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull()

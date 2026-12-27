@@ -66,6 +66,9 @@ export interface Cleared {
 /** The cook mode on screen for each Recipe. */
 const screens = new Map<RecipeId, (cleared: Cleared) => void>()
 
+/** What each Recipe's Undo would bring back, while it still may. */
+const undoable = new Map<RecipeId, Cleared>()
+
 /** Has Undo restore through this cook mode, so that it shows what came back; returns what to call when it leaves the screen. */
 export function showCook(id: RecipeId, restore: (cleared: Cleared) => void): () => void {
   screens.set(id, restore)
@@ -74,8 +77,20 @@ export function showCook(id: RecipeId, restore: (cleared: Cleared) => void): () 
   }
 }
 
-/** Brings back what Start over cleared, whether or not the cook mode it was tapped in is still on screen. */
-export function undoStartOver(id: RecipeId, recipe: recipes.Recipe, cleared: Cleared): void {
+/** Takes what Start over is clearing; the Undo returned brings it back, whether or not the cook mode it was tapped in is still on screen. */
+export function offerUndo(id: RecipeId, recipe: recipes.Recipe, cleared: Cleared): () => void {
+  undoable.set(id, cleared)
+  return () => {
+    if (undoable.get(id) === cleared) undoStartOver(id, recipe, cleared)
+  }
+}
+
+/** Makes the Recipe's pending Undo do nothing: the cook it would bring back is finished. */
+export function forgetUndo(id: RecipeId): void {
+  undoable.delete(id)
+}
+
+function undoStartOver(id: RecipeId, recipe: recipes.Recipe, cleared: Cleared): void {
   const restore = screens.get(id)
   if (restore) restore(cleared)
   else writeTicks(id, recipe, cleared.ticks)
