@@ -88,6 +88,14 @@ test("formatQuantity shows eighths as fractions", () => {
   assert.equal(formatQuantity({ quantity: 1.375, unit: "tsp" }), "1⅜ tsp");
 });
 
+test("a bare number is an exact amount of an Ingredient counted without a unit", () => {
+  const egg = { name: "egg", quantity: 2 };
+  assert.deepEqual(stepReferenceProblems({ ingredients: [egg], prepSteps: [], steps: ["Beat {egg: 1}", "Add {egg: 1}"] }), []);
+  assert.equal(referenceAmount(egg, { kind: "exact", quantity: 1, unit: "piece" }), undefined);
+  assert.equal(referenceAmount(flour, { kind: "exact", quantity: 60 }), undefined);
+  assert.deepEqual(parseStep("{egg: 0}").map((part) => part.kind), ["text"]);
+});
+
 test("ingredientUses lists every use of one Ingredient in order with its amount", () => {
   const recipe = {
     ingredients: [{ name: "flour", quantity: 120, unit: "g" as const }, { name: "salt" }],

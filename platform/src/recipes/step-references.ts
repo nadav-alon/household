@@ -4,9 +4,12 @@ import { INGREDIENT_UNITS, type Ingredient, type IngredientUnit, type Recipe } f
 export type ReferenceUse =
   | { readonly kind: "all" }
   | { readonly kind: "share"; readonly numerator: number; readonly denominator: number }
-  | { readonly kind: "exact"; readonly quantity: number; readonly unit: IngredientUnit };
+  | { readonly kind: "exact"; readonly quantity: number; readonly unit?: IngredientUnit };
 
-/** A reference to the Ingredient `name`, as written in a Step: `{name}`, `{name: 1/2}` or `{name: 60 g}`. */
+/**
+ * A reference to the Ingredient `name`, as written in a Step: `{name}`, `{name: 1/2}` or `{name: 60 g}`.
+ * An exact amount of an Ingredient counted without a unit is a bare number: `{egg: 1}`.
+ */
 export interface StepReference {
   readonly name: string;
   readonly use: ReferenceUse;
@@ -19,7 +22,7 @@ export type StepPart =
 
 const REFERENCE = /\{([^{}:]*)(?::([^{}]*))?\}/g;
 const SHARE = /^(\d+)\s*\/\s*(\d+)$/;
-const EXACT = /^(\d+(?:\.\d+)?)\s*([a-z]+)$/;
+const EXACT = /^(\d+(?:\.\d+)?)(?:\s*([a-z]+))?$/;
 
 function parseUse(raw: string | undefined): ReferenceUse | undefined {
   if (raw === undefined) return { kind: "all" };
@@ -35,7 +38,9 @@ function parseUse(raw: string | undefined): ReferenceUse | undefined {
   if (exact !== null) {
     const quantity = Number(exact[1]);
     const unit = INGREDIENT_UNITS.find((candidate) => candidate === exact[2]);
-    if (quantity > 0 && unit !== undefined) return { kind: "exact", quantity, unit };
+    if (quantity <= 0) return undefined;
+    if (exact[2] === undefined) return { kind: "exact", quantity };
+    if (unit !== undefined) return { kind: "exact", quantity, unit };
   }
   return undefined;
 }
@@ -105,7 +110,8 @@ export function referenceAmount(ingredient: Ingredient, use: ReferenceUse): Refe
     case "share":
       return amount((quantity * use.numerator) / use.denominator);
     case "exact": {
-      if (unit === undefined || !sameKind(unit, use.unit)) return undefined;
+      if (unit === undefined || use.unit === undefined) return unit === use.unit ? amount(use.quantity) : undefined;
+      if (!sameKind(unit, use.unit)) return undefined;
       return amount((use.quantity * UNIT_KINDS[use.unit].factor) / UNIT_KINDS[unit].factor);
     }
   }
