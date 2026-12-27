@@ -195,6 +195,11 @@ export function navigate(href: string): void {
   })
 }
 
+/** Whether a click is a plain left click, one that follows a link in this tab rather than opening it elsewhere. */
+export function isPlainClick(e: MouseEvent): boolean {
+  return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey
+}
+
 /** Goes to `href` in place of the current history entry, so Back skips the screen being left. */
 export function navigateInPlace(href: string): void {
   dropGuard(() => {

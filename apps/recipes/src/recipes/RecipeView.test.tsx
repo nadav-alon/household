@@ -901,6 +901,18 @@ describe('RecipeView nutrition', () => {
     expect(screen.getByRole('link', { name: 'Link Salt to a Catalogue item' })).toHaveAttribute('href', addToCatalogueHref(rid, 0, 'Salt'))
   })
 
+  it.each([
+    ['Edit the Recipe for Flour', { servings: 2, ingredients: [{ name: 'Flour', itemId: id('flour'), quantity: 1, unit: 'cup' }] }],
+    ['Edit the Recipe to add Servings', { ingredients: [{ name: 'Flour', itemId: id('flour'), quantity: 100, unit: 'g' }] }],
+  ] as const)('records the view as the screen left when "%s" is followed, so saving goes back to it', (linkName, fields) => {
+    history.replaceState(null, '', '#/recipes/r1')
+    view(recipe(fields as unknown as Partial<recipes.Recipe>))
+    fireEvent.click(screen.getByRole('link', { name: linkName }))
+    expect(location.hash).toBe('#/edit')
+    expect(history.state).toEqual({ from: '#/recipes/r1' })
+    history.replaceState(null, '', '#/')
+  })
+
   it('puts the Nutrition below the Ingredients and the Steps', () => {
     view(recipe({ servings: 2, steps: ['Mix'], ingredients: [{ name: 'Flour', itemId: id('flour'), quantity: 100, unit: 'g' }] }))
     const order = (text: string) => screen.getByRole('heading', { name: text })

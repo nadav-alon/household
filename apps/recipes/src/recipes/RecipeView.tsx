@@ -13,7 +13,7 @@ import { logRecipeHref, nutritionUrl } from '../nutrition-url.ts'
 import type { ItemsPort } from '../items/items-port.ts'
 import { BackButton } from '../shell/BackButton.tsx'
 import { CatalogueHandOff } from '../shell/CatalogueHandOff.tsx'
-import { HOME_HREF, addToCatalogueHref, navigate } from '../routes.ts'
+import { HOME_HREF, addToCatalogueHref, isPlainClick, navigate } from '../routes.ts'
 import { FlagPill } from './FlagPill.tsx'
 import { flag, ingredientDetail } from './ingredient-text.ts'
 import { hasTicks, readTicks } from '../cook/cook-ticks.ts'
@@ -100,6 +100,24 @@ const BLOCKERS: Record<recipes.NutritionBlockerReason, { text: string; fix: Bloc
   'unit does not convert': { text: "has a unit that can't be turned into a serving", fix: 'recipe' },
 }
 
+/** A link to the Recipe's editor that records the screen left, as the app bar's Edit does, so saving goes back to it. */
+function EditRecipeLink({ href, label }: { href: string; label: string }) {
+  return (
+    <a
+      href={href}
+      class="ui-button ui-button--text"
+      aria-label={label}
+      onClick={(event) => {
+        if (!isPlainClick(event)) return
+        event.preventDefault()
+        navigate(href)
+      }}
+    >
+      Edit Recipe
+    </a>
+  )
+}
+
 /** The link to where a blocking Ingredient's reason can be fixed. */
 function BlockerFix({ blocker, recipeId, recipe, editHref }: { blocker: recipes.NutritionBlocker; recipeId: RecipeId; recipe: recipes.Recipe; editHref: string }) {
   const name = blocker.ingredient.name.trim()
@@ -126,11 +144,7 @@ function BlockerFix({ blocker, recipeId, recipe, editHref }: { blocker: recipes.
       </a>
     )
   }
-  return (
-    <a href={editHref} class="ui-button ui-button--text" aria-label={`Edit the Recipe for ${name}`}>
-      Edit Recipe
-    </a>
-  )
+  return <EditRecipeLink href={editHref} label={`Edit the Recipe for ${name}`} />
 }
 
 /** The Recipe's Nutrition per Serving and where it comes from, or, folded away, the reasons it cannot be worked out. */
@@ -151,9 +165,7 @@ function NutritionSection({ shown, recipeId, recipe, editHref }: { shown: recipe
             {shown.servingsMissing && (
               <li>
                 The Recipe has no Servings{' '}
-                <a href={editHref} class="ui-button ui-button--text" aria-label="Edit the Recipe to add Servings">
-                  Edit Recipe
-                </a>
+                <EditRecipeLink href={editHref} label="Edit the Recipe to add Servings" />
               </li>
             )}
             {shown.blockers.map((blocker, index) => (

@@ -18,7 +18,7 @@ import { CookMode } from './cook/CookMode.tsx'
 import { RecipeView } from './recipes/RecipeView.tsx'
 import { IngredientNotLinkableError, type Recipe, type RecipeEntry, type RecipeId, type RecipeStore } from './recipes/recipe-store.ts'
 import { readShare, sharedUrl, stubRecipe } from './share.ts'
-import { cookRecipeHref, editRecipeHref, HOME_HREF, NEW_RECIPE_HREF, navigate, navigateInPlace, recipeHref, replaceRoutes, returnTo, useRoute } from './routes.ts'
+import { cookRecipeHref, editRecipeHref, HOME_HREF, NEW_RECIPE_HREF, navigate, navigateInPlace, recipeHref, replaceRoutes, returnTo, useRoute, isPlainClick } from './routes.ts'
 
 export interface AppProps {
   recipeStore: RecipeStore
@@ -207,11 +207,6 @@ function describeTarget(target: SaveTarget): { label: string; href: string } {
   return target.kind === 'new'
     ? { label: 'Your new Recipe', href: NEW_RECIPE_HREF }
     : { label: 'Your edit to', href: editRecipeHref(target.id) }
-}
-
-/** Whether a click is a plain left click, one that follows a link in this tab rather than opening it elsewhere. */
-function isPlainClick(e: MouseEvent): boolean {
-  return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey
 }
 
 /** Tells the user which saves were rejected after their editor had gone, each with the way back to the editor holding it. */
