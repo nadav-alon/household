@@ -474,7 +474,7 @@ describe('RecipeView Ran out and Have it', () => {
     expect(markAtHomeButton()).toBeInTheDocument()
   })
 
-  it('offers "Have it" only on a Linked Ingredient whose Item is out', () => {
+  it('does not offer "Have it" on an enough, Unlinked, Assumed or soft-deleted-Item Ingredient', () => {
     renderWith(fakeItemsPort([watched('enough'), watched('out', 'gone', true)]), flour, { name: 'Salt' }, { name: 'Water', assumed: true }, { name: 'Gone', itemId: id('gone') })
     expect(noMarkAtHomeButton()).toBeNull()
   })
