@@ -366,6 +366,17 @@ describe('CookMode ticks', () => {
     expect(current()).toHaveTextContent('Fry')
   })
 
+  it('builds Prep and Cook steps as the same trailing-checkbox rows as Gather', () => {
+    cook()
+    expect(screen.getByRole('checkbox', { name: /Flour/ }).closest('.ui-list-row__control')).not.toBeNull()
+    fireEvent.click(within(stepper()).getByRole('button', { name: 'Prep' }))
+    expect(screen.getByRole('checkbox', { name: 'Sift the flour' }).closest('.ui-list-row__control')).not.toBeNull()
+    fireEvent.click(within(stepper()).getByRole('button', { name: 'Cook' }))
+    const box = screen.getByRole('checkbox', { name: 'Whisk' })
+    expect(box.closest('.ui-list-row__control')).not.toBeNull()
+    expect(box.closest('li')).toHaveClass('ui-list-row', 'cook-row--current')
+  })
+
   it('scrolls the first unticked step into view', () => {
     const scrolled: string[] = []
     Element.prototype.scrollIntoView = function (this: Element) {

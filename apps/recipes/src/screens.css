@@ -478,13 +478,12 @@ main.screen.sign-in {
   list-style: none;
 }
 
-.cook-step {
-  padding: var(--md-sys-spacing-2);
-  border-radius: var(--md-sys-shape-corner-medium);
+.cook-steps .ui-list-row__headline {
   white-space: pre-line;
 }
 
-.cook-step--current {
+/* Both classes, to outrank the kit's `.ui-list-row`, whose stylesheet loads after this one. */
+.ui-list-row.cook-row--current {
   background: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
 }
