@@ -48,11 +48,6 @@ function toNutrition(text: MacroText): nutrition.Nutrition {
 /** The message for a drink whose ml is empty or not above zero. */
 const DRINK_ML_ERROR = 'Enter the drink’s ml, a number above zero.'
 
-/** The drink's per-Serving Nutrition from its macro texts; only call it once every text is valid. */
-function drinkNutrition(drink: EstimateDrink): nutrition.Nutrition {
-  return toNutrition({ kcal: drink.kcal, proteinG: drink.proteinG, carbsG: drink.carbsG, fatG: drink.fatG })
-}
-
 /** The message for a drink's ml text, or undefined when it is a number above zero. */
 function drinkMlError(text: string): string | undefined {
   const parsed = parseMlPerServing(text)
@@ -329,7 +324,7 @@ export function QuickEntryForm({ log, stock, foods, day, now, estimate, initialN
     const picked: Picked = {
       name: edited.name.trim(),
       source: { kind: 'quick' },
-      perServing: drinkNutrition(edited),
+      perServing: toNutrition(edited),
       mlPerServing: ml.ml,
       // The link's own flag: the form's checkbox speaks for the food.
       ...(estimate?.estimated && { estimated: true as const }),
