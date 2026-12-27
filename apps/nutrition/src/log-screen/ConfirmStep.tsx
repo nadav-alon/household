@@ -20,7 +20,6 @@ export type ConfirmStepProps = LogStepProps & {
   foods: readonly SavedFood[]
 }
 
-
 /** Confirms a picked Food or Recent: servings, Meal Type and eaten time, then logs it, with a drink beside it if one is added to a Food. */
 export function ConfirmStep({ log, stock, picked, foods, day, now, onSaved, onBack }: ConfirmStepProps) {
   const { values, servings, fields } = useConfirmFields(newEntryInitial(day, now), picked.gramsPerServing)
