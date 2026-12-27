@@ -157,7 +157,7 @@ describe('ListRow', () => {
     expect(rule).toMatch(/padding: var\(--md-sys-spacing-2\) 0/)
   })
 
-  it("lets a link row's state layer reach 16dp past its content, padding the text back by the same 16dp", () => {
+  it("lets a link or labelled row's state layer reach 16dp past its content, padding the text back by the same 16dp", () => {
     render(
       <ul>
         <ListRow headline="Bread" href="/bread" onFollow={() => {}} trailing="Estimated" />
@@ -169,7 +169,8 @@ describe('ListRow', () => {
     expect(bread).toHaveClass('ui-list-row--bleed')
     expect(bread).toContainElement(screen.getByRole('link'))
     expect(milk).not.toHaveClass('ui-list-row--bleed')
-    expect(rice).not.toHaveClass('ui-list-row--bleed')
+    expect(rice).toHaveClass('ui-list-row--bleed')
+    expect(declaration(stylesheet, '.ui-list-row__label', 'padding-inline')).toBe('var(--ui-list-row-inset)')
     expect(declaration(stylesheet, '.ui-list-row--bleed', '--ui-list-row-inset')).toBe('var(--md-sys-spacing-4)')
     expect(declaration(stylesheet, '.ui-list-row--bleed', 'margin-inline')).toBe('calc(-1 * var(--ui-list-row-inset))')
     expect(declaration(stylesheet, '.ui-list-row__link', 'padding-inline')).toBe('var(--ui-list-row-inset)')
@@ -331,9 +332,10 @@ describe('ListRow leading', () => {
     expect(declaration(stylesheet, '.ui-list-row__leading', 'flex')).toBe('none')
   })
 
-  it('moves a link row\'s start inset from the link onto the row when leading content sits outside the link', () => {
+  it('moves a link or control row\'s start inset onto the row when leading content sits outside the link or label', () => {
     expect(declaration(stylesheet, '.ui-list-row--bleed.ui-list-row--leading:not(.ui-list-row--activatable)', 'padding-inline-start')).toBe('var(--ui-list-row-inset)')
     expect(declaration(stylesheet, '.ui-list-row--leading .ui-list-row__link', 'padding-inline-start')).toBe('0')
+    expect(declaration(stylesheet, '.ui-list-row--leading .ui-list-row__label', 'padding-inline-start')).toBe('0')
   })
 
   it('does not activate or follow the row when the leading control is operated', () => {
