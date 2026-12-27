@@ -15,6 +15,7 @@ import {
   type CatalogueItem,
 } from "../catalogue/catalogue-item.ts";
 import { CATEGORIES_COLLECTION, type CategoryId } from "../catalogue/category.ts";
+import { sameName } from "../catalogue/same-name.ts";
 import { SHOPS_COLLECTION } from "../catalogue/shop.ts";
 import type { Barcode } from "../core/barcode.ts";
 import { isLive } from "../core/deleted-at.ts";
@@ -50,11 +51,6 @@ export class ItemNameTakenError extends Error {
   }
 }
 
-/** What Item names are compared by: case and surrounding spaces don't tell two Items apart. */
-function comparableName(name: string): string {
-  return name.trim().toLowerCase();
-}
-
 /** Whether a live Item in Category `categoryId` has the name `name`. */
 async function isNameTaken(db: Firestore, categoryId: CategoryId, name: string) {
   const [inCategory, items] = await Promise.all([
@@ -64,10 +60,9 @@ async function isNameTaken(db: Firestore, categoryId: CategoryId, name: string) 
     getDocs(collection(db, ITEMS_COLLECTION)),
   ]);
   const ids = new Set(inCategory.docs.filter((d) => isLive(d.data())).map((d) => d.id));
-  const wanted = comparableName(name);
   return items.docs.some((d) => {
     const { name: held } = d.data();
-    return ids.has(d.id) && isLive(d.data()) && typeof held === "string" && comparableName(held) === wanted;
+    return ids.has(d.id) && isLive(d.data()) && typeof held === "string" && sameName(held, name);
   });
 }
 
