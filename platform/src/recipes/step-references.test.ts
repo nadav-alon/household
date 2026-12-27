@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { recipeSchema, type Ingredient } from "./recipe.ts";
-import { formatAmount, ingredientUses, parseStep, referenceAmount, stepReferenceProblems } from "./step-references.ts";
+import { formatAmount, formatQuantity, ingredientUses, parseStep, referenceAmount, stepReferenceProblems } from "./step-references.ts";
 
 test("parseStep splits a Step into text and the three kinds of reference", () => {
   const parts = parseStep("Mix {flour}, add {sugar: 1/2} and {salt: 60 g} well");
@@ -75,6 +75,12 @@ test("formatAmount writes cups and pieces in the plural above 1", () => {
   assert.equal(formatAmount({ name: "flour", quantity: 1, unit: "cup" }), "1 cup flour");
   assert.equal(formatAmount({ name: "flour", quantity: 0.5, unit: "cup" }), "½ cup flour");
   assert.equal(formatAmount({ name: "oil", quantity: 2, unit: "tbsp" }), "2 tbsp oil");
+});
+
+test("formatQuantity gives an amount without the name", () => {
+  assert.equal(formatQuantity(flour), "120 g");
+  assert.equal(formatQuantity({ quantity: 0.5, unit: "tsp" }), "½ tsp");
+  assert.equal(formatQuantity({}), undefined);
 });
 
 test("ingredientUses lists every use of one Ingredient in order with its amount", () => {

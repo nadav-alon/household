@@ -143,17 +143,25 @@ function unitText(unit: IngredientUnit, quantity: number): string {
   return `${unit}s`;
 }
 
-/** An amount as shown: whole grams and ml (kg and l below 1 are written in them), spoons, cups and pieces as ½, ⅓, ¼; the name alone when there is no quantity. */
-export function formatAmount(amount: ReferenceAmount): string {
-  const { name, quantity, unit } = amount;
-  if (quantity === undefined) return name;
-  if (unit === undefined) return `${formatCount(quantity)} ${name}`;
-  if (unit === "g" || unit === "ml") return `${formatWhole(quantity)} ${unit} ${name}`;
+/**
+ * An amount's quantity and unit as shown, without the name: whole grams and ml (kg and l below 1 are
+ * written in them), spoons, cups and pieces as ½, ⅓, ¼. `undefined` when there is no quantity.
+ */
+export function formatQuantity({ quantity, unit }: Pick<ReferenceAmount, "quantity" | "unit">): string | undefined {
+  if (quantity === undefined) return undefined;
+  if (unit === undefined) return formatCount(quantity);
+  if (unit === "g" || unit === "ml") return `${formatWhole(quantity)} ${unit}`;
   if (unit === "kg" || unit === "l") {
-    if (quantity >= 1) return `${Math.round(quantity * 100) / 100} ${unit} ${name}`;
-    return `${formatWhole(quantity * UNIT_KINDS[unit].factor)} ${unit === "kg" ? "g" : "ml"} ${name}`;
+    if (quantity >= 1) return `${Math.round(quantity * 100) / 100} ${unit}`;
+    return `${formatWhole(quantity * UNIT_KINDS[unit].factor)} ${unit === "kg" ? "g" : "ml"}`;
   }
-  return `${formatCount(quantity)} ${unitText(unit, quantity)} ${name}`;
+  return `${formatCount(quantity)} ${unitText(unit, quantity)}`;
+}
+
+/** An amount as shown, its quantity before the name; the name alone when there is no quantity. */
+export function formatAmount(amount: ReferenceAmount): string {
+  const quantity = formatQuantity(amount);
+  return quantity === undefined ? amount.name : `${quantity} ${amount.name}`;
 }
 
 /** Where a reference sits: the Recipe's Prep Steps or Steps, and the position in that list. */
