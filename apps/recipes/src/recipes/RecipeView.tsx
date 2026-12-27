@@ -161,7 +161,7 @@ function NutritionSection({ shown, recipeId, recipe, editHref }: { shown: recipe
         <SectionHeading level={2}>Nutrition</SectionHeading>
         <details class="recipe-nutrition__missing">
           <summary>{summary}</summary>
-          <ul class="recipe-nutrition__reasons">
+          <ul>
             {shown.servingsMissing && (
               <li>
                 The Recipe has no Servings{' '}
