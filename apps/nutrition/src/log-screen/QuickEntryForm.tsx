@@ -67,7 +67,7 @@ export type QuickEntryFormProps = LogStepProps & {
  * with "Save as food", saved as a Food first and logged as an entry of that Food. A drink can be added,
  * logged beside it as its own entry.
  */
-export function QuickEntryForm({ log, stock, foods, savedFoods: drinkFoods, day, now, estimate, initialName, itemId, barcode, lookUpProduct, onSaved, onBack }: QuickEntryFormProps) {
+export function QuickEntryForm({ log, stock, foods, savedFoods, day, now, estimate, initialName, itemId, barcode, lookUpProduct, onSaved, onBack }: QuickEntryFormProps) {
   const { values, dirty: confirmDirty, fields } = useConfirmFields(newEntryInitial(day, now, estimate?.servings))
   const [name, setName] = useState(estimate?.name ?? initialName ?? '')
   const [macroText, setMacroText] = useState<MacroText>({
@@ -99,7 +99,7 @@ export function QuickEntryForm({ log, stock, foods, savedFoods: drinkFoods, day,
   /** Whether a field's message shows: every one does once Save is tapped, before that only those the Member has touched. */
   const shows = (field: 'name' | MacroKey) => saveTapped || touched.has(field)
   const [saving, setSaving] = useState(false)
-  const drink = useDrink(drinkFoods, saveTapped, estimate?.drink === undefined ? undefined : { fields: estimate.drink, estimated: estimate.estimated })
+  const drink = useDrink(savedFoods, saveTapped, estimate?.drink === undefined ? undefined : { fields: estimate.drink, estimated: estimate.estimated })
   const { formRef, onSaveFailed } = useFocusFirstInvalid()
   const [error, setError] = useState<string | null>(null)
 
