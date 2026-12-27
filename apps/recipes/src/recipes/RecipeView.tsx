@@ -227,7 +227,7 @@ function IngredientLine({
   bought: boolean
   busy: boolean
   onMarkOut: (marking: ItemMarking) => void
-  /** Puts an Out Item back to the State it had before it was marked out here, or `enough` when that is not known. */
+  /** Marks a running low or out Item as at home: the State it had before it was marked out here, or `enough` when that is not known. */
   onMarkAtHome: (marking: ItemMarking) => void
 }) {
   const status = classifyIngredient(ingredient, items, bought)
