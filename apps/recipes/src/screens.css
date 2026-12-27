@@ -85,7 +85,7 @@
 }
 
 /* The editor groups by proximity: a section stands spacing-2 beyond the form's spacing-4 gap from the fields or section before it and from the
-   field after it (the Recipe view's spacing-6), and its heading stands spacing-2, not spacing-4, above its first child. */
+   field after it (the Recipe view's spacing-6), and its heading stands spacing-2, not spacing-4, above the content that follows it. */
 .screen > * + .editor-section,
 .editor-section + :not(.editor-section) {
   margin-top: var(--md-sys-spacing-2);
