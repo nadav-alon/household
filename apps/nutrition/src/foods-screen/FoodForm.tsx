@@ -135,6 +135,16 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
   const dirty = Object.keys(badInput).length > 0 || JSON.stringify(draft) !== JSON.stringify(initial)
   const { leave, discardDialog } = useLeaveGuard(dirty, { guardsRouter: true })
 
+  /** Records whether the field `key` holds text its input could not parse. */
+  function markBadInput(key: keyof BadInput, unparsed: boolean) {
+    setBadInput((previous) => {
+      const next = { ...previous }
+      if (unparsed) next[key] = true
+      else delete next[key]
+      return next
+    })
+  }
+
   /** The message for each field that cannot be saved, or the Food the fields stand for when all can. */
   function parse(): { errors: Errors } | { fields: FoodFields } {
     const found: Errors = {}
@@ -221,12 +231,7 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
             error={errors[key]}
             onInput={(event) => {
               const { value, validity } = event.currentTarget
-              setBadInput((previous) => {
-                const next = { ...previous }
-                if (value === '' && validity.badInput) next[key] = true
-                else delete next[key]
-                return next
-              })
+              markBadInput(key, value === '' && validity.badInput)
               setDraft({ ...draft, macros: { ...draft.macros, [key]: value } })
             }}
           />
@@ -240,12 +245,7 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
           error={errors.gramsPerServing}
           onInput={(event) => {
             const { value, validity } = event.currentTarget
-            setBadInput((previous) => {
-              const next = { ...previous }
-              if (value === '' && validity.badInput) next.gramsPerServing = true
-              else delete next.gramsPerServing
-              return next
-            })
+            markBadInput('gramsPerServing', value === '' && validity.badInput)
             setDraft({ ...draft, gramsPerServing: value })
           }}
         />
@@ -253,12 +253,7 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
           value={draft.mlPerServing}
           error={errors.mlPerServing}
           onInput={(value, unparsed) => {
-            setBadInput((previous) => {
-              const next = { ...previous }
-              if (unparsed) next.mlPerServing = true
-              else delete next.mlPerServing
-              return next
-            })
+            markBadInput('mlPerServing', unparsed)
             setDraft({ ...draft, mlPerServing: value })
           }}
         />
