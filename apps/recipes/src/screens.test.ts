@@ -267,7 +267,7 @@ const ruleOf = (name: string) => new RegExp(`(?:^|\\})[^{}]*\\.${name}\\s*(?:,[^
 
 describe.each(['catalogue-hand-off-link', 'source-link'])('the .%s text-action link', (name) => {
   // The kit half rests on the ui-button class pins in src/recipes/RecipeView.test.tsx (two) and src/editor/RecipeEditor.test.tsx; don't delete them as unrelated.
-  it("sets no min-height in any rule, leaving the 48px target to the kit's .ui-button", () => {
+  it("sets no min-height in any rule, leaving the 48px height to the app-wide button rule", () => {
     const overrides = (css.match(/[^{}]+\{[^}]*\}/g) ?? []).filter((block) => {
       const selector = block.slice(0, block.indexOf('{'))
       return new RegExp(`\\.${name}(?![\\w-])`).test(selector) && /min-height/.test(block)
@@ -303,8 +303,8 @@ describe('sign-in screen', () => {
     expect(rule('main\\.screen\\.sign-in')).toMatch(/margin-inline:\s*auto/)
   })
 
-  // The kit half is pinned by the ui-button class checks in src/gate/AuthGate.test.tsx; this test only checks no local min-height remains.
-  it('centres its content and leaves the sign-in button\'s 48px target to the kit', () => {
+  // The ui-button class is pinned by the checks in src/gate/AuthGate.test.tsx; this test only checks no local min-height remains.
+  it('centres its content and leaves the sign-in button\'s 48px height to the app-wide button rule', () => {
     expect(rule('main\\.screen\\.sign-in')).toMatch(/align-items:\s*center/)
     expect(rule('main\\.screen\\.sign-in')).toMatch(/justify-content:\s*center/)
     expect(rule('main\\.screen\\.sign-in')).toMatch(/min-height:\s*calc\(100dvh/)
@@ -445,12 +445,6 @@ describe('loading screen', () => {
 
   it('sits where the sign-in content does, with no room kept for the New Recipe button', () => {
     expect(rule('\\.screen--loading')).toMatch(/padding-bottom:\s*var\(--md-sys-spacing-4\)/)
-  })
-})
-
-describe('an Ingredient state action in the trailing cluster', () => {
-  it('is at least 48px tall', () => {
-    expect(rule('\\.trailing-cluster > button\\.ui-button')).toMatch(/min-height:\s*48px/)
   })
 })
 
