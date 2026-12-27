@@ -372,7 +372,7 @@ describe('CookMode ticks', () => {
     fireEvent.click(within(stepper()).getByRole('button', { name: 'Cook' }))
     const box = screen.getByRole('checkbox', { name: 'Whisk' })
     expect(box.closest('.ui-list-row__control')).not.toBeNull()
-    expect(box.closest('li')).toHaveClass('ui-list-row', 'cook-step--current')
+    expect(box.closest('li')).toHaveClass('ui-list-row', 'cook-row--current')
   })
 
   it('scrolls the first unticked step into view', () => {

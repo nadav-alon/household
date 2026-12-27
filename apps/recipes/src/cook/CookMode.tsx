@@ -52,7 +52,7 @@ function useCurrentRow(current: number) {
   useEffect(() => {
     const rows = listRef.current?.querySelectorAll(':scope > li') ?? []
     rows.forEach((row, index) => {
-      row.classList.toggle('cook-step--current', index === current)
+      row.classList.toggle('cook-row--current', index === current)
       if (index === current) row.setAttribute('aria-current', 'step')
       else row.removeAttribute('aria-current')
     })
