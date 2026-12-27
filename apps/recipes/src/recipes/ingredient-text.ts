@@ -73,7 +73,7 @@ function quantityText(quantity: number | undefined): string | undefined {
 }
 
 /** The parts that are present, joined for a row's text. */
-function joinParts(parts: ReadonlyArray<string | number | null | undefined>, separator: string): string {
+export function joinParts(parts: ReadonlyArray<string | number | null | undefined>, separator: string): string {
   return parts.filter((part) => part !== undefined && part !== null && part !== '').join(separator)
 }
 

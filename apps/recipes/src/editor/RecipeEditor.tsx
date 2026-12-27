@@ -26,7 +26,7 @@ import Delete from '~icons/material-symbols/delete'
 import { SAVED_OFFLINE_MESSAGE, useOnline } from '../connectivity/connectivity.tsx'
 import type { ItemsPort, WatchedItem } from '../items/items-port.ts'
 import { InvalidRecipeError, validatedRecipe, type Recipe, type RecipeEntry, type RecipeId, type RecipeStore } from '../recipes/recipe-store.ts'
-import { unitText } from '../recipes/ingredient-text.ts'
+import { joinParts, unitText } from '../recipes/ingredient-text.ts'
 import { StatePill } from '../recipes/FlagPill.tsx'
 import { BackButton } from '../shell/BackButton.tsx'
 import { CatalogueHandOff } from '../shell/CatalogueHandOff.tsx'
@@ -360,14 +360,14 @@ function IngredientRow({ ingredient, open, onToggle, fieldProps, items, position
   const quantity = ingredient.quantity.trim()
   // Text that is not a quantity (yet) has no plural to pick, so the unit stays as chosen.
   const unit = ingredient.unit === '' || quantity === '' ? undefined : (unitText(ingredient.unit, parseQuantity(quantity)) ?? ingredient.unit)
-  const amount = [quantity, unit].filter((part) => part !== undefined && part !== '').join(' ')
+  const amount = joinParts([quantity, unit], ' ')
   const title = blank ? row : ingredient.name
   const word = LINK_WORDS[link.kind === 'none' ? (assumed ? 'assumed' : 'unlinked') : link.kind]
   return (
     <div class="row-card" role="group" aria-label={row}>
       <RowCardHeader label={row} first={position === 1} last={last} onMove={onMove} onRemove={onRemove}>
         <button type="button" class="row-card-summary" aria-expanded={open} onClick={() => onToggle(!open)}>
-          <span class="row-card-summary-text">{open ? title : [title, amount, ingredient.prepNote.trim(), word].filter((part) => part !== '').join(' · ')}</span>
+          <span class="row-card-summary-text">{open ? title : joinParts([title, amount, ingredient.prepNote.trim(), word], ' · ')}</span>
           <span class="row-card-chevron" data-open={open}>
             <Icon symbol={ExpandMore} />
           </span>
