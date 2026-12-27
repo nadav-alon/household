@@ -109,6 +109,15 @@ describe('recents', () => {
     ])
   })
 
+  it('keeps a Quick Entry\'s Nutrition and Estimated flag when a newer Drink of its name has none, taking that Drink\'s ml', () => {
+    const drink: LogEntry = { ...quick('Latte'), nutrition: { kcal: kcal(0), proteinG: grams(0), carbsG: grams(0), fatG: grams(0) }, mlPerServing: nutrition.milliliters(250) }
+    const older: LogEntry = { ...quick('latte'), estimated: true }
+    expect(recents([drink, older], live, 'lunch')).toEqual([
+      { kind: 'quick', name: 'Latte', perServing: older.nutrition, estimated: true, mlPerServing: 250 },
+    ])
+    expect(recents([drink], live, 'lunch')).toEqual([{ kind: 'quick', name: 'Latte', perServing: drink.nutrition, mlPerServing: 250 }])
+  })
+
   it('marks a Quick Entry Estimated exactly when its newest occurrence is', () => {
     const estimated = (name: string): LogEntry => ({ ...quick(name), estimated: true })
     const [newestEstimated] = recents([estimated('Cake'), quick('cake')], live, 'lunch')

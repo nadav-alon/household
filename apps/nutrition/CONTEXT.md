@@ -35,7 +35,7 @@ _Avoid_: recipe deep link
 
 **Recents**:
 The distinct things the Member logged lately, Foods and Quick Entries alike, offered for logging again: those eaten under the current Meal Type first, then the most often logged, ties by most recent.
-Logging a Quick Entry again makes a new Quick Entry with the same name, Nutrition, volume per Serving and Estimated flag.
+Logging a Quick Entry again makes a new Quick Entry with the same name, Nutrition, volume per Serving and Estimated flag. A Drink with all-zero Nutrition does not replace the Nutrition or Estimated flag already logged under its name.
 _Avoid_: history, favourites
 
 **Meal Type**:
