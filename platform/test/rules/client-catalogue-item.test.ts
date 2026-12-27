@@ -104,6 +104,22 @@ test("addCatalogueItem refuses a name an Item in the same Category has, writing 
   }
 });
 
+test("addCatalogueItem accepts a name only a soft-deleted Item in the Category has", async () => {
+  await seedLocalHousehold("owner-with-recipes");
+  const { db, close } = await signedInClient("owner@example.com");
+  try {
+    const id = await addCatalogueItem(db, {
+      name: "Cinnamon",
+      categoryId: categoryId("pantry"),
+      necessity: "optional",
+    });
+
+    assert.equal((await getDoc(doc(db, "items", id))).data()?.name, "Cinnamon");
+  } finally {
+    await close();
+  }
+});
+
 test("addCatalogueItem as a non-Member is refused by the rules", async () => {
   await seedLocalHousehold("owner-with-recipes");
   const { db, close } = await signedInClient("stranger@example.com");

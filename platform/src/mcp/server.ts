@@ -77,7 +77,7 @@ export function createHouseholdServer(db: Firestore): McpServer {
     "add_catalogue_item",
     {
       description:
-        "Add a new Item to the Household's catalogue. `state` is enough, running low or out (default enough); `necessity` is essential, important or optional; `categoryId` names a live Category (see list_categories), and `shopId`, when given, a live Shop overriding the Category's default. A `name` another Item in that Category has, ignoring case and surrounding spaces, is refused. Returns the new Item's id.",
+        "Add a new Item to the Household's catalogue. `state` is enough, running low or out (default enough); `necessity` is essential, important or optional; `categoryId` names a live Category (see list_categories), and `shopId`, when given, a live Shop overriding the Category's default. A `name` a live Item in that Category has, ignoring case and surrounding spaces, is refused. Returns the new Item's id.",
       inputSchema: {
         name: itemSchema.shape.name,
         state: itemSchema.shape.state.optional(),

@@ -17,6 +17,7 @@ import {
 import { CATEGORIES_COLLECTION, type CategoryId } from "../catalogue/category.ts";
 import { SHOPS_COLLECTION } from "../catalogue/shop.ts";
 import type { Barcode } from "../core/barcode.ts";
+import { isLive } from "../core/deleted-at.ts";
 import {
   ITEMS_COLLECTION,
   itemId,
@@ -34,7 +35,7 @@ export type NewCatalogueItem = Pick<Item, "name"> &
     readonly barcode?: Barcode;
   };
 
-/** Thrown by `addCatalogueItem` when an Item in the Category already has the name. */
+/** Thrown by `addCatalogueItem` when a live Item in the Category already has the name. */
 export class ItemNameTakenError extends Error {
   readonly categoryId: CategoryId;
   readonly itemName: string;
@@ -54,7 +55,7 @@ function comparableName(name: string): string {
   return name.trim().toLowerCase();
 }
 
-/** Whether an Item in Category `categoryId` has the name `name`. */
+/** Whether a live Item in Category `categoryId` has the name `name`. */
 async function isNameTaken(db: Firestore, categoryId: CategoryId, name: string) {
   const [inCategory, items] = await Promise.all([
     getDocs(
@@ -62,11 +63,11 @@ async function isNameTaken(db: Firestore, categoryId: CategoryId, name: string) 
     ),
     getDocs(collection(db, ITEMS_COLLECTION)),
   ]);
-  const ids = new Set(inCategory.docs.map((d) => d.id));
+  const ids = new Set(inCategory.docs.filter((d) => isLive(d.data())).map((d) => d.id));
   const wanted = comparableName(name);
   return items.docs.some((d) => {
     const { name: held } = d.data();
-    return ids.has(d.id) && typeof held === "string" && comparableName(held) === wanted;
+    return ids.has(d.id) && isLive(d.data()) && typeof held === "string" && comparableName(held) === wanted;
   });
 }
 
@@ -87,7 +88,7 @@ async function readBarcodeHolders(db: Firestore, barcode: Barcode) {
  * are found by an awaited query that offline reads the local cache only, so a holder not cached is
  * not found. Offline the batch applies to the local cache once the reads have answered from it,
  * and the returned promise settles once the server has answered.
- * Rejects with `ItemNameTakenError`, writing nothing, when an Item in the Category already has the
+ * Rejects with `ItemNameTakenError`, writing nothing, when a live Item in the Category already has the
  * name, ignoring case and surrounding spaces. That is a read before the write, not a rule: offline
  * it sees only cached Items, and two adds at once can both land.
  * Rejects with Firestore's `permission-denied` when the signed-in user is not a Member, or when the
