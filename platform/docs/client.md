@@ -119,7 +119,9 @@ const id = await addCatalogueItem(db, {
 Category and of the Shop override, in one batch; the schemas refuse bad input with a `ZodError`
 before anything is sent. A `barcode` is put on the new Item and removed from every Item that held
 it, in the same batch. The holder is found by a query, so offline only holders in the local cache are
-found. Offline the batch applies to the local cache at once and reaches the server when the
+found. A name an Item in the Category already has, ignoring case and surrounding spaces, rejects with
+`ItemNameTakenError` and writes nothing. That check is a read before the write, not a rule: offline
+it sees only cached Items, and two adds at once can both land. Offline the batch applies to the local cache at once and reaches the server when the
 connection returns; the promise, which yields the new Item's id, settles only once the server
 answers. The rules refuse a non-Member, and a missing or soft-deleted Category or Shop, with
 `permission-denied`.
@@ -144,8 +146,8 @@ reservation in the same batch, which is how the rules keep two live ones from sh
 renaming or restoring to a name a live one holds is refused with `permission-denied`, and a name with no storable key (blank, or one Firestore refuses as a doc id)
 throws a `ZodError` before anything is sent. Renaming to a name that differs only in case or spaces keeps
 the reservation. Soft-deleting releases the name for a new Tag or Aisle, and CatalogueItems that still
-carry the id keep it. `createTag` and `createAisle` read nothing, so they queue offline like `addCatalogueItem` without a
-barcode; rename, soft-delete and restore read the document first (the cache when offline) and throw when it
+carry the id keep it. `createTag` and `createAisle` read nothing, so they queue offline at once;
+rename, soft-delete and restore read the document first (the cache when offline) and throw when it
 is missing or in the wrong state.
 
 ## Watching Items
