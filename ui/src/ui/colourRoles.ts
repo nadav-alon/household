@@ -5,6 +5,7 @@ import {
   SchemeFidelity,
   Hct,
   TonalPalette,
+  labFromArgb,
 } from '@material/material-color-utilities'
 
 declare const hexColourBrand: unique symbol
@@ -145,16 +146,43 @@ function isOnContainerRole(role: ColourRoleName): role is keyof typeof container
   return role in containerOf
 }
 
+/** The CIE76 ΔE the light secondary container keeps from the primary container, so the FAB stands out from the tonal buttons. */
+const minimumPrimaryContainerDifference = 5
+/** The CIE76 ΔE a capped secondary container keeps from the higher surfaces, so it still reads as filled; about the smallest a viewer can tell apart. */
+const minimumSurfaceDifference = 2.3
+
+/** CIE76 colour difference of two `0xAARRGGBB` colours. */
+function colourDifference(a: number, b: number): number {
+  const [la, lb] = [a, b].map((argb) => labFromArgb(argb))
+  return Math.hypot(la[0] - lb[0], la[1] - lb[1], la[2] - lb[2])
+}
+
 /**
- * The chroma the light secondary container is capped at. At tone 90 the sRGB gamut clips the primary and secondary palettes to
- * the same colour for some seeds, which would leave the FAB no more emphasised than the tonal buttons beside it.
+ * The secondary palette for the light secondary container. At tone 90 the sRGB gamut clips the primary and secondary palettes to
+ * the same colour for some seeds; only then is the chroma lowered, to the highest that is apart from both the primary container
+ * and the surfaces cards and dialogs are painted with. A seed with no such chroma keeps the scheme's palette.
  */
-const lightSecondaryContainerChroma = 8
+function lightSecondaryContainerPalette(derived: SchemeFidelity): TonalPalette {
+  const palette = derived.secondaryPalette
+  const tone = containerTones.light
+  const primary = derived.primaryPalette.tone(tone)
+  if (colourDifference(palette.tone(tone), primary) >= minimumPrimaryContainerDifference) return palette
+  const surfaces = [MaterialDynamicColors.surfaceContainerHigh, MaterialDynamicColors.surfaceContainerHighest]
+    .map((surface) => surface.getArgb(derived))
+  for (let chroma = Math.floor(palette.chroma); chroma >= 0; chroma--) {
+    const capped = TonalPalette.fromHueAndChroma(palette.hue, chroma)
+    const argb = capped.tone(tone)
+    if (
+      colourDifference(argb, primary) >= minimumPrimaryContainerDifference &&
+      surfaces.every((surface) => colourDifference(argb, surface) >= minimumSurfaceDifference)
+    ) return capped
+  }
+  return palette
+}
 
 function containerPalette(derived: SchemeFidelity, container: keyof typeof containerPalettes, mode: ColourMode): TonalPalette {
-  const palette = derived[containerPalettes[container]]
-  if (container !== 'secondaryContainer' || mode !== 'light') return palette
-  return TonalPalette.fromHueAndChroma(palette.hue, Math.min(palette.chroma, lightSecondaryContainerChroma))
+  if (container === 'secondaryContainer' && mode === 'light') return lightSecondaryContainerPalette(derived)
+  return derived[containerPalettes[container]]
 }
 
 function containerArgb(derived: SchemeFidelity, role: keyof typeof containerPalettes, mode: ColourMode): number {

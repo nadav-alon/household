@@ -151,11 +151,11 @@ describe('on-container contrast', () => {
   it('keeps primary seed-faithful and the containers pale tones of their palettes', () => {
     const pinned = {
       '#2f9e44': {
-        light: ['#006b23', '#8dfa94', '#dee5d9', '#ffd9e0'],
+        light: ['#006b23', '#8dfa94', '#c1eebd', '#ffd9e0'],
         dark: ['#71dd7a', '#005319', '#294f2b', '#871844'],
       },
       '#e8590c': {
-        light: ['#a23a00', '#ffdbce', '#f5ded6', '#d4e3ff'],
+        light: ['#a23a00', '#ffdbce', '#f3ded7', '#d4e3ff'],
         dark: ['#ffb598', '#7f2b00', '#773211', '#004883'],
       },
     } as const
@@ -183,6 +183,15 @@ describe('container tones', () => {
   it('keeps the light secondary container at least 5 ΔE from the primary container, for the apps\' seeds too', () => {
     for (const seed of ['#2f9e44', '#e8590c', '#1971c2', '#0b57d0'].map(seedColour)) {
       expect(deltaE(colourRoleHex(seed, 'primaryContainer', 'light'), colourRoleHex(seed, 'secondaryContainer', 'light')), seed).toBeGreaterThanOrEqual(5)
+    }
+  })
+
+  it('keeps the light secondary container visible on the higher surfaces, for the apps\' seeds', () => {
+    for (const seed of ['#2f9e44', '#e8590c', '#1971c2'].map(seedColour)) {
+      for (const surface of ['surfaceContainerHigh', 'surfaceContainerHighest'] as const) {
+        expect(deltaE(colourRoleHex(seed, 'secondaryContainer', 'light'), colourRoleHex(seed, surface, 'light')), `${seed} ${surface}`)
+          .toBeGreaterThanOrEqual(2.3)
+      }
     }
   })
 
