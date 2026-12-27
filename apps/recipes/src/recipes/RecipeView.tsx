@@ -59,7 +59,7 @@ interface ItemMarking {
  * Puts a marked Item back to `restore`, but only while it is still the `set` State that marking gave it; a newer State is left alone.
  * It reads the Item from the port when called, so it holds after the Recipe view is gone.
  */
-function undoMarking(itemsPort: ItemsPort, itemId: core.ItemId, set: core.State, restore: core.State): void {
+function undoMarking(itemsPort: ItemsPort, itemId: core.ItemId, set: core.State, restore: core.State, onRestore?: () => void, onRefused?: () => void): void {
   let settled = false
   let stop: (() => void) | undefined
   const finish = () => {
@@ -71,7 +71,11 @@ function undoMarking(itemsPort: ItemsPort, itemId: core.ItemId, set: core.State,
       if (settled) return
       // The write starts before the watch ends, while the port still knows the Item's State.
       if (items.find((item) => item.id === itemId)?.state === set) {
-        itemsPort.setItemState(itemId, restore).catch((error: unknown) => showSnackbar({ text: messageOf(error) }))
+        onRestore?.()
+        itemsPort.setItemState(itemId, restore).catch((error: unknown) => {
+          onRefused?.()
+          showSnackbar({ text: messageOf(error) })
+        })
       }
       finish()
     },
@@ -361,12 +365,16 @@ export function RecipeView({ recipeId, recipe, items, foods = recipes.NO_FOODS, 
 
   // The snackbar shows one message at a time, so this replaces any "marked as out" Undo.
   const markAtHome = (marking: ItemMarking) => {
-    const restoredTo = markedOut.current.get(marking.itemId)?.marking.previous ?? 'enough'
+    const entry = markedOut.current.get(marking.itemId)
+    const restoredTo = entry?.marking.previous ?? 'enough'
+    // Undoing back to out brings back what the Item was marked out as, so the next "Have it" restores it again.
+    const remember = entry === undefined || marking.previous !== 'out' ? undefined : () => void markedOut.current.set(marking.itemId, { marking: entry.marking, seenOut: false })
+    const forget = () => void markedOut.current.delete(marking.itemId)
     setItemState(marking.itemId, restoredTo, () => {
       markedOut.current.delete(marking.itemId)
       showSnackbar({
         text: `${marking.itemName} marked as at home`,
-        action: { label: 'Undo', onAction: () => undoMarking(itemsPort, marking.itemId, restoredTo, marking.previous) },
+        action: { label: 'Undo', onAction: () => undoMarking(itemsPort, marking.itemId, restoredTo, marking.previous, remember, forget) },
       })
     })
   }

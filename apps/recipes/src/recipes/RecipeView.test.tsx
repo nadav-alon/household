@@ -580,6 +580,16 @@ describe('RecipeView Ran out and Have it', () => {
     expect(lowPort.stateHistory(id('flour'))).toEqual(['enough', 'running low'])
   })
 
+  it('restores Running low again when "Have it" is tapped after its Undo', async () => {
+    const port = fakeItemsPort([watched('running low')])
+    renderWith(port, flour)
+    await click(markOutButton())
+    await click(markAtHomeButton())
+    await click(screen.getByRole('button', { name: 'Undo' }))
+    await click(markAtHomeButton())
+    expect(port.stateHistory(id('flour'))).toEqual(['out', 'running low', 'out', 'running low'])
+  })
+
   it('leaves a newer State alone when the "Have it" Undo is pressed after the Item changed', async () => {
     const port = fakeItemsPort([watched('out')])
     renderWith(port, flour)
