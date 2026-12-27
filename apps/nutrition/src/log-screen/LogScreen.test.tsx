@@ -252,6 +252,10 @@ describe('LogScreen no-match spacing', () => {
     expect(rule).toContain('gap: var(--md-sys-spacing-2)')
     expect(cssRule('.log-foods > .ui-button')).toContain('margin-block-start: var(--md-sys-spacing-2)')
   })
+
+  it('keeps Quick entry hugging its label on a phone, not stretched across the column', () => {
+    expect(cssRule('.log-foods > .ui-button')).toContain('align-self: flex-start')
+  })
 })
 
 describe('LogScreen rows', () => {
