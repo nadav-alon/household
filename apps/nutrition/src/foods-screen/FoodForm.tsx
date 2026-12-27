@@ -14,13 +14,14 @@ import { MACRO_ERROR, NAME_ERROR } from '../food-field-errors.ts'
 import { MACROS, type MacroKey } from '../macros.ts'
 import { MlPerServingField } from '../MlPerServingField.tsx'
 import { parseMlPerServing } from '../ml-per-serving.ts'
+import { parseOptionalPositive } from '../optional-positive.ts'
 import type { ProductLookup } from '../open-food-facts/open-food-facts.ts'
 import { LookupNote, type LookupStatus } from '../open-food-facts/LookupNote.tsx'
 import type { FoodChanges, FoodFields, FoodItem, Foods, SavedFood } from '../foods/foods.ts'
 
-type Errors = Partial<Record<'name' | 'mlPerServing' | MacroKey, string>>
-/** Macro and ml per Serving fields whose input holds text the number field could not parse, which it reports as empty. */
-type BadInput = Partial<Record<'mlPerServing' | MacroKey, true>>
+type Errors = Partial<Record<'name' | 'gramsPerServing' | 'mlPerServing' | MacroKey, string>>
+/** Macro, grams per Serving and ml per Serving fields whose input holds text the number field could not parse, which it reports as empty. */
+type BadInput = Partial<Record<'gramsPerServing' | 'mlPerServing' | MacroKey, true>>
 
 /** What the form's fields hold, as the text typed into them. */
 interface Draft {
@@ -30,14 +31,16 @@ interface Draft {
   macros: Record<MacroKey, string>
   /** The volume per Serving, or empty when the Food is not a Drink. */
   mlPerServing: string
+  /** The mass of one Serving in grams, or empty when it is not known. */
+  gramsPerServing: string
   estimated: boolean
   /** The id of the linked Item, or empty for none. */
   itemId: string
 }
 
-/** The changes that make a Food read as `fields`: a place, serving label or volume left out is cleared. */
-function toChanges({ place, servingLabel, mlPerServing, itemId, ...rest }: FoodFields): FoodChanges {
-  return { ...rest, place: place ?? null, servingLabel: servingLabel ?? null, mlPerServing: mlPerServing ?? null, itemId: itemId ?? null }
+/** The changes that make a Food read as `fields`: a place, serving label, grams per Serving or volume left out is cleared. */
+function toChanges({ place, servingLabel, mlPerServing, gramsPerServing, itemId, ...rest }: FoodFields): FoodChanges {
+  return { ...rest, place: place ?? null, servingLabel: servingLabel ?? null, mlPerServing: mlPerServing ?? null, gramsPerServing: gramsPerServing ?? null, itemId: itemId ?? null }
 }
 
 export interface FoodFormProps {
@@ -52,7 +55,7 @@ export interface FoodFormProps {
   onDone: () => void
 }
 
-/** The form for a Food's fields: name, place, serving label, per-Serving Nutrition, its volume per Serving if it is a Drink, and whether it is Estimated, and the Item it is made from. */
+/** The form for a Food's fields: name, place, serving label, per-Serving Nutrition, its grams per Serving, its volume per Serving if it is a Drink, and whether it is Estimated, and the Item it is made from. */
 export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodFormProps) {
   /** The fields as loaded, which unsaved changes are measured against. */
   const initial: Draft = {
@@ -61,6 +64,7 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
     servingLabel: food?.servingLabel ?? '',
     macros: Object.fromEntries(MACROS.map(({ key }) => [key, food === undefined ? '' : String(food.perServing[key])])) as Record<MacroKey, string>,
     mlPerServing: food?.mlPerServing === undefined ? '' : String(food.mlPerServing),
+    gramsPerServing: food?.gramsPerServing === undefined ? '' : String(food.gramsPerServing),
     estimated: food?.estimated ?? false,
     itemId: food?.itemId ?? '',
   }
@@ -131,6 +135,16 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
   const dirty = Object.keys(badInput).length > 0 || JSON.stringify(draft) !== JSON.stringify(initial)
   const { leave, discardDialog } = useLeaveGuard(dirty, { guardsRouter: true })
 
+  /** Records whether the field `key` holds text its input could not parse. */
+  function markBadInput(key: keyof BadInput, unparsed: boolean) {
+    setBadInput((previous) => {
+      const next = { ...previous }
+      if (unparsed) next[key] = true
+      else delete next[key]
+      return next
+    })
+  }
+
   /** The message for each field that cannot be saved, or the Food the fields stand for when all can. */
   function parse(): { errors: Errors } | { fields: FoodFields } {
     const found: Errors = {}
@@ -140,6 +154,8 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
       const value = Number(text)
       if (badInput[key] === true || text === '' || !Number.isFinite(value) || value < 0) found[key] = MACRO_ERROR
     }
+    const grams = parseOptionalPositive(draft.gramsPerServing, badInput.gramsPerServing === true)
+    if ('error' in grams) found.gramsPerServing = grams.error
     const ml = parseMlPerServing(draft.mlPerServing, badInput.mlPerServing === true)
     if ('error' in ml) found.mlPerServing = ml.error
     if (Object.keys(found).length > 0) return { errors: found }
@@ -152,6 +168,7 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
         // Every macro passed validation above, so each converts.
         perServing: Object.fromEntries(MACROS.map(({ key, fromNumber }) => [key, fromNumber(Number(draft.macros[key]))])) as unknown as nutrition.Nutrition,
         ...('ml' in ml && ml.ml !== undefined && { mlPerServing: ml.ml }),
+        ...('value' in grams && grams.value !== undefined && { gramsPerServing: nutrition.positiveGrams(grams.value) }),
         estimated: draft.estimated,
         ...(draft.itemId !== '' && { itemId: core.itemId(draft.itemId) }),
       },
@@ -214,26 +231,29 @@ export function FoodForm({ foods, food, items, lookUpProduct, onDone }: FoodForm
             error={errors[key]}
             onInput={(event) => {
               const { value, validity } = event.currentTarget
-              setBadInput((previous) => {
-                const next = { ...previous }
-                if (value === '' && validity.badInput) next[key] = true
-                else delete next[key]
-                return next
-              })
+              markBadInput(key, value === '' && validity.badInput)
               setDraft({ ...draft, macros: { ...draft.macros, [key]: value } })
             }}
           />
         ))}
+        <TextField
+          label="grams per serving (optional)"
+          type="number"
+          inputMode="decimal"
+          step="any"
+          value={draft.gramsPerServing}
+          error={errors.gramsPerServing}
+          onInput={(event) => {
+            const { value, validity } = event.currentTarget
+            markBadInput('gramsPerServing', value === '' && validity.badInput)
+            setDraft({ ...draft, gramsPerServing: value })
+          }}
+        />
         <MlPerServingField
           value={draft.mlPerServing}
           error={errors.mlPerServing}
           onInput={(value, unparsed) => {
-            setBadInput((previous) => {
-              const next = { ...previous }
-              if (unparsed) next.mlPerServing = true
-              else delete next.mlPerServing
-              return next
-            })
+            markBadInput('mlPerServing', unparsed)
             setDraft({ ...draft, mlPerServing: value })
           }}
         />
