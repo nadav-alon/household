@@ -257,7 +257,10 @@ function ItemForm({ item, restoring, initialName, initialState, initialCategoryI
   const [categoryError, setCategoryError] = useState<{ field: keyof CategoryDraft; message: string } | null>(null)
   /** The Category the Member defined in the prompt, created only when the Item is saved so discarding leaves none behind; it is the Item's Category until another is chosen. */
   const [pendingCategory, setPendingCategory] = useState<ValidCategoryDraft | null>(null)
-  /** The Categories this dialog has created, so that saving again after a failed save creates none twice. */
+  /**
+   * The Categories this dialog has created, so that saving again after a failed save with the same name and default Shop creates none twice.
+   * A draft whose name (its case included) or default Shop was changed between saves creates another Category, and the earlier one stays.
+   */
   const createdCategories = useRef<CreatedCategory[]>([])
   /** The "+ New Category" prompt: `null` while it is closed. */
   const [categoryDraft, setCategoryDraft] = useState<CategoryDraft | null>(null)
