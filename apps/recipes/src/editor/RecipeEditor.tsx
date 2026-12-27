@@ -505,7 +505,7 @@ interface ItemPickerProps {
   /** The Catalogue's add-Item hand-off for the Ingredient; absent when it has none to offer. */
   readonly handOff?: HandOff
   readonly items: readonly WatchedItem[]
-  /** The Item the Ingredient is already linked to, which the picker lists first, marked as linked. */
+  /** The Item the Ingredient is already linked to, which the picker lists first, marked as linked, while it is live. */
   readonly linked: core.ItemId | null
   readonly onPick: (item: WatchedItem) => void
 }
@@ -513,9 +513,9 @@ interface ItemPickerProps {
 /**
  * A dialog that searches the live Items by name, showing each one's State, and offers each match to link to; it opens
  * with the search filled in with the Ingredient's name, or empty when the Ingredient is already linked (an empty search
- * lists every Item, the linked one first), and closes once an Item is picked. When a query matches nothing it says so, naming the query, and captions the full list below as a
- * fallback ("All Items:", or "Other Items:" when one is already linked); it offers the Catalogue hand-off, or says to
- * save the Recipe first.
+ * lists every live Item, the linked one first), and closes once an Item is picked. When a query matches nothing it says
+ * so, naming the query, and captions the full list below as a fallback ("All Items:", or "Other Items:" when one is
+ * already linked); it offers the Catalogue hand-off, or says to save the Recipe first.
  */
 function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerProps) {
   const [open, setOpen] = useState(false)
