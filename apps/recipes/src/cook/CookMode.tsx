@@ -46,26 +46,27 @@ export function stagesOf(recipe: recipes.Recipe): readonly Stage[] {
  * Marks the first unticked row of a list as the current step and scrolls it into view when it changes.
  * ListRow takes no class or ref, so the mark is set on the row's `<li>` after each render.
  */
-function useCurrentRow(current: number) {
+function useCurrentRow(rows: readonly unknown[], ticked: readonly number[]) {
+  const current = rows.findIndex((_, index) => !ticked.includes(index))
   const listRef = useRef<HTMLUListElement | null>(null)
   const scrolledTo = useRef<number | undefined>(undefined)
   useEffect(() => {
-    const rows = listRef.current?.querySelectorAll(':scope > li') ?? []
-    rows.forEach((row, index) => {
+    const elements = listRef.current?.querySelectorAll(':scope > li') ?? []
+    elements.forEach((row, index) => {
       row.classList.toggle('cook-row--current', index === current)
       if (index === current) row.setAttribute('aria-current', 'step')
       else row.removeAttribute('aria-current')
     })
     if (scrolledTo.current !== current) {
       scrolledTo.current = current
-      rows[current]?.scrollIntoView?.({ block: 'center' })
+      elements[current]?.scrollIntoView?.({ block: 'center' })
     }
   })
   return listRef
 }
 
 function GatherList({ recipe, items, ticked, onToggle }: { recipe: recipes.Recipe; items: ItemsById; ticked: readonly number[]; onToggle: (index: number) => void }) {
-  const listRef = useCurrentRow(recipe.ingredients.findIndex((_, index) => !ticked.includes(index)))
+  const listRef = useCurrentRow(recipe.ingredients, ticked)
   return (
     <ul ref={listRef}>
       {recipe.ingredients.map((ingredient, index) => {
@@ -88,7 +89,7 @@ function GatherList({ recipe, items, ticked, onToggle }: { recipe: recipes.Recip
 
 /** A checklist of a stage's steps, built from the same rows as Gather; the first unticked one is highlighted and scrolled to. */
 function StepsList({ steps, ticked, onToggle }: { steps: readonly string[]; ticked: readonly number[]; onToggle: (index: number) => void }) {
-  const listRef = useCurrentRow(steps.findIndex((_, index) => !ticked.includes(index)))
+  const listRef = useCurrentRow(steps, ticked)
   return (
     <ul ref={listRef} class="cook-steps">
       {steps.map((step, index) => (
