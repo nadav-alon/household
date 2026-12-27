@@ -1,5 +1,5 @@
 /** The message shown for an optional amount that is neither empty nor a number above zero. */
-export const OPTIONAL_POSITIVE_ERROR = 'Enter a number above zero, or leave empty.'
+const OPTIONAL_POSITIVE_ERROR = 'Enter a number above zero, or leave empty.'
 
 /**
  * What an optional amount field's text stands for: `undefined` for an empty field, the number
