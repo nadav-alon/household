@@ -320,8 +320,6 @@ main.screen.sign-in p {
   margin-block-start: 48px;
 }
 
-/* From 600px a form's buttons hug their label and sit at the end of the column; on a phone they keep the column's full width.
-   Listed by form, not as every button in a screen: the sign-in button stays centred and the Day's Today button stays put. */
 /* The Foods section on a search: heading, message or list, and Quick entry in a column with an 8dp gap, Quick entry 8dp further (16dp) below what precedes it. */
 .log-foods {
   display: flex;
@@ -333,6 +331,9 @@ main.screen.sign-in p {
   align-self: flex-start;
   margin-block-start: var(--md-sys-spacing-2);
 }
+
+/* From 600px a form's buttons hug their label and sit at the end of the column; on a phone they keep the column's full width.
+   Listed by form, not as every button in a screen: the sign-in button stays centred and the Day's Today button stays put. */
 
 @media (min-width: 600px) {
   .stack > .ui-button,
